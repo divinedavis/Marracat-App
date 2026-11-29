@@ -1789,9 +1789,12 @@ final class MarracatUITests2: MarracatUITestCase {
         let hadStyles = any("styleBoard").appears(timeout: 10)
         sleep(1)   // the rows are written off the main thread
 
-        // This session: no reset.
+        // This session: no reset, and back after a long time away, so the
+        // launch is an arrival. It must open on the saved rows and keep
+        // them (2026-11-29: the arrival took the pull-to-refresh path and
+        // turned "Picked for you" ~2 s in, on screen).
         app.terminate()
-        app.launchArguments = ["-SKIP_SPLASH", "-CHECKOUT_STUB", "-OFFLINE_CATALOG", "-ALLOW_MEANING"]
+        app.launchArguments = ["-SKIP_SPLASH", "-CHECKOUT_STUB", "-OFFLINE_CATALOG", "-ALLOW_MEANING", "-LAST_VISIT_HOURS_AGO", "2"]
         app.launch()
         XCTAssertTrue(any("heroBrand").appears(timeout: 15), "Home didn't draw")
         XCTAssertTrue(picked.appears(timeout: 1), "“Picked for you right now” wasn't on Home as it appeared")
@@ -1813,10 +1816,11 @@ final class MarracatUITests2: MarracatUITestCase {
         XCTAssertEqual(picked.frame.minY, pickedTop, accuracy: 1, "“Picked for you right now” moved during the launch")
         XCTAssertEqual(searchRow.frame.minY, searchTop, accuracy: 1, "the search row moved during the launch")
 
-        // One tile per product as the shopper sees it: the name a tile shows.
+        // One tile per product as the shopper sees it: the name and brand a
+        // tile shows (two brands' "Body Wash" are two products, 2026-11-29).
         for (name, row) in [("picked", picked), ("search", searchRow)] {
             let titles = row.buttons.matching(identifier: "productTile").allElementsBoundByIndex
-                .map { $0.label.components(separatedBy: ",").first ?? $0.label }
+                .map { $0.label.components(separatedBy: ", ").prefix(2).joined(separator: ", ") }
             XCTAssertEqual(Set(titles).count, titles.count, "\(name) row shows a product twice: \(titles)")
         }
     }

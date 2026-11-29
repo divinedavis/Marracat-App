@@ -38,6 +38,8 @@ struct HomeView: View {
     /// The row's first read, or the saved row, is in. Until then, with a taste
     /// to read, its place is held at full height so nothing below it moves.
     @State private var pickedSettled = false
+    /// The app has been in front this launch: later arrivals are returns.
+    @State private var wasActive = false
     @State private var pickedStarted = false
     /// The personal rows on the page came from an earlier session, or the
     /// history changed while they were on screen: redone at the next fresh visit.
@@ -162,9 +164,17 @@ struct HomeView: View {
                 // Back after half an hour or more: a new visit, so Home comes
                 // up fresh, as after pull-to-refresh, with what's new since. At
                 // launch the page is still being built; only the row is.
+                // The launch is an arrival too, but it opens on rows built
+                // fresh as the last session ended (saveFreshRows) with this
+                // launch's own mix: only "New since" is worked out. The slice
+                // now draws the page before the app is active, and a launch
+                // after half an hour took newVisit(), which turned "Picked
+                // for you" a round and swapped it under the shopper ~2 s in
+                // (2026-11-29, a full ship's relaunch test).
                 if scenePhase == .active, VisitClock.arrived() {
-                    if page.categories.isEmpty { buildNewSince() } else { newVisit() }
+                    if page.categories.isEmpty || !wasActive { buildNewSince() } else { newVisit() }
                 }
+                if scenePhase == .active { wasActive = true }
             }
             .onChange(of: catalog.isComplete, initial: true) { buildNewSince() }
             // Leaving Home: its next visit is a fresh one.
