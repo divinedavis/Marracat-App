@@ -85,7 +85,7 @@ struct HomeView: View {
                         }
                         pickedRow
                         if newSince.count >= 4 {
-                            ProductRow(title: String(localized: "New since your last visit", comment: "Home row title: products the brands added since the shopper was last in the app"), products: newSince, route: .newArrivals, track: "new_since")
+                            ProductRow(title: String(localized: "New since your last visit", comment: "Home row title: products the brands added since the shopper was last in the app"), products: newSince, route: .newArrivals, track: "new_since", seal: String(localized: "New!", comment: "Sticker on a Home card in the row of products added since the last visit"))
                                 .accessibilityElement(children: .contain)
                                 .accessibilityIdentifier("newSinceLastVisit")
                         }
@@ -125,6 +125,9 @@ struct HomeView: View {
             // Home's rows of products are big cards, one product at a time
             // (ProductRow); the holiday rows too. Screens pushed from Home keep their tiles.
             .environment(\.productRowCards, true)
+            // In the colours of the event running, as its tiles are (owner,
+            // 2026-11-28: "All our rows should look like this").
+            .environment(\.rowCardColors, ProductCard.colors())
             .task { if page.categories.isEmpty { rebuild(why: "first") } }
             // The launch cover waits for this (HomeSettle).
             .onChange(of: page.complete, initial: true) { if page.complete { HomeSettle.shared.pageBuiltFromWholeCatalog() } }
@@ -664,8 +667,12 @@ struct HomeView: View {
     private var discoverMore: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Discover more").brandFont(.title3.bold())
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: Widths.gridTile), spacing: 12, alignment: .top)], spacing: 16) {
-                ForEach(catalog.discoverRow(mix: mix, hidden: Set(shopper.hidden), limit: 40, departments: page.touched)) { ProductTile(product: $0) }
+            // Small cards in the event's colours, two to a row (owner,
+            // 2026-11-28): the deal big, the product cut out under it.
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: Widths.gridTile), spacing: 10, alignment: .top)], spacing: 10) {
+                ForEach(catalog.discoverRow(mix: mix, hidden: Set(shopper.hidden), limit: 40, departments: page.touched)) {
+                    ProductCard(product: $0, compact: true)
+                }
             }
         }
         .padding(12)
@@ -710,6 +717,7 @@ private struct HomePage {
 /// A row's place while its products are worked out, at the height the row
 /// will have, so nothing below it moves when they arrive.
 private struct RowPlaceholder: View {
+    @Environment(\.rowCardColors) private var hexes
     var title: String?
 
     var body: some View {
@@ -726,13 +734,20 @@ private struct RowPlaceholder: View {
             ScrollView(.horizontal, showsIndicators: false) {
             HStack(alignment: .top, spacing: ProductRow.spacing) {
                 ForEach(0..<2, id: \.self) { _ in
-                    ProductCardShell {
-                        RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.tile)
-                    } price: {
-                        Text(verbatim: "$00.00").brandFont(ProductCard.priceFont).redacted(reason: .placeholder)
-                    } note: {
-                        Text(verbatim: "Brand").brandFont(ProductCard.noteFont).redacted(reason: .placeholder)
+                    ProductCardShell(hexes: hexes) {
+                        // The card's lines, as ProductCard sets them.
+                        Group {
+                            Text(verbatim: "00%").brandFont(DealType.big)
+                            Text(verbatim: "$00.00").brandFont(.subheadline).padding(.top, 4)
+                            Text(verbatim: "A product name").brandFont(.callout).lineLimit(2, reservesSpace: true).padding(.top, 8)
+                            Text(verbatim: "Brand").brandFont(.footnote).padding(.top, 2)
+                            Text(verbatim: "Shop now").brandFont(.footnote.bold()).padding(.vertical, 8).padding(.top, 12)
+                        }
+                        .redacted(reason: .placeholder)
+                    } photo: {
+                        Color.clear
                     }
+                    .opacity(0.5)
                     .cardWidthInRow()
                 }
             }
@@ -797,6 +812,7 @@ enum HomeImages {
 struct HeroCarousel: View {
     @Environment(CatalogStore.self) private var catalog
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.rowCardColors) private var hexes
     let mix: BrandMix
     /// One page per premier brand and nothing else (owner, 2026-11-04: "remove
     /// these 3 … 7 slots only"): the three pages that rotated through other
@@ -849,35 +865,37 @@ struct HeroCarousel: View {
         TabView {
             ForEach(spotlights, id: \.brand.id) { item in
                 NavigationLink(value: item.productID.map(Route.product) ?? Route.brand(item.brand.id)) {
-                    // Text on a solid panel, product on white — never text over a photo.
+                    // Text on the event's colours beside the product cut out
+                    // onto them, as Home's cards (owner, 2026-11-28) — never
+                    // text over a photo.
                     HStack(spacing: 0) {
                         VStack(alignment: .leading, spacing: 8) {
                             Text(item.brand.name)
-                                .brandFont(wide ? .largeTitle.bold() : .title2.bold()).lineLimit(2).minimumScaleFactor(0.75)
+                                .brandFont(wide ? .largeTitle.bold() : .title.weight(.medium)).lineLimit(2).minimumScaleFactor(0.75)
                             if let t = item.brand.tagline {
-                                Text(t).brandFont(.subheadline).foregroundStyle(Color.primary.opacity(0.85)).lineLimit(4)
+                                Text(t).brandFont(.subheadline).lineLimit(4)
                             }
                             Spacer(minLength: 0)
                             Text("Shop now")
-                                .brandFont(.footnote.bold()).foregroundStyle(Theme.onGold)
-                                .padding(.horizontal, 12).padding(.vertical, 6)
-                                .background(Capsule().fill(Theme.gold))
+                                .brandFont(.footnote.bold()).foregroundStyle(Color(white: 0.09))
+                                .padding(.horizontal, 14).padding(.vertical, 8)
+                                .background(Capsule().fill(Color.white))
                         }
-                        .foregroundStyle(.primary)
-                        .padding(16)
-                        .frame(width: wide ? 280 : 160, alignment: .leading)
+                        .foregroundStyle(.white)
+                        .padding(18)
+                        .frame(width: wide ? 280 : 170, alignment: .leading)
                         .frame(maxHeight: .infinity, alignment: .topLeading)
-                        .background(Theme.cocoa)
-                        ZStack {
-                            Theme.tile
+                        Group {
                             if let image = item.image {
-                                RemoteImage(url: image, width: Self.imageWidth).padding(12)
+                                LiftedProductImage(url: image, width: Self.imageWidth, glow: Color(hex: hexes.first ?? "#FFFFFF"), inset: 14)
                             } else {
                                 BrandArtwork(brand: item.brand, size: 140)
                             }
                         }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                    .dealBackground(hexes, cornerRadius: 18)
+                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                     // Paid placement, said plainly (FTC): top right of the page.
                     .overlay(alignment: .topTrailing) {
                         if item.sponsored != nil {
@@ -912,6 +930,7 @@ struct HeroCarousel: View {
 
 struct BrandCircles: View {
     @Environment(CatalogStore.self) private var catalog
+    @Environment(\.rowCardColors) private var hexes
     let mix: BrandMix
     static let imageWidth = 200
 
@@ -947,8 +966,10 @@ struct BrandCircles: View {
                             VStack(spacing: 6) {
                                 Group {
                                     if let img = circleImage(b) {
-                                        Circle().fill(Theme.tile)
-                                            .overlay { RemoteImage(url: img, width: Self.imageWidth).padding(10) }
+                                        // The product cut out onto a light pool of the
+                                        // event's colour (owner, 2026-11-28).
+                                        DealWell(hexes: hexes)
+                                            .overlay { LiftedProductImage(url: img, width: Self.imageWidth, glow: .clear, inset: 10) }
                                     } else {
                                         // No imported products: the brand's share image, or a monogram.
                                         BrandArtwork(brand: b, size: 76)

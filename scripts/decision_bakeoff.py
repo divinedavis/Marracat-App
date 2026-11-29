@@ -57,21 +57,34 @@ GATEWAY = "https://ai-gateway.vercel.sh/v1/decisions"
 SEED = 20261112
 
 # The screenshot's models, Jev, and the cheaper siblings on the gateway, for the price comparison.
+# Round 2 (owner, 2026-11-28, a newer Decision Index: "Can we test out these decision models to
+# see which ones work best with our app?"): the new versions on the gateway, plus Decider v1.2,
+# which the catalog already uses as Jev's second opinion (build_catalog.jev_confident).
 MODELS = [
     "typesafe-ai/jev-1.14.0",
     "direct:jev-1.14.0",
+    "liquid/d1.2-ultra",
+    "liquid/d1.2",
+    "baseten/bison-1",
+    "nace-ai/drex-max-v1.2",
     "nace-ai/drex-max-v1.1",
-    "baseten/mammoth-1",
-    "liquid/d1-ultra",
+    "perplexity/pplx-decider-v1.3",
     "perplexity/pplx-decider-v1.2",
+    "perplexity/pplx-decider-flash-v1.3",
+    "microsoft/decision-1.1",
     "google/gemini-decision-1",
-    "microsoft/microsoft-decision-1",
-    "nace-ai/drex-v2.0",
-    "perplexity/pplx-decider-flash-v1.2",
-    "liquid/d1",
     "baseten/elephant-1",
+    "openai/gpt-6-luna-decisions",
 ]
-NOT_ON_GATEWAY = {"fastino/glide-v1.2": "GLiDE v1.2 is on Fastino's own API, not Vercel AI Gateway"}
+NOT_ON_GATEWAY = {
+    "liquid/d1.3-ultra": "d1.3-ultra (the index's top score) isn't on Vercel AI Gateway yet",
+    "subquadratic/subq-snap-1.2": "SubQ Snap 1.2 isn't on the gateway",
+    "fastino/glide-v1.2": "GLiDE v1.2 is on Fastino's own API, not the gateway",
+    "inception/mercury-decide": "Mercury Decide isn't on the gateway (only Mercury 3, a language model)",
+    "celeris/celeris-1.1-decision": "Celeris-1.1 Decision isn't on the gateway",
+    "nace-ai/drex-v2.0": "Drex 2.0 has left the gateway since 2026-11-12",
+    "cloudflare/clef": "Clef and Clef-Omni run on Cloudflare Workers AI, not the gateway",
+}
 # Jev also runs straight through TypeSafe with Marracat's own key ("direct:"), the way the
 # catalog calls it, beside the gateway's Jev: same model, two paths, to show the routing cost.
 # The gateway's free tier serves neither Jev, Gemini Decision 1, Microsoft Decision-1 nor

@@ -277,7 +277,7 @@ extension Holiday {
     /// keeps 4.5:1 (WCAG AA): a quarter for most, more for the light ones
     /// (Black Friday's gold needs 35%). The lightest colour decides, since
     /// a tile's type sits where the gradient starts.
-    static func shade(over hexes: [String]) -> Double {
+    static func shade(over hexes: [String], ratio: Double = 4.5) -> Double {
         func linear(_ v: Double) -> Double { v <= 0.03928 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
         func contrast(_ hex: String, _ shade: Double) -> Double {
             let v = UInt32(hex.trimmingCharacters(in: CharacterSet(charactersIn: "#")), radix: 16) ?? 0
@@ -285,7 +285,7 @@ extension Holiday {
             return 1.05 / (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2] + 0.05)
         }
         let steps = stride(from: 0.25, through: 0.6, by: 0.05)
-        return steps.first { s in hexes.allSatisfy { contrast($0, s) >= 4.5 } } ?? 0.6
+        return steps.first { s in hexes.allSatisfy { contrast($0, s) >= ratio } } ?? 0.6
     }
 }
 

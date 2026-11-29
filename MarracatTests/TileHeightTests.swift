@@ -50,21 +50,59 @@ struct TileHeightTests {
         }
     }
 
-    /// The card in Home's rows (owner, 2026-11-23: "Let's do product
-    /// tiles"): as wide as its row gives it, a square photo and two lines,
-    /// and one height for all.
+    /// The card in Home's rows (owner, 2026-11-28: "All our rows should
+    /// look like this"): as wide as its row gives it, the deal and its lines
+    /// over the photo, and one height for all, a sale, a sticker, another
+    /// currency or sold out included.
     @Test func everyRowCardIsOneSize() {
         let cards = cards, store = store(cards), width = ProductCard.width(in: 402)
-        func measured(_ p: Product) -> CGSize { size(ProductCard(product: p).frame(width: width).environment(store), width: 402) }
+        func measured(_ p: Product, seal: String? = nil) -> CGSize {
+            size(ProductCard(product: p, seal: seal).frame(width: width).environment(store), width: 402)
+        }
         let plain = measured(cards[0])
+        let photo = (width - 24) / ProductCard.photoAspect
         #expect(plain.width == width)
-        #expect(plain.height > width, "a photo and two lines under it")
-        #expect(plain.height < width + 90, "a square photo, a price and one line: nothing more")
+        #expect(plain.height > photo + 150, "the deal, a price line, two lines of name, the brand and a button over the photo")
+        #expect(plain.height < width * 1.8, "one card fits a phone's screen with its row title")
         for card in cards.dropFirst() {
             let s = measured(card)
             #expect(abs(s.height - plain.height) < 0.5, "\(card.id) is a different height")
             #expect(s.width == width, "\(card.id) is a different width")
         }
+        #expect(abs(measured(cards[0], seal: "New!").height - plain.height) < 0.5, "a sticker sits on the photo")
+    }
+
+    /// Discover more's small cards (owner, 2026-11-28): two to a row, one
+    /// height for all, whatever the product carries.
+    @Test func everyCompactCardIsOneSize() {
+        let cards = cards, store = store(cards), width: CGFloat = 185
+        func height(_ p: Product) -> CGFloat {
+            size(ProductCard(product: p, compact: true).frame(width: width).environment(store), width: width).height
+        }
+        let plain = height(cards[0])
+        #expect(plain > width, "the deal and its lines over a square photo")
+        #expect(plain < width * 1.9)
+        #expect(plain < size(ProductCard(product: cards[0]).frame(width: 322).environment(store), width: 322).height, "smaller than a row's card")
+        for card in cards.dropFirst() {
+            #expect(abs(height(card) - plain) < 0.5, "\(card.id) is a different height")
+        }
+    }
+
+    /// A four-photo card is one height whether its products carry "% off"
+    /// tags or not: the tags sit on the photos.
+    @Test func aQuadCardsTagsAddNoHeight() {
+        let plain = Array(cards.prefix(1)) + [product("a"), product("b"), product("c")]
+        let sale = [product("s1", compareAt: 40), product("s2", compareAt: 40), product("s3", compareAt: 40), product("s4", compareAt: 40)]
+        func height(_ ps: [Product]) -> CGFloat { size(QuadCard(title: "Deals for you", products: ps, route: .deals), width: 190).height }
+        #expect(abs(height(plain) - height(sale)) < 0.5)
+    }
+
+    /// A style card is the size its row's placeholder holds for it.
+    @Test func aStyleCardIsTheSizeItsPlaceholderHolds() throws {
+        let style = try #require(ShopStyle.all.first)
+        let s = size(StyleDealCard(style: style, products: Array(cards.prefix(3))), width: 400)
+        #expect(s.width == StyleDealCard.width)
+        #expect(s.height == StyleDealCard.height)
     }
 
     /// A card takes four fifths of its row, so the next one shows at the

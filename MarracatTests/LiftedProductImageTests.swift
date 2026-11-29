@@ -22,6 +22,17 @@ final class LiftedProductImageTests: XCTestCase {
         XCTAssertEqual(a.deletingLastPathComponent().lastPathComponent, "LiftedPhotos")
     }
 
+    /// A photo that won't lift is remembered even before any lift has made
+    /// the folder: the marker used to be lost, and Vision ran again on every
+    /// launch.
+    func testAnUnliftablePhotoIsRememberedWithNoFolderYet() throws {
+        try? FileManager.default.removeItem(at: SubjectLift.folder)
+        let none = SubjectLift.file(for: URL(string: "https://cdn.shopify.com/never-lifts.png?width=800")!).appendingPathExtension("none")
+        SubjectLift.markUnliftable(none)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: none.path))
+        try FileManager.default.removeItem(at: none)
+    }
+
     /// A product shot on white: the lift is the product alone, cropped to it.
     /// Vision's subject model doesn't run in every simulator; there the tile
     /// keeps the white box, and this test has nothing to check.

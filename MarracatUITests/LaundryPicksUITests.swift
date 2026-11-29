@@ -66,8 +66,12 @@ final class LaundryPicksUITests: XCTestCase {
         // too since 2026-11-23 (HolidayThemeTests).
         let discover = app.staticTexts["Discover more"]
         XCTAssertTrue(discover.exists, "not at the foot of Home")
-        let strays = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'bikini' OR label CONTAINS[c] 'dog '"))
-            .allElementsBoundByIndex.filter { $0.exists && $0.frame.minY > discover.frame.minY }
+        // Its cards read as one button each (ProductCard, compact), named
+        // with the product's title.
+        let stray = NSPredicate(format: "label CONTAINS[c] 'bikini' OR label CONTAINS[c] 'dog '")
+        let strays = (app.staticTexts.matching(stray).allElementsBoundByIndex
+            + app.descendants(matching: .any).matching(identifier: "discoverCard").matching(stray).allElementsBoundByIndex)
+            .filter { $0.exists && $0.frame.minY > discover.frame.minY }
         XCTAssertTrue(strays.isEmpty, "Discover more showed \(strays.map(\.label)) to a shopper who only looked at laundry")
     }
 }

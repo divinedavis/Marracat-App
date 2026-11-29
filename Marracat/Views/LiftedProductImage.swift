@@ -15,6 +15,8 @@ struct LiftedProductImage: View {
     var width: Int = 800
     /// The light behind the product, in the tile's own colour.
     var glow: Color
+    /// Room around the product: less in a small cell or circle.
+    var inset: CGFloat = 22
 
     @State private var lifted: UIImage?
     @State private var boxed = false
@@ -28,13 +30,13 @@ struct LiftedProductImage: View {
                 Image(uiImage: lifted)
                     .resizable()
                     .aspectRatio(contentMode: .fit)
-                    .shadow(color: .black.opacity(0.35), radius: 10, x: 0, y: 8)
-                    .padding(22)
+                    .shadow(color: .black.opacity(0.35), radius: inset > 12 ? 10 : 3, x: 0, y: inset > 12 ? 8 : 2)
+                    .padding(inset)
                     .transition(.opacity)
             } else if boxed {
                 // The product on white, as the brand shot it.
                 Color.white
-                    .overlay { RemoteImage(url: url, width: width).padding(14) }
+                    .overlay { RemoteImage(url: url, width: width).padding(min(14, inset)) }
                     .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .transition(.opacity)
             }
@@ -64,11 +66,15 @@ enum SubjectLift {
     /// Photos already found not to lift: their tile keeps the white box.
     private static var unliftable = Set<URL>()
     private static var running: [URL: Task<UIImage?, Never>] = [:]
+    /// How many photos Vision works on at once.
+    nonisolated static let gate = LiftGate(limit: 2)
 
     nonisolated static let folder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("LiftedPhotos", isDirectory: true)
     /// Kept files past this many: the folder is emptied and starts again.
-    nonisolated static let keep = 300
+    /// Every Home row's cards lift (2026-11-28), not only the event tiles,
+    /// and the four-photo cards, brand circles and Discover more too.
+    nonisolated static let keep = 1000
 
     static func cached(_ url: String?, width: Int) -> UIImage? {
         guard let u = sizedImageURL(url, width: width) else { return nil }
@@ -92,15 +98,20 @@ enum SubjectLift {
             if fromDisk.1 { return nil }
             if let image = fromDisk.0 { return image }
             guard let photo = await ImageLoader.shared.load(u), let cg = photo.cgImage else { return nil }
-            return await Task.detached(priority: .userInitiated) { () -> UIImage? in
+            // Two at a time: every card on Home asks as it comes on screen,
+            // and a fast scroll would otherwise start a dozen Vision runs.
+            await gate.enter()
+            let lifted = await Task.detached(priority: .userInitiated) { () -> UIImage? in
                 guard let cut = cutOut(cg) else {
-                    FileManager.default.createFile(atPath: none.path, contents: Data())
+                    markUnliftable(none)
                     return nil
                 }
                 let image = UIImage(cgImage: cut)
                 save(image, to: file)
                 return image.preparingForDisplay() ?? image
             }.value
+            await gate.leave()
+            return lifted
         }
         running[u] = task
         let image = await task.value
@@ -158,6 +169,14 @@ enum SubjectLift {
         return seen == 0 ? 0 : Double(on) / Double(seen)
     }
 
+    /// Remembers on disk that a photo won't lift, so the next launch skips
+    /// Vision for it. The folder first: until a lift succeeds it isn't
+    /// there, and the marker was silently never written (2026-11-28).
+    nonisolated static func markUnliftable(_ none: URL) {
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        FileManager.default.createFile(atPath: none.path, contents: Data())
+    }
+
     private nonisolated static func save(_ image: UIImage, to file: URL) {
         let fm = FileManager.default
         try? fm.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -166,5 +185,25 @@ enum SubjectLift {
             try? fm.createDirectory(at: folder, withIntermediateDirectories: true)
         }
         try? image.pngData()?.write(to: file, options: .atomic)
+    }
+}
+
+/// Lets `limit` callers through at once; the rest wait their turn, first
+/// come first served.
+actor LiftGate {
+    let limit: Int
+    private(set) var inside = 0
+    private var waiting: [CheckedContinuation<Void, Never>] = []
+
+    init(limit: Int) { self.limit = limit }
+
+    func enter() async {
+        if inside < limit { inside += 1; return }
+        await withCheckedContinuation { waiting.append($0) }
+    }
+
+    /// Hands the place straight to the next in line, if any.
+    func leave() {
+        if waiting.isEmpty { inside -= 1 } else { waiting.removeFirst().resume() }
     }
 }

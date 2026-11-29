@@ -353,7 +353,7 @@ struct ShopStyle: Identifiable, Hashable {
     }
 }
 
-/// Home's "Shop by style" row: a collage per style.
+/// Home's "Shop by style" row: a card per style (StyleDealCard).
 struct ShopByStyleRow: View {
     @Environment(CatalogStore.self) private var catalog
     @Environment(ShopperStore.self) private var shopper
@@ -389,7 +389,7 @@ struct ShopByStyleRow: View {
                     ScrollView(.horizontal, showsIndicators: false) {
                         LazyHStack(spacing: 12) {
                             ForEach(shown, id: \.style.id) { b in
-                                NavigationLink(value: Route.style(b.style.id)) { StyleCollage(style: b.style, products: b.products) }
+                                NavigationLink(value: Route.style(b.style.id)) { StyleDealCard(style: b.style, products: b.products) }
                                     .buttonStyle(.plain)
                                     .accessibilityIdentifier("styleBoard")
                             }
@@ -403,7 +403,7 @@ struct ShopByStyleRow: View {
                     HStack(spacing: 12) {
                         ForEach(0..<2, id: \.self) { _ in
                             RoundedRectangle(cornerRadius: 12).fill(Theme.field)
-                                .frame(width: StyleCollage.width, height: StyleCollage.height)
+                                .frame(width: StyleDealCard.width, height: StyleDealCard.height)
                         }
                     }
                     .padding(.horizontal, 12)
@@ -450,6 +450,45 @@ struct ShopByStyleRow: View {
             holding = false
             HomeSettle.shared.styleBoardsReady()
         }
+    }
+}
+
+/// A style on Home: its name and "Shop the look" on the event's colours,
+/// three of its products cut out along the bottom (owner, 2026-11-28, "Yes"
+/// to the rest of Home in the product cards' look). The moodboard of six
+/// photos (StyleCollage) stays on the style's own screen.
+struct StyleDealCard: View {
+    @Environment(\.rowCardColors) private var hexes
+    let style: ShopStyle
+    let products: [Product]
+
+    static let width: CGFloat = 240
+    static let height: CGFloat = 270
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(style.name).brandFont(.title2.weight(.medium)).lineLimit(2).minimumScaleFactor(0.7)
+            Text("Shop the look", comment: "The button drawn on a Home style card; the whole card opens the style")
+                .brandFont(.footnote.bold()).foregroundStyle(Color(white: 0.09))
+                .padding(.horizontal, 14).padding(.vertical, 8)
+                .background(Capsule().fill(Color.white))
+                .padding(.top, 10)
+            Spacer(minLength: 8)
+            HStack(alignment: .bottom, spacing: 0) {
+                ForEach(Array(products.prefix(3).enumerated()), id: \.element.id) { i, p in
+                    LiftedProductImage(url: p.images.first, width: 400, glow: Color(hex: hexes.first ?? "#FFFFFF"), inset: 4)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: i == 1 ? 130 : 110)
+                }
+            }
+        }
+        .foregroundStyle(.white)
+        .padding(16)
+        .frame(width: Self.width, height: Self.height, alignment: .topLeading)
+        .dealBackground(hexes, cornerRadius: 18)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Shop by style: \(style.name)")
     }
 }
 

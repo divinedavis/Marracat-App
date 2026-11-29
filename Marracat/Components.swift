@@ -893,6 +893,9 @@ struct BadgeIconRow: View {
     /// Whether the product shows any badge icons (a row reserves their line).
     static func hasMarks(_ product: Product) -> Bool { !marks(for: product).isEmpty }
 
+    /// The badges' names, for a card that VoiceOver reads as one.
+    static func names(for product: Product) -> [String] { marks(for: product).map(\.name) }
+
     fileprivate static func marks(for product: Product) -> [Mark] {
         var out: [Mark] = []
         if product.isCertifiedOrganic { out.append(.init(id: "organicBadge", symbol: "leaf.fill", color: Theme.organic, ink: .white, name: "Certified organic")) }
@@ -1013,126 +1016,259 @@ struct ProductTile: View {
     }
 }
 
-/// A product in one of Home's sideways rows: a big card, one product at a
-/// time. The photo sits in a white well set into a bordered card, the price
-/// under it, then the brand.
+/// A product in one of Home's sideways rows: a tall card in the colours of
+/// the event running, its deal written big at the top and the product lifted
+/// off its photo onto the colour below.
 ///
-/// Its size came in two steps, both from the owner with a recording of a
-/// big retailer's home page. 2026-11-22: "let's use this size and style
-/// cards", then "I only want to change the Home Screen tile layout" (195 pt
-/// cards, two high). 2026-11-23, shown three ways to match that page's big
-/// tiles: "Let's do product tiles", so the card is now four fifths of its
-/// row wide and rows are one card high. Rows elsewhere keep their 150-pt
-/// tiles. The product's name is left to the photo and the product page;
-/// VoiceOver still reads it.
+/// Its size came in steps, each from the owner with a recording of a big
+/// retailer's app. 2026-11-23: "Let's do product tiles", so a card is four
+/// fifths of its row wide and rows are one card high. 2026-11-28: "All our
+/// rows should look like this", the retailer's tall coloured deal cards; of
+/// two previews the owner took every row in the event's colours (the gold
+/// the event tiles wear, EventTile), charcoal when no event runs. Rows off
+/// Home keep their 150-pt tiles.
 ///
-/// Every card is the same height: one price line and one line under it,
-/// whatever the product carries. A sale is the regular price struck through
-/// beside the price and "Sale" on the line below; the badge icons sit on the
-/// photo (see TileHeightTests for why nothing may add a line).
+/// Every card is the same height, whatever the product carries: the deal,
+/// the price line, two lines of name and the brand each keep their place
+/// (see TileHeightTests for why nothing may add a line).
 struct ProductCard: View {
     @Environment(CatalogStore.self) private var catalog
+    @Environment(\.rowCardColors) private var hexes
     let product: Product
+    /// A round sticker on the photo, "New!" in the row of new arrivals.
+    var seal: String? = nil
+    /// Half the size, two to a row: Home's Discover more grid (owner,
+    /// 2026-11-28, "Yes" to the rest of Home in the cards' look). Smaller
+    /// type, no button, a square photo.
+    var compact = false
 
     /// How much of its row a card takes: the next one shows at the edge.
     static let share: CGFloat = 0.8
     /// Where it stops growing (an iPad's column, a wide phone on its side).
     static let widest: CGFloat = 360
-    static let inset: CGFloat = 12
-    static let priceFont = BrandFont.title2
-    static let noteFont = BrandFont.footnote
+    static let inset: CGFloat = 18
+    /// The photo's width over its height: a little wider than tall, so the
+    /// card stays one screen's row with its title above it.
+    static let photoAspect: CGFloat = 1.15
+    /// Charcoal: the cards' colours when no event runs.
+    static let everyday = ["#5A5A5A", "#0A0A0A"]
 
     /// The card's width in a row this wide.
     static func width(in row: CGFloat) -> CGFloat { min((row * share).rounded(), widest) }
+
+    /// The colours of Home's cards on `date`: the event running (HolidayCalendar.events: its tiles'
+    /// colours, the one ending soonest), else charcoal.
+    static func colors(on date: Date = Date()) -> [String] {
+        HolidayCalendar.events(on: date).first?.eventColors ?? everyday
+    }
 
     var body: some View {
         // Price and stock as fresh as this phone has them (FreshCatalog).
         let product = FreshCatalog.shared.current(self.product)
         NavigationLink(value: Route.product(product.id)) {
-            ProductCardShell {
-                Color.white
-                    .overlay { RemoteImage(url: product.images.first, width: 800).padding(12) }
-                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    // The name the card no longer prints, first in what the
-                    // card says aloud.
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(product.title)
-                    .overlay(alignment: .bottomLeading) { BadgeIconRow(product: product).padding(8) }
-                    .modifier(ProductZoomSource(id: product.id, cornerRadius: 10))
-            } price: {
-                Self.price(product)
-            } note: {
-                Self.note(product, brand: catalog.brand(product.brand)?.name)
+            ProductCardShell(hexes: hexes, compact: compact) {
+                Self.deal(product, compact: compact)
+                Self.price(product, compact: compact)
+                Text(product.title).brandFont(compact ? .footnote : .callout).lineLimit(2, reservesSpace: true).padding(.top, compact ? 6 : 8)
+                Text(verbatim: catalog.brand(product.brand)?.name ?? " ").brandFont(compact ? .caption2 : .footnote).lineLimit(1).padding(.top, 2)
+                if !compact {
+                    Text("Shop now", comment: "The button drawn on a Home product card; the whole card opens the product")
+                        .brandFont(.footnote.bold()).foregroundStyle(Color(white: 0.09))
+                        .padding(.horizontal, 14).padding(.vertical, 8)
+                        .background(Capsule().fill(Color.white))
+                        .padding(.top, 12)
+                }
+            } photo: {
+                LiftedProductImage(url: product.images.first, width: compact ? 400 : 800, glow: Color(hex: hexes.first ?? "#FFFFFF"),
+                                   inset: compact ? 10 : 22)
+                    .overlay(alignment: .bottomLeading) { BadgeIconRow(product: product).padding(10) }
+                    .overlay(alignment: .bottomTrailing) {
+                        if let seal { Self.sticker(seal, ink: Color(hex: hexes.first ?? "#FFFFFF")) }
+                    }
+                    .modifier(ProductZoomSource(id: product.id, cornerRadius: 12))
             }
-            .contentShape(Rectangle())
+            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
         .buttonStyle(.plain)
-        .accessibilityIdentifier("productTile")
+        // One button that reads the card in order; its badges by name.
+        .accessibilityLabel(Self.spoken(product, brand: catalog.brand(product.brand)?.name, seal: seal,
+                                         badges: BadgeIconRow.names(for: product)))
+        .accessibilityIdentifier(compact ? "discoverCard" : "productTile")
     }
 
     /// On sale: marked down by the brand, and still in stock.
     static func onSale(_ product: Product) -> Bool { product.percentOff != nil && product.available }
 
-    /// "$139.99 reg $349.99", or dollars first and the brand's own amount
-    /// beside them for a brand that charges in another currency (PriceView).
-    static func price(_ product: Product) -> some View {
+    /// The price in dollars, or the brand's own currency when it has no rate.
+    private static func shownPrice(_ product: Product) -> String {
         let code = product.currencyCode
         let usd = PriceView.approxUSD(product.price, currency: code)
-        var line = Text(Money.string(usd ?? product.price, currency: usd == nil ? code : "USD"))
-            .fontWeight(BrandFont.heaviest).foregroundStyle(onSale(product) ? Theme.deal : Color.primary)
-        var spoken = usd.map { "About \(Money.spoken($0)), charged as \(Money.spoken(product.price, currency: code))" }
-            ?? Money.spoken(product.price, currency: code)
-        if usd != nil {
-            line = line + Text(verbatim: " " + Money.string(product.price, currency: code)).foregroundStyle(Theme.secondary)
-        } else if onSale(product), let was = product.compareAt {
-            line = line + Text(" reg ", comment: "Between a sale price and the regular price it replaces, as in $12 reg $20").foregroundStyle(Theme.secondary)
-                + Text(Money.string(was, currency: code)).strikethrough().foregroundStyle(Theme.secondary)
-            spoken += ", regular price \(Money.spoken(was, currency: code))"
+        return Money.string(usd ?? product.price, currency: usd == nil ? code : "USD")
+    }
+
+    /// The card's big line: "70% off" on a sale, else the price.
+    @ViewBuilder static func deal(_ product: Product, compact: Bool = false) -> some View {
+        let k: CGFloat = compact ? 0.58 : 1
+        if onSale(product), let percent = product.percentOff, percent > 0 {
+            HStack(alignment: .top, spacing: 2) {
+                Text(verbatim: "\(percent)").brandFont(DealType.scaled(52 * k))
+                VStack(alignment: .leading, spacing: -2) {
+                    Text(verbatim: "%").brandFont(DealType.scaled(24 * k))
+                    Text("off", comment: "Under the % sign in a Home card's big '70% off'").brandFont(DealType.scaled(19 * k))
+                }
+                .padding(.top, 6 * k)
+            }
+            .lineLimit(1).minimumScaleFactor(0.6)
+        } else {
+            Text(verbatim: shownPrice(product)).brandFont(DealType.scaled(52 * k)).lineLimit(1).minimumScaleFactor(0.5)
         }
-        return line.brandFont(priceFont).lineLimit(1).minimumScaleFactor(0.75)
-            .accessibilityLabel(spoken)
+    }
+
+    /// Under the big line: the sale price and the regular one struck
+    /// through, "Sold out", the brand's own currency, or nothing (the line
+    /// keeps its place).
+    static func price(_ product: Product, compact: Bool = false) -> some View {
+        let code = product.currencyCode
+        let usd = PriceView.approxUSD(product.price, currency: code)
+        let line: Text
+        if !product.available {
+            line = Text("Sold out")
+        } else if onSale(product), let was = product.compareAt {
+            line = Text(verbatim: shownPrice(product) + " ")
+                + Text(Money.string(PriceView.approxUSD(was, currency: code) ?? was, currency: usd == nil ? code : "USD")).strikethrough()
+        } else if usd != nil {
+            line = Text(verbatim: Money.string(product.price, currency: code))
+        } else {
+            line = Text(verbatim: " ")
+        }
+        return line.brandFont(compact ? .caption : .subheadline).lineLimit(1).minimumScaleFactor(0.75).padding(.top, compact ? 2 : 4)
             .accessibilityIdentifier("cardPrice")
     }
 
-    /// "Sale" or "Sold out", then the brand.
-    static func note(_ product: Product, brand: String?) -> some View {
-        var parts: [Text] = []
+    /// A round sticker in the card's dark with its colour for ink.
+    static func sticker(_ text: String, ink: Color) -> some View {
+        Text(text).brandFont(.subheadline.bold()).foregroundStyle(ink)
+            .lineLimit(1).minimumScaleFactor(0.6)
+            .frame(width: 64, height: 64)
+            .background(Circle().fill(Color(white: 0.05)))
+            .overlay(Circle().strokeBorder(ink, lineWidth: 2))
+            .padding(10)
+    }
+
+    /// What VoiceOver reads: the name, the brand, then the deal.
+    static func spoken(_ product: Product, brand: String?, seal: String?, badges: [String] = []) -> String {
+        let code = product.currencyCode
+        var parts = [product.title]
+        if let brand, !brand.isEmpty { parts.append(brand) }
+        if let seal { parts.append(seal) }
+        let usd = PriceView.approxUSD(product.price, currency: code)
+        let price = usd.map { String(localized: "about \(Money.spoken($0)), charged as \(Money.spoken(product.price, currency: code))", comment: "VoiceOver: a price converted to dollars") }
+            ?? Money.spoken(product.price, currency: code)
         if !product.available {
-            parts.append(Text("Sold out").foregroundStyle(Theme.deal))
-        } else if onSale(product) {
-            parts.append(Text("Sale").fontWeight(BrandFont.heaviest).foregroundStyle(Theme.deal))
+            parts.append(price)
+            parts.append(String(localized: "Sold out"))
+        } else if onSale(product), let percent = product.percentOff, percent > 0, let was = product.compareAt {
+            parts.append(String(localized: "\(percent) percent off", comment: "VoiceOver: a Home card's discount"))
+            parts.append(price)
+            parts.append(String(localized: "regular price \(Money.spoken(was, currency: code))", comment: "VoiceOver: the price before a sale"))
+        } else {
+            parts.append(price)
         }
-        if let brand, !brand.isEmpty { parts.append(Text(verbatim: brand).foregroundStyle(Theme.secondary)) }
-        let dot = Text(verbatim: " · ").foregroundStyle(Theme.secondary)
-        let line = parts.dropFirst().reduce(parts.first ?? Text(verbatim: " ")) { $0 + dot + $1 }
-        return line.brandFont(noteFont).lineLimit(1)
+        return (parts + badges).joined(separator: ", ")
+    }
+}
+
+/// The big type on a Home card, growing with the reader's text size up to
+/// half again its size (the card itself stops at the first accessibility
+/// size, ProductCardShell).
+enum DealType {
+    static var big: BrandFont { scaled(52) }
+    static var mark: BrandFont { scaled(24) }
+    static var off: BrandFont { scaled(19) }
+
+    static func scaled(_ points: CGFloat) -> BrandFont {
+        let font = UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: .systemFont(ofSize: points), maximumPointSize: points * 1.5)
+        return .system(size: font.pointSize, weight: .medium)
     }
 }
 
 /// The card's shape, shared with the placeholders that hold a row's place
 /// (RowPlaceholder), so both come out the same height. It takes the width
-/// it is given (`inRow`) and is as tall as that makes it: a square photo and
-/// two lines.
-struct ProductCardShell<Photo: View, Price: View, Note: View>: View {
+/// it is given (`inRow`) and is as tall as that makes it: its lines, then
+/// the photo at `ProductCard.photoAspect`.
+struct ProductCardShell<Lines: View, Photo: View>: View {
+    var hexes: [String]
+    var compact = false
+    @ViewBuilder var lines: Lines
     @ViewBuilder var photo: Photo
-    @ViewBuilder var price: Price
-    @ViewBuilder var note: Note
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            photo.aspectRatio(1, contentMode: .fit)
-            VStack(alignment: .leading, spacing: 3) {
-                // Each line is as tall as its type at full size, even when a
-                // long price is shrunk to fit.
-                ZStack(alignment: .leading) { Text(verbatim: "$0").brandFont(ProductCard.priceFont).hidden().accessibilityHidden(true); price }
-                ZStack(alignment: .leading) { Text(verbatim: "M").brandFont(ProductCard.noteFont).hidden().accessibilityHidden(true); note }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) { lines }
+                .foregroundStyle(.white)
+                .multilineTextAlignment(.leading)
+                .padding([.horizontal, .top], compact ? 12 : ProductCard.inset)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+            Color.clear
+                .aspectRatio(compact ? 1 : ProductCard.photoAspect, contentMode: .fit)
+                .overlay { photo }
+                .padding(.horizontal, compact ? 6 : 12).padding(.vertical, compact ? 6 : 10)
         }
-        .padding(ProductCard.inset)
-        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.surface))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 1))
+        // Past the first accessibility size a card is taller than the
+        // screen and its product is never seen (as EventTile).
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .dealBackground(hexes, cornerRadius: compact ? 16 : 18)
         .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// The contrast Home's cards keep for white type (dealBackground).
+let dealCardContrast = 5.0
+
+/// Top to bottom: the event's first colour, solid behind the card's text,
+/// then its other colours down to the bottom. A diagonal fade under small
+/// type made Xcode's contrast audit fail white text on dark charcoal
+/// ("Deals for you", a hero's tagline) while the same text on the next
+/// card passed (2026-11-28).
+func dealGradient(_ hexes: [String]) -> LinearGradient {
+    let colors = hexes.map(Color.init(hex:))
+    guard let first = colors.first else { return LinearGradient(colors: [.black], startPoint: .top, endPoint: .bottom) }
+    let rest = colors.dropFirst()
+    var stops = [Gradient.Stop(color: first, location: 0), Gradient.Stop(color: first, location: 0.45)]
+    for (i, c) in rest.enumerated() {
+        stops.append(.init(color: c, location: 0.45 + 0.55 * Double(i + 1) / Double(rest.count)))
+    }
+    return LinearGradient(stops: stops, startPoint: .top, endPoint: .bottom)
+}
+
+extension View {
+    /// The event's colours behind a Home card, darkened so white type on
+    /// them keeps 4.5:1 (Holiday.shade): the product cards, the hero, the
+    /// four-photo cards and the style cards all wear it. Aimed at 5:1: these
+    /// cards carry small type ("Deals for you", a price line), and at exactly
+    /// 4.5 Xcode's audit measured Black Friday's gold just under it.
+    func dealBackground(_ hexes: [String], cornerRadius: CGFloat = 18) -> some View {
+        background {
+            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                .fill(dealGradient(hexes))
+                .overlay(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous).fill(Color.black.opacity(Holiday.shade(over: hexes, ratio: dealCardContrast))))
+        }
+    }
+}
+
+/// A light pool of the event's first colour for a small cut-out (a
+/// four-photo card's cell, a brand's circle): on the cards' dark, a black
+/// shoe or hoodie all but vanished (preview, 2026-11-28).
+struct DealWell: View {
+    let hexes: [String]
+
+    var body: some View {
+        ZStack {
+            Color.white
+            RadialGradient(colors: [Color(hex: hexes.first ?? "#FFFFFF").opacity(0.35), Color(hex: hexes.first ?? "#FFFFFF").opacity(0.75)],
+                           center: .center, startRadius: 0, endRadius: 90)
+        }
     }
 }
 
@@ -1166,8 +1302,11 @@ struct SectionHeader: View {
     }
 }
 
-/// Amazon's 2×2 "For you" card.
+/// Amazon's 2×2 "For you" card, in the event's colours: four products cut
+/// out onto light wells (owner, 2026-11-28, "Yes" to the rest of Home in
+/// the product cards' look).
 struct QuadCard: View {
+    @Environment(\.rowCardColors) private var hexes
     let title: String
     let products: [Product]
     let route: Route
@@ -1177,12 +1316,17 @@ struct QuadCard: View {
             NavigationLink(value: route) {
                 Text(title)
                     .brandFont(.headline)
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(.white)
                     .lineLimit(2, reservesSpace: true)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .buttonStyle(.plain)
+            // One labelled button, as every Home card is: Xcode's contrast
+            // audit read the bare title as failing on the card's dark
+            // (white on charcoal is 12:1) while labelled cards passed.
+            .accessibilityLabel(title)
+            .accessibilityIdentifier("quadTitle")
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)], spacing: 6) {
                 ForEach(products.prefix(4)) { p in
                     NavigationLink(value: Route.product(p.id)) {
@@ -1190,14 +1334,18 @@ struct QuadCard: View {
                         // a card with tags grew taller than the row (sized by
                         // the untagged New arrivals card) and its bottom row
                         // was cut off (2026-10-11).
-                        ProductImageWell(url: p.images.first, width: 240, padding: 4)
+                        DealWell(hexes: hexes)
+                            .aspectRatio(1, contentMode: .fit)
+                            .overlay { LiftedProductImage(url: p.images.first, width: 240, glow: .clear, inset: 6) }
+                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .accessibilityElement(children: .ignore)
                             .accessibilityLabel(p.title)   // a photo alone read as an unlabeled button
                             .overlay(alignment: .bottomLeading) {
                                 if let off = p.percentOff {
                                     Text("\(off)% off")
-                                        .brandFont(.caption2.bold()).foregroundStyle(Theme.onGold)
-                                        .padding(.horizontal, 4).padding(.vertical, 2)
-                                        .background(Theme.deal)
+                                        .brandFont(.caption2.bold()).foregroundStyle(Color(white: 0.09))
+                                        .padding(.horizontal, 5).padding(.vertical, 2)
+                                        .background(RoundedRectangle(cornerRadius: 5, style: .continuous).fill(Color.white))
                                         .padding(4)
                                 }
                             }
@@ -1206,9 +1354,9 @@ struct QuadCard: View {
                 }
             }
         }
-        .padding(10)
+        .padding(12)
         .frame(width: 190)
-        .background(RoundedRectangle(cornerRadius: 10).fill(Theme.surface))
+        .dealBackground(hexes, cornerRadius: 16)
     }
 }
 
@@ -1258,6 +1406,8 @@ extension EnvironmentValues {
     /// Screen tile layout"): a row on a product page, the cart or Profile
     /// keeps the tiles it had.
     @Entry var productRowCards = false
+    /// The colours of Home's cards (ProductCard.colors), set once by Home.
+    @Entry var rowCardColors: [String] = ProductCard.everyday
 }
 
 struct ProductRow: View {
@@ -1275,6 +1425,8 @@ struct ProductRow: View {
     /// Products in reserved other-department slots, counted as "dept_mix".
     var reserved: Set<String> = []
     var accent: Color? = nil
+    /// A sticker on every card's photo, "New!" in the row of new arrivals.
+    var seal: String? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -1283,7 +1435,7 @@ struct ProductRow: View {
                 if cards {
                     LazyHStack(alignment: .top, spacing: Self.spacing) {
                         ForEach(Array(products.enumerated()), id: \.element.id) { index, product in
-                            ProductCard(product: product).cardWidthInRow().simultaneousGesture(tap(index))
+                            ProductCard(product: product, seal: seal).cardWidthInRow().simultaneousGesture(tap(index))
                         }
                     }
                     .padding(.horizontal, 12)
