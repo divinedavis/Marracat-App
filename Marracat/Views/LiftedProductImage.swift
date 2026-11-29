@@ -9,7 +9,7 @@ import CryptoKit
 /// not in a white box (owner, 2026-11-28, from a recording of another shop's
 /// deal tiles: "use the … background behind the images"). The lift is Vision's
 /// subject mask, worked out on the phone, once per photo, and kept on disk.
-/// A photo it can't lift cleanly keeps today's white box.
+/// A photo it can't lift cleanly keeps today's white box (`LiftCheck`).
 struct LiftedProductImage: View {
     let url: String?
     var width: Int = 800
@@ -23,8 +23,10 @@ struct LiftedProductImage: View {
 
     var body: some View {
         ZStack {
-            // A soft pool of the tile's colour where the product stands.
-            RadialGradient(colors: [glow.opacity(0.55), glow.opacity(0)], center: .center, startRadius: 0, endRadius: 170)
+            // A soft pool of the tile's colour where the product stands,
+            // gone before the frame's edge: a fixed 170 pt radius ran past a
+            // small frame and drew its square edges on build 204's cards.
+            EllipticalGradient(colors: [glow.opacity(0.55), glow.opacity(0)], center: .center, startRadiusFraction: 0, endRadiusFraction: 0.5)
                 .opacity(boxed ? 0 : 1)
             if let lifted {
                 Image(uiImage: lifted)
@@ -69,8 +71,11 @@ enum SubjectLift {
     /// How many photos Vision works on at once.
     nonisolated static let gate = LiftGate(limit: 2)
 
-    nonisolated static let folder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-        .appendingPathComponent("LiftedPhotos", isDirectory: true)
+    nonisolated static let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+    /// "-2": lifts kept before `LiftCheck` (build 204) include bad ones, so
+    /// they're thrown away once (`dropOldLifts`) and every photo is judged again.
+    nonisolated static let folder = caches.appendingPathComponent("LiftedPhotos-2", isDirectory: true)
+    nonisolated static let oldFolders = ["LiftedPhotos"]
     /// Kept files past this many: the folder is emptied and starts again.
     /// Every Home row's cards lift (2026-11-28), not only the event tiles,
     /// and the four-photo cards, brand circles and Discover more too.
@@ -89,6 +94,10 @@ enum SubjectLift {
         if let hit = memory.object(forKey: u as NSURL) { return hit }
         if let running = running[u] { return await running.value }
         let task = Task<UIImage?, Never> {
+            if !droppedOld {
+                droppedOld = true
+                await Task.detached(priority: .utility) { dropOldLifts() }.value
+            }
             let file = file(for: u)
             let none = file.appendingPathExtension("none")
             let fromDisk = await Task.detached(priority: .userInitiated) { () -> (UIImage?, Bool) in
@@ -124,9 +133,11 @@ enum SubjectLift {
         return image
     }
 
-    /// The lift is worth showing: the subject is a real part of the photo, and
-    /// enough background went that the product reads on the tile.
-    nonisolated static func usable(coverage: Double) -> Bool { coverage >= 0.04 && coverage <= 0.9 }
+    /// Throws away lifts kept by earlier builds. Once per launch, off the main thread.
+    nonisolated static func dropOldLifts() {
+        for name in oldFolders { try? FileManager.default.removeItem(at: caches.appendingPathComponent(name, isDirectory: true)) }
+    }
+    private static var droppedOld = false
 
     nonisolated static func file(for url: URL) -> URL {
         let digest = SHA256.hash(data: Data(url.absoluteString.utf8)).map { String(format: "%02x", $0) }.joined()
@@ -134,14 +145,14 @@ enum SubjectLift {
     }
 
     /// The subject on a clear background, cropped to it; nil when Vision finds
-    /// none (the simulator can't run the model) or the lift isn't `usable`.
+    /// none (the simulator can't run the model) or `LiftCheck` turns it down.
     nonisolated static func cutOut(_ photo: CGImage) -> CGImage? {
         let handler = VNImageRequestHandler(cgImage: photo)
         let request = VNGenerateForegroundInstanceMaskRequest()
         guard (try? handler.perform([request])) != nil, let found = request.results?.first,
               !found.allInstances.isEmpty else { return nil }
         guard let mask = try? found.generateScaledMaskForImage(forInstances: found.allInstances, from: handler),
-              usable(coverage: coverage(of: mask)),
+              let measure = measure(photo, mask: mask), LiftCheck.accept(measure),
               let cut = try? found.generateMaskedImage(ofInstances: found.allInstances, from: handler, croppedToInstancesExtent: true)
         else { return nil }
         let image = CIImage(cvPixelBuffer: cut)
@@ -150,23 +161,31 @@ enum SubjectLift {
 
     private nonisolated(unsafe) static let context = CIContext()
 
-    /// The share of the photo the subject covers, from Vision's mask.
-    nonisolated static func coverage(of mask: CVPixelBuffer) -> Double {
+    /// The photo's pixels at the mask's size, measured against the mask.
+    nonisolated static func measure(_ photo: CGImage, mask: CVPixelBuffer) -> LiftCheck.Measure? {
         CVPixelBufferLockBaseAddress(mask, .readOnly)
         defer { CVPixelBufferUnlockBaseAddress(mask, .readOnly) }
-        guard let base = CVPixelBufferGetBaseAddress(mask) else { return 0 }
+        guard let base = CVPixelBufferGetBaseAddress(mask) else { return nil }
         let w = CVPixelBufferGetWidth(mask), h = CVPixelBufferGetHeight(mask), row = CVPixelBufferGetBytesPerRow(mask)
-        guard w > 0, h > 0 else { return 0 }
-        var on = 0, seen = 0
-        // Every fourth pixel each way: plenty for a share.
-        for y in stride(from: 0, to: h, by: 4) {
+        guard w > 0, h > 0 else { return nil }
+        var values = [Float](repeating: 0, count: w * h)
+        for y in 0..<h {
             let line = base.advanced(by: y * row).assumingMemoryBound(to: Float32.self)
-            for x in stride(from: 0, to: w, by: 4) {
-                seen += 1
-                if line[x] > 0.5 { on += 1 }
-            }
+            for x in 0..<w { values[y * w + x] = line[x] }
         }
-        return seen == 0 ? 0 : Double(on) / Double(seen)
+        var rgba = [UInt8](repeating: 0, count: w * h * 4)
+        let drawn = rgba.withUnsafeMutableBytes { bytes -> Bool in
+            guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+                  let ctx = CGContext(data: bytes.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                      space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+            // Clear pixels read as white: a product on a see-through PNG sits on a plain edge.
+            ctx.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
+            ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
+            ctx.draw(photo, in: CGRect(x: 0, y: 0, width: w, height: h))
+            return true
+        }
+        guard drawn else { return nil }
+        return LiftCheck.measure(rgba: rgba, mask: values, width: w, height: h)
     }
 
     /// Remembers on disk that a photo won't lift, so the next launch skips
