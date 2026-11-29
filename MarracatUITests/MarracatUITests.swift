@@ -933,15 +933,27 @@ final class MarracatUITests: MarracatUITestCase {
         XCTAssertTrue(app.staticTexts["Inspired by your search for “tote”"].appears(timeout: 5))
 
         // Down into the personalized rows.
+        // Two swipes can stop on a row of two big deal cards (which rows come
+        // first depends on the catalog and the visit), so keep going until a
+        // row of ordinary tiles is in view.
         for _ in 0..<2 { app.swipeUp() }
-        let before = settledTiles()
+        var before = settledTiles()
+        for _ in 0..<6 where before.count <= 2 {
+            app.swipeUp()
+            before = settledTiles()
+        }
         XCTAssertGreaterThan(before.count, 2, "setup: expected product tiles on screen")
 
         // A tile that's already on screen — tapping an off-screen one would make
         // XCUITest scroll to it, moving the page this test is watching.
-        let opened = before[before.count / 2].0
-        let tile = app.buttons.matching(identifier: "productTile")
-            .matching(NSPredicate(format: "label == %@", opened)).firstMatch
+        // And one Home shows only once: the same product further along another
+        // row is off screen, and firstMatch may pick that copy instead.
+        let tiles = app.buttons.matching(identifier: "productTile")
+        func copies(_ label: String) -> XCUIElementQuery { tiles.matching(NSPredicate(format: "label == %@", label)) }
+        let middle = before.count / 2
+        let order = [middle] + (0..<before.count).filter { $0 != middle }
+        let opened = order.map { before[$0].0 }.first { copies($0).count == 1 } ?? before[middle].0
+        let tile = copies(opened).firstMatch
         tile.tap()
         XCTAssertTrue(app.buttons["addToCart"].appears(timeout: 10), "product \(opened) didn't open")
         // Swipe back from the edge, the way the shopper does: the content's
