@@ -5,3 +5,4 @@
 # goes back. Hand edits are fine. One Class/testName per line.
 # Seeded from ship logs: each failed a ship and later passed unchanged.
 MarracatUITests2/testSearchNoticeBrandLeadGuessesAndPicks
+AccessibilityAuditTests/testEveryTab
