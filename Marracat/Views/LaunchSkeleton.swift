@@ -110,13 +110,19 @@ struct LaunchSkeleton: View {
         if !reduceMotion { ShimmerSweep() }
     }
 
+    /// The real bar's own glass, tint and rim (FloatingTabBar), so it is pale
+    /// in the light theme and dark in the dark one, as the bar that replaces it
+    /// is (owner, 2026-11-29: a dark bar under a white loading page).
     private var tabBar: some View {
         HStack {
-            ForEach(0..<5, id: \.self) { _ in Circle().fill(Color.primary.opacity(0.18)).frame(width: 26, height: 26).frame(maxWidth: .infinity) }
+            ForEach(0..<5, id: \.self) { _ in Circle().fill(FloatingTabBar.glyph.opacity(0.18)).frame(width: 26, height: 26).frame(maxWidth: .infinity) }
         }
+        .padding(5)
         .frame(height: FloatingTabBar.height)
-        .background(Capsule().fill(Color(red: 45 / 255, green: 46 / 255, blue: 49 / 255)))
-        .padding(.horizontal, 22)
+        .modifier(BarSurface(ink: FloatingTabBar.ink, rim: FloatingTabBar.rim))
+        .shadow(color: FloatingTabBar.shadow.opacity(0.35), radius: 14, y: 6)
+        .frame(maxWidth: 480)
+        .padding(.horizontal, 20)
         .padding(.bottom, 4)
     }
 }

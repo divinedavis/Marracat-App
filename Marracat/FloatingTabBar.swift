@@ -26,17 +26,17 @@ struct FloatingTabBar: View {
     // dark tint (#282C30) about 85% strong; a light rim runs along the top
     // edge; the selected pill is a lighter frosted grey. Light (2026-11-22):
     // the same glass in pale grey with black glyphs and a darker pill.
-    private static let ink = Theme.pair(light: UIColor(red: 236 / 255, green: 236 / 255, blue: 240 / 255, alpha: 1),
+    static let ink = Theme.pair(light: UIColor(red: 236 / 255, green: 236 / 255, blue: 240 / 255, alpha: 1),
                                         dark: UIColor(red: 40 / 255, green: 44 / 255, blue: 48 / 255, alpha: 1))
     /// Icons and the Marracat M: white on the dark bar, black on the light one.
     static let glyph = Theme.grey(light: 0.09, dark: 1)
     private static let rimTop = Theme.pair(light: UIColor(white: 1, alpha: 0.9), dark: UIColor(white: 1, alpha: 0.24))
     private static let rimBottom = Theme.pair(light: UIColor(white: 0, alpha: 0.06), dark: UIColor(white: 1, alpha: 0.05))
     /// Light along the top edge, fading down: the glass catching light.
-    private static let rim = LinearGradient(colors: [rimTop, rimBottom], startPoint: .top, endPoint: .bottom)
+    static let rim = LinearGradient(colors: [rimTop, rimBottom], startPoint: .top, endPoint: .bottom)
     private static let pillTop = Theme.pair(light: UIColor(white: 0, alpha: 0.13), dark: UIColor(white: 1, alpha: 0.20))
     private static let pillBottom = Theme.pair(light: UIColor(white: 0, alpha: 0.09), dark: UIColor(white: 1, alpha: 0.13))
-    private static let shadow = Theme.pair(light: UIColor(white: 0, alpha: 0.5), dark: UIColor(white: 0, alpha: 1))
+    static let shadow = Theme.pair(light: UIColor(white: 0, alpha: 0.5), dark: UIColor(white: 0, alpha: 1))
     private static let disc = Color(red: 213 / 255, green: 214 / 255, blue: 215 / 255)
     private static let badge = Theme.inverse   // monochrome app: no colour accents
     /// Space scroll content keeps clear so the last row isn't under the bar.
@@ -220,8 +220,9 @@ extension AppTab {
 /// through as they scroll under it. Real `glassEffect` is not used here: on
 /// this bar, wrapped around the tabs or as a layer behind them, it left tab
 /// taps doing nothing in six UI tests (2026-10-24 nightly), while the same
-/// tests pass with this. The search bar keeps real Liquid Glass.
-private struct BarSurface: ViewModifier {
+/// tests pass with this. The search bar keeps real Liquid Glass. LaunchSkeleton
+/// draws its outline of the bar with this too, so the two always match.
+struct BarSurface: ViewModifier {
     let ink: Color
     let rim: LinearGradient
 

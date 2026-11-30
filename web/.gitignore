@@ -9,3 +9,4 @@ playwright-report/
 server/catalog-source.json
 server/catalog-slim.json
 server/product-details.sqlite
+server/holidays.json

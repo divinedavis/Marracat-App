@@ -7,6 +7,8 @@ import { getDomain } from "tldts";
 import { websiteProduct, websiteBrand, websiteListed } from "./website-copy.js";
 import { setSearchCategories } from "../src/catalog.js";
 import { linesText, toLines } from "../src/catalog-format.js";
+import { mobileHome, cutouts, cutoutsVersion, cutoutCandidates } from "./mobile-home.js";
+import { dayNumber } from "../src/daily.js";
 
 const brotli = promisify(brotliCompress), gz = promisify(gzip);
 // Bumped whenever the list projection changes shape, so a browser holding the
@@ -336,6 +338,25 @@ export function catalogRoutes(app) {
   // ?lines=1: the same list a piece per line, for the page's worker.
   app.get("/api/catalog", (req, res) => sendPacked(req, res, req.query.lines === "1" ? lines : list));
   app.get("/api/home", (req, res) => sendPacked(req, res, home));
+  // The phone homepage (server/mobile-home.js), worked out once per catalog,
+  // day and set of cut-outs, not per visit: it reads every product.
+  let mobile = { key: "", entry: null }, candidates = { key: "", entry: null };
+  app.get("/api/mobile-home", (req, res) => {
+    const day = dayNumber(), cut = cutouts();
+    const key = `${catalog.generated_at}-${day}-${cutoutsVersion()}`;
+    if (mobile.key !== key) {
+      const page = mobileHome({ ...catalog, products: querySourceValue.products }, { day, cut });
+      mobile = { key, entry: packed(JSON.stringify(page), "m" + key) };
+    }
+    sendPacked(req, res, mobile.entry);
+  });
+  // What the Mac cuts out ahead of time (scripts/web_cutouts.sh).
+  app.get("/api/mobile-home/candidates", (req, res) => {
+    if (candidates.key !== catalog.generated_at) {
+      candidates = { key: catalog.generated_at, entry: packed(JSON.stringify({ products: cutoutCandidates(querySourceValue.products) }), "c" + catalog.generated_at) };
+    }
+    sendPacked(req, res, candidates.entry);
+  });
   app.get("/api/products/:id", (req, res) => {
     const product = productDetails(req.params.id);
     if (!product) return res.status(404).json({ error: "Product not found" });

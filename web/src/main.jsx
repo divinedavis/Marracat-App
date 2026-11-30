@@ -87,10 +87,26 @@ watchVitals({ screen: () => screenNow });
 startMonitor();
 import "./style.css";
 import OwnershipNotice from "./OwnershipNotice";
+import MobileHome from "./MobileHome.jsx";
 
 /// Keeps a CSS variable on <html> equal to an element's height, so the shop's
 /// sticky filters sit just under the sticky header, whatever its height
 /// (phone search row, wrapped nav). Returns a callback ref.
+// A phone-width window (the phone homepage, src/MobileHome.jsx): the same
+// breakpoint the stylesheet's phone rules use.
+const PHONE = "(max-width: 640px)";
+function usePhone() {
+  const [phone, setPhone] = useState(() => typeof matchMedia === "function" && matchMedia(PHONE).matches);
+  useEffect(() => {
+    if (typeof matchMedia !== "function") return;
+    const m = matchMedia(PHONE);
+    const on = () => setPhone(m.matches);
+    m.addEventListener("change", on);
+    return () => m.removeEventListener("change", on);
+  }, []);
+  return phone;
+}
+
 function useHeightVar(name) {
   const observer = useRef(null);
   return useCallback((el) => {
@@ -1492,7 +1508,10 @@ function App() {
       </article>
     );
   }
-  const trending = useTrending(path === "/");
+  const phone = usePhone();
+  // One option in stock and a brand whose cart Marracat fills: straight into the cart.
+  const canAddStraight = (p, brand = brandMap.get(p.brand)) => p.variants?.length === 1 && usesMarracatCart(brand);
+  const trending = useTrending(path === "/" && !phone);
   const ProductRow = ({ title, subtitle, items, link, testid, onTap }) => (
     <section className="section" data-testid={testid}>
       <div className="section-heading">
@@ -1777,7 +1796,18 @@ function App() {
         )}
       </header>
       <main id="main" tabIndex="-1">
-        {!catalog ||
+        {/* The phone homepage brings its own products and brands, so it
+            draws without waiting for the home catalog (owner, 2026-11-29:
+            "Site takes a while to load"). It sits outside the branch below
+            so the catalog landing doesn't redraw it. */}
+        {path === "/" && phone && (
+          <MobileHome
+            brandMap={brandMap}
+            canAdd={canAddStraight}
+            onAdd={(p, brand) => (canAddStraight(p, brand) ? add(p, p.variants[0]) : go("/product?id=" + encodeURIComponent(p.id)))}
+          />
+        )}
+        {path === "/" && phone && !catalog ? null : !catalog ||
         (catalog.partial && path !== "/" &&
           // Account and orders draw from the home catalog's brands and fetch
           // only the products ordered (Orders.jsx), not all 146k (2026-10-11).
@@ -1807,7 +1837,7 @@ function App() {
           </div>
         ) : (
           <>
-            {path === "/" && (
+            {path === "/" && !phone && (
               <>
                 <div className="welcome-line">
                   <span>

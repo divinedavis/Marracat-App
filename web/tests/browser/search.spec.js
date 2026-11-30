@@ -1,7 +1,8 @@
 import { test, expect } from "./fixtures.js";
 async function openSearch(page) {
   await page.goto("/");
-  await expect(page.locator(".hero-main")).toBeVisible({ timeout: 30000 });
+  // A phone-width window opens on the phone homepage (src/MobileHome.jsx).
+  await expect(page.locator(".hero-main, [data-testid=mobile-home]").first()).toBeVisible({ timeout: 30000 });
   return page.getByRole("combobox", { name: "Search products and brands" });
 }
 test("typing shows real suggestions, keyboard selection searches, and Escape dismisses", async ({

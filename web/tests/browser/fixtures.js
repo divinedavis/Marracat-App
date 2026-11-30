@@ -7,7 +7,7 @@
 // checks what the page sends still routes the path on its page; page routes
 // run before context routes, so it sees every post.
 // tests/journey-fixture.test.js keeps every spec on this import.
-import { test as base, expect, devices } from "@playwright/test";
+import { test as base, expect, devices, webkit } from "@playwright/test";
 
 export const ANALYTICS = /\/api\/(events|visit|vitals|monitor)(\?|$)/;
 
@@ -31,4 +31,5 @@ export const test = base.extend({
   },
 });
 
-export { expect, devices };
+// webkit: for the few checks of what only Safari's engine gets wrong.
+export { expect, devices, webkit };

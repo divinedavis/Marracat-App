@@ -1,77 +1,77 @@
 {
   "PerformanceTests/testFirstTabSwitchAfterLaunch() :: First tab switch longest stall": {
     "history": [
-      218.1,
       203.7,
       198.7,
       203.6,
-      199.1
+      199.1,
+      199.2
     ],
     "unit": "ms"
   },
   "PerformanceTests/testHomeFlingAfterLaunch() :: Home fling hitch ratio": {
     "history": [
-      29.04,
       25.26,
       26.8,
       28.73,
-      31.83
+      31.83,
+      35.03
     ],
     "unit": "ms/s"
   },
   "PerformanceTests/testHomeFlingAfterLaunch() :: Home longest main-thread stall": {
     "history": [
-      120.9,
       125.7,
       117.4,
       122.1,
-      115.5
+      115.5,
+      129.4
     ],
     "unit": "ms"
   },
   "PerformanceTests/testHomeFlingAfterLaunch() :: Launch to interactive Home": {
     "history": [
-      2059,
       2049,
       2044,
       1938,
-      1884
+      1884,
+      1779
     ],
     "unit": "ms"
   },
   "PerformanceTests/testHomeScroll() :: Absolute Memory Physical (marracat)": {
     "history": [
-      545835.768,
       537856.736,
       584338.192,
       518654.688,
-      527207.16
+      527207.16,
+      523127.52
     ],
     "unit": "kB"
   },
   "PerformanceTests/testHomeScroll() :: Duration (Scroll_Deceleration)": {
     "history": [
-      2.4174,
       2.4172,
       2.4172,
       2.4171,
+      2.417,
       2.417
     ],
     "unit": "s"
   },
   "PerformanceTests/testHomeScroll() :: Memory Peak Physical (marracat)": {
     "history": [
-      546032.376,
       538053.344,
       584764.2,
       518834.912,
-      527420.152
+      527420.152,
+      523324.128
     ],
     "unit": "kB"
   },
   "PerformanceTests/testHomeScroll() :: Memory Physical (marracat)": {
     "history": [
-      16.384,
+      0,
       0,
       0,
       0,
@@ -81,21 +81,21 @@
   },
   "PerformanceTests/testLaunch() :: Duration (ApplicationFirstFramePresentationResponsive)": {
     "history": [
-      2.0522,
       2.0237,
       2.0395,
       1.9292,
-      1.8698
+      1.8698,
+      1.8274
     ],
     "unit": "s"
   },
   "PerformanceTests/testLaunchToHomeProducts() :: Clock Monotonic Time": {
     "history": [
-      5.2647,
       5.2169,
       5.2472,
       5.1004,
-      5.1015
+      5.1015,
+      5.0183
     ],
     "unit": "s"
   }

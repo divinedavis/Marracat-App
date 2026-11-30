@@ -62,7 +62,8 @@ test("iPhone Safari gets only Apple's own banner; other iPhone browsers get ours
   let page = await safari.newPage();
   await answer(page, live);
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: /Your next favorite/ })).toBeVisible({ timeout: 30000 });
+  // A phone opens on the phone homepage (src/MobileHome.jsx).
+  await expect(page.getByTestId("mobile-home")).toBeVisible({ timeout: 30000 });
   await expect(page.getByTestId("app-banner")).toHaveCount(0);
   await safari.close();
   const chrome = await browser.newContext({

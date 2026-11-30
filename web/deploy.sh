@@ -86,9 +86,12 @@ ssh "$HOST" "mkdir -p '$release_path'"
 # stale .gz can't outlive its file.
 find dist/assets -name '*.gz' -delete
 for f in dist/assets/*.js dist/assets/*.css; do gzip -9 -k -n "$f"; done
+# The phone homepage reads the app's event calendar (server/mobile-home.js);
+# the bundle carries a copy, since the app's folder isn't shipped.
+cp ../Marracat/Resources/holidays.json server/holidays.json
 bundle_path=$(mktemp "${TMPDIR:-/tmp}/marracat-web.XXXXXX")
 trap 'rm -f "$bundle_path"' EXIT
-tar -czf "$bundle_path" package.json package-lock.json server dist metrics mail backup nginx.conf marracat-web.service restore-snapshot.sh src/catalog.js src/catalog-format.js src/attrs.js src/colorways.js src/colors.js src/search-words.js src/search-synonyms.json
+tar -czf "$bundle_path" package.json package-lock.json server dist metrics mail backup nginx.conf marracat-web.service restore-snapshot.sh src/catalog.js src/catalog-format.js src/attrs.js src/colorways.js src/colors.js src/search-words.js src/search-synonyms.json src/daily.js
 # Bound SFTP packets and transfer rate for connections with small tunnel buffers.
 scp -q -l 8000 -X buffer=8192 -X nrequests=1 -o IPQoS=none "$bundle_path" "$HOST:$release_path/source.tar.gz"
 ssh "$HOST" bash -s -- "$release_path" "$expect_generated" "$expect_product_id" "$keep_live_data" <<'REMOTE'

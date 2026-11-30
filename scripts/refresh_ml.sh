@@ -11,7 +11,8 @@
 #      (catalog/photo_moves.json; safety cap, exit 3 = held, see
 #      catalog/photo_categories.py)
 #   4. send both up to the droplet's exchange/in; its next run applies them
-#   5. meaning vectors for new products -> marracat.com/ml (scripts/publish_ml.sh)
+#   5. product cut-outs for marracat.com's phone homepage (scripts/web_cutouts.sh)
+#   6. meaning vectors for new products -> marracat.com/ml (scripts/publish_ml.sh)
 #
 # Heavy steps run under nice -n 10. A failed step notifies and the rest go on;
 # the droplet keeps publishing with the last outputs it got.
@@ -77,6 +78,10 @@ step "sending photo outputs to the droplet"
 /opt/homebrew/opt/rsync/bin/rsync -t -z -e "ssh -i $KEY -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=20" \
     catalog/photo_moves.json catalog/.cache/photo_roles.json "$HOST:in/" \
     || notify "could not send photo outputs to the droplet (continuing)"
+step "website cut-outs"
+# marracat.com's phone homepage: products cut out of their photos with the
+# app's own LiftCheck (scripts/web_cutouts.sh; only photos not judged before).
+nice -n 10 ./scripts/web_cutouts.sh || notify "website cut-outs failed (continuing)"
 step "meaning vectors"
 # Each run's peak memory goes in this log (owner, 2026-11-01: "dont go over
 # 15gb"; an S4 run reached 18 GB that day, swapping the Mac under a build).

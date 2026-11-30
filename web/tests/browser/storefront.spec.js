@@ -106,7 +106,8 @@ test("mobile: responsive navigation and accessible authentication dialog", async
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await expect(page.locator(".hero-main")).toBeVisible({ timeout: 30000 });
+  // The phone homepage (src/MobileHome.jsx; tests/browser/mobile-home.spec.js).
+  await expect(page.getByTestId("mobile-home")).toBeVisible({ timeout: 30000 });
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
