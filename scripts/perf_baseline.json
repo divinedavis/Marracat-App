@@ -1,59 +1,59 @@
 {
   "PerformanceTests/testFirstTabSwitchAfterLaunch() :: First tab switch longest stall": {
     "history": [
-      203.7,
       198.7,
       203.6,
       199.1,
-      199.2
+      199.2,
+      209.9
     ],
     "unit": "ms"
   },
   "PerformanceTests/testHomeFlingAfterLaunch() :: Home fling hitch ratio": {
     "history": [
-      25.26,
       26.8,
       28.73,
       31.83,
-      35.03
+      35.03,
+      36.72
     ],
     "unit": "ms/s"
   },
   "PerformanceTests/testHomeFlingAfterLaunch() :: Home longest main-thread stall": {
     "history": [
-      125.7,
       117.4,
       122.1,
       115.5,
-      129.4
+      129.4,
+      117.7
     ],
     "unit": "ms"
   },
   "PerformanceTests/testHomeFlingAfterLaunch() :: Launch to interactive Home": {
     "history": [
-      2049,
       2044,
       1938,
       1884,
-      1779
+      1779,
+      1794
     ],
     "unit": "ms"
   },
   "PerformanceTests/testHomeScroll() :: Absolute Memory Physical (marracat)": {
     "history": [
-      537856.736,
       584338.192,
       518654.688,
       527207.16,
-      523127.52
+      523127.52,
+      533940.96
     ],
     "unit": "kB"
   },
   "PerformanceTests/testHomeScroll() :: Duration (Scroll_Deceleration)": {
     "history": [
       2.4172,
-      2.4172,
       2.4171,
+      2.417,
       2.417,
       2.417
     ],
@@ -61,11 +61,11 @@
   },
   "PerformanceTests/testHomeScroll() :: Memory Peak Physical (marracat)": {
     "history": [
-      538053.344,
       584764.2,
       518834.912,
       527420.152,
-      523324.128
+      523324.128,
+      534153.952
     ],
     "unit": "kB"
   },
@@ -79,23 +79,13 @@
     ],
     "unit": "kB"
   },
-  "PerformanceTests/testLaunch() :: Duration (ApplicationFirstFramePresentationResponsive)": {
-    "history": [
-      2.0237,
-      2.0395,
-      1.9292,
-      1.8698,
-      1.8274
-    ],
-    "unit": "s"
-  },
   "PerformanceTests/testLaunchToHomeProducts() :: Clock Monotonic Time": {
     "history": [
-      5.2169,
       5.2472,
       5.1004,
       5.1015,
-      5.0183
+      5.0183,
+      4.7026
     ],
     "unit": "s"
   }

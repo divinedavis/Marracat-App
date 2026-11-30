@@ -470,6 +470,46 @@ struct MarracatApp: App {
         Task { await catalog.refreshIfStale() }
     }
 
+    /// Spotlight follows saves, views and follows (and the catalog they're read from).
+    private var spotlightState: SpotlightState {
+        SpotlightState(saved: shopper.saved, recent: shopper.recentlyViewed,
+                       personalization: shopper.personalizationEnabled,
+                       followed: DealAlertStore.shared.brands,
+                       catalog: catalog.stamp)
+    }
+
+    private func spotlightChanged(from old: SpotlightState, to new: SpotlightState) {
+        SpotlightSync.shared.schedule(catalog: catalog, shopper: shopper)
+        // The brands Siri listens for in "Show … on Marracat".
+        if old.followed != new.followed || old.catalog != new.catalog { MarracatShortcuts.updateAppShortcutParameters() }
+    }
+
+    // Kept out of `body`'s modifier chain: inline there, Xcode 27's compiler
+    // gave up type-checking the chain ("unable to type-check this expression
+    // in reasonable time").
+    private func scenePhaseChanged() {
+        if scenePhase == .background {
+            BackgroundRefresh.schedule(); Analytics.shared.appBackgrounded()
+            // UI tests: midnight passes while the app is away.
+            if ProcessInfo.processInfo.arguments.contains("-UITEST_NEW_DAY_ON_BACKGROUND") {
+                Self.defaults.removeObject(forKey: Self.splashKey)
+            }
+        } else {
+            splashIfFirstToday()
+        }
+        if scenePhase == .active {
+            Analytics.shared.appOpened(); checkCatalogAfterAWhile(); HolidayIcon.apply()
+            // Brands this shopper keeps coming back to, and restock-alert stock;
+            // then Sunday picks and brand ideas, if turned on (WeeklyAlerts).
+            Task {
+                await FreshCatalog.shared.refreshDue(catalog: catalog)
+                await FreshCatalog.shared.refreshRestock(restock.alerts.map(\.productID), catalog: catalog)
+                await WeeklyAlerts.refresh(catalog: catalog, shopper: shopper)
+            }
+        }
+        if scenePhase == .active { VisitPing.send(account: account); Task { await account.foreground(); await social.refresh(); await restock.refresh(); await RelayStore.shared.refresh(); await OrderTrackingStore.shared.refresh(); await syncOrderItemNames(); await BoostStore.shared.refresh(account: account); await DealAlertStore.shared.refresh(account: account) } }
+    }
+
     var body: some Scene {
         WindowGroup {
             stage
@@ -495,40 +535,11 @@ struct MarracatApp: App {
             .onChange(of: DealAlertStore.shared.openBrandRequest) { openSaleBrand() }
             .onChange(of: IntentRouter.shared.openRequest) { openRequested() }
             .onChange(of: showSplash) { openRequested() }
-            // Spotlight follows saves, views and follows (and the catalog they're read from).
-            .onChange(of: SpotlightState(saved: shopper.saved, recent: shopper.recentlyViewed,
-                                         personalization: shopper.personalizationEnabled,
-                                         followed: DealAlertStore.shared.brands,
-                                         catalog: catalog.stamp), initial: true) { old, new in
-                SpotlightSync.shared.schedule(catalog: catalog, shopper: shopper)
-                // The brands Siri listens for in "Show … on Marracat".
-                if old.followed != new.followed || old.catalog != new.catalog { MarracatShortcuts.updateAppShortcutParameters() }
-            }
+            .onChange(of: spotlightState, initial: true) { old, new in spotlightChanged(from: old, to: new) }
             .task { await OrderTrackingStore.shared.refresh() }
             // The first time the app is on screen each day gets the splash,
             // whether the process is new or was waiting in the background.
-            .onChange(of: scenePhase) {
-                if scenePhase == .background {
-                    BackgroundRefresh.schedule(); Analytics.shared.appBackgrounded()
-                    // UI tests: midnight passes while the app is away.
-                    if ProcessInfo.processInfo.arguments.contains("-UITEST_NEW_DAY_ON_BACKGROUND") {
-                        Self.defaults.removeObject(forKey: Self.splashKey)
-                    }
-                } else {
-                    splashIfFirstToday()
-                }
-                if scenePhase == .active {
-                    Analytics.shared.appOpened(); checkCatalogAfterAWhile(); HolidayIcon.apply()
-                    // Brands this shopper keeps coming back to, and restock-alert stock;
-                    // then Sunday picks and brand ideas, if turned on (WeeklyAlerts).
-                    Task {
-                        await FreshCatalog.shared.refreshDue(catalog: catalog)
-                        await FreshCatalog.shared.refreshRestock(restock.alerts.map(\.productID), catalog: catalog)
-                        await WeeklyAlerts.refresh(catalog: catalog, shopper: shopper)
-                    }
-                }
-                if scenePhase == .active { VisitPing.send(account: account); Task { await account.foreground(); await social.refresh(); await restock.refresh(); await RelayStore.shared.refresh(); await OrderTrackingStore.shared.refresh(); await syncOrderItemNames(); await BoostStore.shared.refresh(account: account); await DealAlertStore.shared.refresh(account: account) } }
-            }
+            .onChange(of: scenePhase) { scenePhaseChanged() }
             // Pick up a catalog published since this build shipped. It runs
             // after the splash and leaves the bundled
             // catalog in place if anything goes wrong. UI tests pass
