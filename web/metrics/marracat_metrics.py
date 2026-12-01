@@ -36,6 +36,7 @@ Mac's simulator and UI-test runs). A browser that never signed in, on a
 network the phone didn't use, can still slip through, so the tiles say
 "excluding the owner where known".
 """
+import collections
 import datetime
 import glob
 import gzip
@@ -46,6 +47,7 @@ import re
 import shutil
 import sqlite3
 import tempfile
+import urllib.parse
 import zoneinfo
 
 SHARED_LOG = os.environ.get("MARRACAT_SHARED_LOG", "/var/log/nginx/access.log")
@@ -116,11 +118,18 @@ def _datacenter(ip):
 STALE_CHROME = 135
 # Addresses in one /24 (or /64), same browser, same day, that make a bot farm.
 FARM_IPS = 5
+# A crawler spread over many networks (server/visits.js burstWatch, the same
+# rule for the beacon count): BURST_IPS or more one-page addresses within
+# BURST_WINDOW_S, each alone on its /24 and its page in that window.
+BURST_IPS = 5
+BURST_WINDOW_S = 300
 CHROME = re.compile(r"Chrome/(\d+)")
 # Apple owns 17.0.0.0/8 outright. An app launch from it before release is App
 # Review (or TestFlight's own review), not a shopper — counted on its own tile.
 APPLE = ipaddress.ip_network("17.0.0.0/8")
 PRODUCT = re.compile(r"^/api/products/[^/?]+")
+# A page a visitor lands on: home, a product, a brand or a collection.
+PAGE = re.compile(r"^/(?:[pbc]/[^/]+)?$")
 # The app names its install channel in the user agent from build 46:
 # "Marracat/46 channel/testflight iOS/26.3". Only "appstore" is a shopper;
 # TestFlight, App Review (a sandbox install too) and debug builds are testing.
@@ -238,7 +247,7 @@ def _owner_sightings(db):
 
 def collect_log(owner_days, owner_ips):
     """One pass over both logs into per-day facts every range is cut from."""
-    app, web, products = [], [], []
+    app, web, products, servers, landed = [], [], [], [], {}
     # Networks a testing build of the app used, by day. A laptop on the owner's
     # hotspot shares the phone's carrier block, so a website visit from one of
     # these that day is the owner too.
@@ -279,11 +288,27 @@ def collect_log(owner_days, owner_ips):
                     testing_nets.add((utc_day, _net(ip)))
                 app.append((day, ip, ua, build, launch, "apple" if apple else (owner or testing)))
                 continue
-            if m.group("method") != "GET" or not ua.startswith("Mozilla/") or BOT.search(ua) or _datacenter(ip) \
+            if m.group("method") != "GET" or not ua.startswith("Mozilla/") or BOT.search(ua) \
                     or int((CHROME.search(ua) or [0, 999])[1]) < STALE_CHROME:
                 continue
+            # The pages each address opened, for _bursts. /api/catalog can't
+            # say: the website fetches it from a worker, so its Referer is the
+            # worker script for everyone.
+            if PAGE.match(path) and m.group("status") in ("200", "304"):
+                s = landed.setdefault((utc_day, ip, ua), {"pages": set(), "at": None})
+                s["pages"].add(path)
+                at = _epoch(m.group("ts"))
+                if at is not None and (s["at"] is None or at < s["at"]):
+                    s["at"] = at
+            if _datacenter(ip):
+                # Not a visitor, but part of a burst's shape: on 2026-11-30 the
+                # list caught 6 of a crawler's 9 addresses and the 3 left were
+                # too few to read as a burst on their own.
+                if path == "/api/catalog" and m.group("status") in ("200", "304"):
+                    servers.append((day, utc_day, ip, ua, m.group("ref") or "", owner, _epoch(m.group("ts"))))
+                continue
             if path == "/api/catalog" and m.group("status") in ("200", "304"):
-                web.append((day, utc_day, ip, ua, m.group("ref") or "", owner))
+                web.append((day, utc_day, ip, ua, m.group("ref") or "", owner, _epoch(m.group("ts"))))
             elif PRODUCT.match(path) and m.group("status") == "200":
                 products.append((day, utc_day, ip, owner))
     # A bot farm: one network block showing up as FARM_IPS or more addresses
@@ -292,16 +317,61 @@ def collect_log(owner_days, owner_ips):
     # addresses with an old Linux Chrome and read as 47 of 49 "visitors". A
     # household or office doesn't rotate through five addresses a day.
     addrs = {}
-    for _d, u, ip, ua, _r, _o in web:
+    for _d, u, ip, ua, _r, _o, _t in web:
         addrs.setdefault((u, _net(ip), ua), set()).add(ip)
     farms = {(u, n) for (u, n, _ua), ips in addrs.items() if len(ips) >= FARM_IPS}
     web = [w for w in web if (w[1], _net(w[2])) not in farms]
     products = [p for p in products if (p[1], _net(p[2])) not in farms]
+    bursts = _bursts(web + servers, landed)
+    web = [w for w in web if (w[1], w[2], w[3]) not in bursts]
+    products = [p for p in products if (p[1], p[2]) not in {(u, ip) for u, ip, _ua in bursts}]
     # Web lines can come before the app line that marks their network, so the
     # hotspot rule applies once both logs have been read.
-    web = [(d, ip, ua, ref, owner or (u, _net(ip)) in testing_nets) for d, u, ip, ua, ref, owner in web]
+    web = [(d, ip, ua, ref, owner or (u, _net(ip)) in testing_nets) for d, u, ip, ua, ref, owner, _t in web]
     products = [(d, ip, owner or (u, _net(ip)) in testing_nets) for d, u, ip, owner in products]
     return app, web, products
+
+
+def _bursts(web, landed=None):
+    """(UTC day, address, browser) of web visitors that were one crawler spread
+    over many networks. 2026-11-30: one brand page from each of 9 addresses
+    in 75 seconds read as the day's web visitors. A candidate loaded one page
+    all day; a burst is BURST_IPS+ candidates inside BURST_WINDOW_S that are
+    each alone on their /24 and their page in that window. People from one
+    post or shared link land on the same pages, so they never count, even
+    while a crawl runs alongside. Candidates are every address that opened a
+    page (`landed`: its own page requests, so one whose catalog load failed
+    or never came is still seen), then any catalog load with no page request
+    in the log, judged by that load's Referer."""
+    seen = {k: {"pages": set(s["pages"]), "at": s["at"]} for k, s in (landed or {}).items()}
+    for _d, u, ip, ua, ref, _o, t in web:
+        if (u, ip, ua) in seen:
+            continue
+        seen[(u, ip, ua)] = {"pages": {urllib.parse.urlsplit(ref).path if ref.startswith("http") else ref}, "at": t}
+    cands = sorted(((s["at"], k, next(iter(s["pages"]))) for k, s in seen.items()
+                    if len(s["pages"]) == 1 and s["at"] is not None), key=lambda c: c[0])
+    # Alone = no other candidate that day on the same /24 or the same page
+    # within BURST_WINDOW_S either side, so someone whose friends arrived just
+    # before them isn't alone.
+    def times(key):
+        by = collections.defaultdict(list)
+        for c in cands:
+            by[(c[1][0], key(c))].append(c[0])
+        return by
+    by_net, by_page = times(lambda c: _net(c[1][1])), times(lambda c: c[2])
+
+    def shared(by, k, at):
+        return sum(1 for t in by[k] if abs(t - at) <= BURST_WINDOW_S) > 1
+    lone = [c for c in cands
+            if not shared(by_net, (c[1][0], _net(c[1][1])), c[0]) and not shared(by_page, (c[1][0], c[2]), c[0])]
+    # A burst: BURST_IPS or more of those inside one window.
+    out, j = set(), 0
+    for i, (at, key, _p) in enumerate(lone):
+        while lone[j][0] < at - BURST_WINDOW_S or lone[j][1][0] != key[0]:
+            j += 1
+        if i - j + 1 >= BURST_IPS:
+            out.update(c[1] for c in lone[j:i + 1])
+    return out
 
 
 def _net(ip):

@@ -21,6 +21,20 @@ struct LiftedProductImage: View {
     @State private var lifted: UIImage?
     @State private var boxed = false
 
+    /// A photo already lifted, or already found not to lift, is drawn from
+    /// the first frame: a pull to refresh rebuilds Home's carousel, and the
+    /// pages its lifts were warmed for (`SubjectLift.warm`) came up empty
+    /// for a frame until `.task` ran.
+    init(url: String?, width: Int = 800, glow: Color, inset: CGFloat = 22) {
+        self.url = url
+        self.width = width
+        self.glow = glow
+        self.inset = inset
+        let hit = SubjectLift.cached(url, width: width)
+        _lifted = State(initialValue: hit)
+        _boxed = State(initialValue: hit == nil && SubjectLift.knownUnliftable(url, width: width))
+    }
+
     var body: some View {
         ZStack {
             // A soft pool of the tile's colour where the product stands,
@@ -45,6 +59,7 @@ struct LiftedProductImage: View {
         }
         .task(id: url) {
             if let hit = SubjectLift.cached(url, width: width) { lifted = hit; boxed = false; return }
+            if SubjectLift.knownUnliftable(url, width: width) { lifted = nil; boxed = true; return }
             lifted = nil
             boxed = false
             let found = await SubjectLift.lift(url, width: width)
@@ -84,6 +99,31 @@ enum SubjectLift {
     static func cached(_ url: String?, width: Int) -> UIImage? {
         guard let u = sizedImageURL(url, width: width) else { return nil }
         return memory.object(forKey: u as NSURL)
+    }
+
+    /// Already found not to lift this launch: its tile shows the white box.
+    static func knownUnliftable(_ url: String?, width: Int) -> Bool {
+        sizedImageURL(url, width: width).map(unliftable.contains) ?? false
+    }
+
+    /// Lifts these photos before they're shown, waiting `limit` at most (the
+    /// lifts go on after). Home's pull to refresh warms its next carousel
+    /// pages: they're drawn lifted, and the page came up as an empty card
+    /// while Vision worked on its photo (owner's recording, 2026-11-30).
+    static func warm(_ urls: [String], width: Int, limit: Duration) async {
+        let work = Task {
+            await withTaskGroup(of: Void.self) { group in
+                for url in urls where cached(url, width: width) == nil {
+                    group.addTask { _ = await lift(url, width: width) }
+                }
+            }
+        }
+        // Whichever comes first: all lifted, or out of time.
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+            let once = ResumeOnce(done)
+            Task { await work.value; once.resume() }
+            Task { try? await Task.sleep(for: limit); once.resume() }
+        }
     }
 
     /// The product without its background, or nil when it can't be lifted

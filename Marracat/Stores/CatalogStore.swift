@@ -97,6 +97,76 @@ final class CatalogStore {
         install(Self.prepare(catalog, complete: complete))
     }
 
+    /// See `detachedCopy`.
+    @MainActor
+    private init(copying other: CatalogStore, fresh: FreshCopies) {
+        catalog = other.catalog
+        isReady = other.isReady
+        isComplete = other.isComplete
+        brandsByID = other.brandsByID
+        categoriesByID = other.categoriesByID
+        productIndex = other.productIndex
+        subcategoriesByID = other.subcategoriesByID
+        subCounts = other.subCounts
+        productsByBrand = other.productsByBrand
+        productsByCategory = other.productsByCategory
+        sortedBrands = other.sortedBrands
+        dealsIndex = other.dealsIndex
+        newArrivalsIndex = other.newArrivalsIndex
+        discoverMemo = other.discoverMemo
+        searchMemo = other.searchMemo
+        searchTextMemo = other.searchTextMemo
+        discoverRowMemo = other.discoverRowMemo
+        searchWordIndex = other.searchWordIndex
+        searchIndexWarming = other.searchIndexWarming
+        catalogGeneration = other.catalogGeneration
+        frozenFresh = fresh
+    }
+
+    /// FreshCatalog's fresher copies of products and its new arrivals, as
+    /// they were when a copy of the store was taken.
+    struct FreshCopies {
+        let overlay: [String: Product]
+        let arrivals: [String: [Product]]
+    }
+
+    /// Set only on a copy (`detachedCopy`): `product` answers from these
+    /// rather than from FreshCatalog, which lives on the main thread.
+    @ObservationIgnored private var frozenFresh: FreshCopies?
+
+    /// A copy of this store for one job off the main thread: Home's pull to
+    /// refresh builds its next page on one (owner, 2026-11-30: "The refresh
+    /// animation glitches"; the page was built on the main thread and froze
+    /// the M for a second). The same catalog and lookups (copy-on-write, so
+    /// nothing is copied), its own memos, and FreshCatalog's copies as they
+    /// are now, so `product` answers there exactly as it does here on the
+    /// main thread. Only the job uses the copy, so nothing it does can race
+    /// the app; `adopt` takes back what it worked out.
+    @MainActor
+    func detachedCopy() -> CatalogStore {
+        CatalogStore(copying: self, fresh: FreshCopies(overlay: FreshCatalog.shared.overlay, arrivals: FreshCatalog.shared.arrivals))
+    }
+
+    /// Changes with every catalog swapped in: a copy whose generation is not
+    /// this store's was taken of another catalog.
+    @MainActor
+    var generation: Int { catalogGeneration }
+
+    /// Takes back from a copy (`detachedCopy`) what its job worked out that
+    /// the main thread would otherwise work out again: the searches it ran,
+    /// every product's search text, and "Discover more" for the round it
+    /// built. Nothing when the catalog changed meanwhile.
+    @MainActor
+    func adopt(_ copy: CatalogStore) {
+        guard copy.catalogGeneration == catalogGeneration else { return }
+        if searchTextMemo == nil, let texts = copy.searchTextMemo, texts.count == catalog.products.count { searchTextMemo = texts }
+        for (key, results) in copy.searchMemo where searchMemo[key] == nil {
+            if searchMemo.count >= 24 { searchMemo.removeAll() }
+            searchMemo[key] = results
+        }
+        if let row = copy.discoverRowMemo { discoverRowMemo = row }
+    }
+
     /// UI tests pass -BAD_CATALOG_CACHE to leave a corrupt download in the
     /// cache, before anything reads it: the storefront must still come up.
     /// -OFFLINE_CATALOG opens the bundled catalog, never one an earlier run
@@ -690,9 +760,15 @@ final class CatalogStore {
     func category(_ id: String) -> Category? { categoriesByID[id] }
     /// A product as fresh as this phone has it: the store's live copy where
     /// FreshCatalog fetched one, a brand-new arrival, else the catalog's.
-    /// Off the main thread (Siri's background search) it's the catalog's.
+    /// Off the main thread (Siri's background search) it's the catalog's;
+    /// on a copy (`detachedCopy`) it's as the main thread had it.
     func product(_ id: String) -> Product? {
         let base = baseProduct(id)
+        if let fresh = frozenFresh {
+            if let base { return fresh.overlay[base.id] ?? base }
+            for list in fresh.arrivals.values { if let p = list.first(where: { $0.id == id }) { return p } }
+            return nil
+        }
         guard Thread.isMainThread else { return base }
         return MainActor.assumeIsolated {
             if let base { return FreshCatalog.shared.current(base) }
@@ -2392,7 +2468,9 @@ extension CatalogStore {
         if let top = kinds.first {
             dominantKinds.insert(top.key)
             if kinds.count > 1, kinds[1].value >= 0.75 * top.value { dominantKinds.insert(kinds[1].key) }
-        } else if let most = Dictionary(grouping: row, by: { kind($0.category) }).max(by: { $0.value.count < $1.value.count })?.key {
+        } else if let most = Dictionary(grouping: row, by: { kind($0.category) })
+            // A tie goes to the first kind by name, not to the dictionary's order.
+            .max(by: { $0.value.count != $1.value.count ? $0.value.count < $1.value.count : $0.key > $1.key })?.key {
             dominantKinds.insert(most)
         }
         let dominant = { (c: String) in dominantKinds.contains(kind(c)) }

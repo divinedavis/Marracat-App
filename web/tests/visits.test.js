@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import Database from "better-sqlite3";
-import { installVisitSchema, recordVisit, refHost, localDay, farmWatch, netOf, FARM_IPS, FARM_MEMORY_DAYS,
+import { installVisitSchema, recordVisit, refHost, localDay, farmWatch, netOf, FARM_IPS, FARM_MEMORY_DAYS, burstWatch, pageOf, BURST_WINDOW_MS,
   labelVisitor, labelOf, isOwnerVisitor, installLabelSchema } from "../server/visits.js";
 import { createHash } from "node:crypto";
 import express from "express";
@@ -123,7 +123,9 @@ test("labels: an owner label removes that visitor's rows; a creator label keeps 
 // visitors. The visit count now refuses server networks, as the log count did.
 test("server networks aren't visitors: prefixes and CIDR blocks, IPv4-mapped too", () => {
   for (const ip of ["119.28.133.79", "49.233.119.168", "116.204.0.225", "43.130.13.194", "43.156.153.86",
-    "159.138.93.101", "46.250.169.157", "::ffff:119.28.133.79", "3.5.6.7"]) assert.ok(isDatacenter(ip), ip);
+    "159.138.93.101", "46.250.169.157", "::ffff:119.28.133.79", "3.5.6.7",
+    // 2026-11-30: a Hetzner Finland block the list's old Hetzner prefixes missed.
+    "157.180.57.182", "65.21.4.4", "135.181.1.1"]) assert.ok(isDatacenter(ip), ip);
   for (const ip of ["74.105.101.195", "109.208.85.129", "2600:1700::1", "", undefined]) assert.ok(!isDatacenter(ip), String(ip));
 });
 
@@ -148,4 +150,124 @@ test("/api/visit records a home browser and skips one on a server network; the a
   // A phone on a carrier that NATs through a cloud block still counts.
   await visit("3.5.6.7", "ignored", "Marracat/185 channel/appstore iOS/26.1", { "X-Marracat-Device": "device00000000000001" });
   assert.deepEqual(rows(), ["ios", "web"]);
+});
+
+// 2026-11-30: the 11/12 crawler came back from 9 addresses in 75 seconds, one
+// brand page each, rotating Chrome versions; 7 sat on networks datacenter.json
+// didn't list and were the day's whole "7 visitors".
+const CRAWL = [["49.0.200.103", "/p/ellie-bianca-7351684726820"], ["43.134.161.52", "/p/archwood-exchange-10276866719908"],
+  ["36.148.23.213", "/p/black-stationery-8192385220678"], ["46.250.168.190", "/p/bfyne-7568213147848"],
+  ["141.98.143.244", "/p/ams-beauty-8585886499150"], ["182.160.3.133", "/p/the-trini-gee-7377852268599"],
+  ["150.109.34.118", "/p/whitney-mero-7586902081594"], ["101.42.158.11", "/p/sassy-jones-8201481519193"],
+  ["121.37.89.169", "/p/seirus-innovation-9591616536816"]];
+const at = (i, start = Date.UTC(2026, 10, 30, 8, 15)) => start + i * 9_000;
+const page = (p) => `https://marracat.com${p}`;
+
+test("a crawler spread over many networks is a burst: its visits and events go, and later beacons are refused", () => {
+  const db = new Database(":memory:");
+  installVisitSchema(db);
+  installEventSchema(db);
+  const burst = burstWatch(db);
+  // A real shopper earlier that morning stays.
+  recordVisit(db, { visitor: "shopper000000000001", platform: "web", now: at(0) - 3_600_000 });
+  const caught = CRAWL.map(([ip, p], i) => {
+    const id = `crawler00000000000${i}`, now = at(i);
+    const hit = burst.check(ip, id, { page: page(p), ref: "" }, now);
+    if (!hit) {
+      recordVisit(db, { visitor: id, platform: "web", now });
+      recordEvent(db, id, { name: "product_open", product: p.slice(3), platform: "web" }, now);
+    }
+    return hit;
+  });
+  assert.deepEqual(caught, [false, false, false, false, true, true, true, true, true], "the fifth stranger makes it a burst");
+  assert.equal(db.prepare("SELECT count(*) n FROM visits").get().n, 1, "only the shopper's visit is left");
+  assert.equal(db.prepare("SELECT count(*) n FROM site_events").get().n, 0, "the crawler's page views are gone");
+  assert.equal(burst.flagged("crawler000000000000", at(20)), true, "an early member is refused for the rest of the day");
+  assert.equal(burstWatch(db).flagged("crawler000000000003", at(20)), true, "remembered across a restart");
+  assert.equal(burst.flagged("crawler000000000003", at(0) + 86_400_000), false, "and only for that day");
+  assert.equal(burst.flagged("shopper000000000001", at(20)), false);
+});
+
+test("people arriving together from a post, a tagged link, one shared page, or on their own aren't a burst", () => {
+  const db = new Database(":memory:");
+  installVisitSchema(db);
+  const burst = burstWatch(db);
+  const go = (ip, id, opts, now) => { const hit = burst.check(ip, id, opts, now); if (!hit) recordVisit(db, { visitor: id, platform: "web", now }); return hit; };
+  // Ten people from an Instagram post, each on a different product.
+  for (let i = 0; i < 10; i++)
+    assert.equal(go(`71.190.${i}.4`, `instagram0000000${i}`, { page: page(CRAWL[i % 9][1]), ref: "https://l.instagram.com/x" }, at(i)), false);
+  // Ten from a creator's tagged link.
+  for (let i = 0; i < 10; i++)
+    assert.equal(go(`72.80.${i}.9`, `taggedlink0000000${i}`, { page: page(CRAWL[i % 9][1]), src: "kaila" }, at(i, at(0) + 3_600_000)), false);
+  // Twelve from a group chat (no referrer), all on the one product they were sent.
+  const chat = at(0) + 2 * 3_600_000;
+  for (let i = 0; i < 12; i++)
+    assert.equal(go(`98.113.${i}.7`, `groupchat0000000${i}`, { page: page(i < 10 ? "/p/bfyne-7568213147848" : "/") }, at(i, chat)), false);
+  // Five strangers on their own, spread across the afternoon.
+  const noon = at(0) + 4 * 3_600_000;
+  for (let i = 0; i < 5; i++)
+    assert.equal(go(`76.229.${i}.105`, `alone0000000000${i}`, { page: page(CRAWL[i][1]) }, noon + i * (BURST_WINDOW_MS + 1)), false);
+  // Returning visitors aren't strangers.
+  for (let i = 0; i < 6; i++)
+    assert.equal(go(`24.1.${i}.1`, `instagram0000000${i}`, { page: page(CRAWL[i][1]) }, at(i, noon + 3_600_000)), false);
+  assert.equal(db.prepare("SELECT count(*) n FROM burst_visitors").get().n, 0);
+  assert.equal(pageOf("https://marracat.com/p/x?y=1"), "/p/x");
+  assert.equal(pageOf(undefined), "");
+});
+
+test("a crawl during a group-chat rush: the crawler goes, the people who shared a page stay", () => {
+  const db = new Database(":memory:");
+  installVisitSchema(db);
+  const burst = burstWatch(db);
+  const hits = [];
+  for (let i = 0; i < 6; i++) {
+    const chat = `groupchat0000000${i}`;
+    if (!burst.check(`98.113.${i}.7`, chat, { page: page("/p/rucker-roots-1429282881578") }, at(i) - 1)) recordVisit(db, { visitor: chat, platform: "web", now: at(i) - 1 });
+    const [ip, p] = CRAWL[i], id = `crawler00000000000${i}`;
+    hits.push(burst.check(ip, id, { page: page(p) }, at(i)));
+    if (!hits.at(-1)) recordVisit(db, { visitor: id, platform: "web", now: at(i) });
+  }
+  assert.deepEqual(hits, [false, false, false, false, true, true]);
+  assert.equal(db.prepare("SELECT count(*) n FROM visits").get().n, 6, "all six from the chat, none of the crawler");
+});
+
+test("/api/visit refuses a burst by the page each beacon came from", async (t) => {
+  const db = new Database(":memory:");
+  const app = express();
+  app.set("trust proxy", "loopback");
+  visitRoutes(app, db);
+  const s = app.listen(0, "127.0.0.1");
+  await new Promise((r) => s.once("listening", r));
+  t.after(() => { s.close(); db.close(); });
+  const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36";
+  // Residential-looking addresses, so only the burst rule can refuse them.
+  for (let i = 0; i < 6; i++)
+    await fetch(`http://127.0.0.1:${s.address().port}/api/visit`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "User-Agent": UA, "X-Forwarded-For": `100.${i}.1.2`, Referer: page(CRAWL[i][1]) },
+      body: JSON.stringify({ id: `routecrawler00000${i}`, ref: "" }),
+    });
+  assert.equal(db.prepare("SELECT count(*) n FROM visits").get().n, 0);
+  assert.equal(db.prepare("SELECT count(*) n FROM burst_visitors").get().n, 6, "refused as a burst, not by address");
+});
+
+test("/api/visit: addresses the server-network list refuses still make up a burst", async (t) => {
+  const db = new Database(":memory:");
+  const app = express();
+  app.set("trust proxy", "loopback");
+  visitRoutes(app, db);
+  const s = app.listen(0, "127.0.0.1");
+  await new Promise((r) => s.once("listening", r));
+  t.after(() => { s.close(); db.close(); });
+  const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36";
+  // Three on listed cloud networks first, then three only the burst rule can see.
+  const ips = ["119.28.133.79", "43.130.13.194", "159.138.93.101", "100.1.1.2", "100.2.1.2", "100.3.1.2"];
+  for (const [i, ip] of ips.entries())
+    await fetch(`http://127.0.0.1:${s.address().port}/api/visit`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "User-Agent": UA, "X-Forwarded-For": ip, Referer: page(CRAWL[i][1]) },
+      body: JSON.stringify({ id: `mixedcrawler00000${i}`, ref: "" }),
+    });
+  assert.ok(isDatacenter("119.28.133.79") && !isDatacenter("100.1.1.2"));
+  assert.equal(db.prepare("SELECT count(*) n FROM visits").get().n, 0, "the home-looking addresses go with the burst");
 });

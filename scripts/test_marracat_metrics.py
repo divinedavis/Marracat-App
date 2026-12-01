@@ -89,6 +89,48 @@ def test_a_bot_farm_is_not_visitors(tmp_path=None):
     assert [p[1] for p in products] == ["71.190.10.4"], products
 
 
+def test_a_crawler_spread_over_networks_is_not_visitors():
+    """2026-11-30: one brand page from each of 9 addresses on 9 networks in 75
+    seconds read as the day's web visitors. People sent to one page together,
+    and a shopper who browses more than one page, still count."""
+    import tempfile
+    d = Path(tempfile.mkdtemp())
+    line = ('marracat.com {ip} - - [30/Nov/2026:08:15:{s:02d} +0000] "GET {path} HTTP/2.0" 200 100 '
+            '"https://marracat.com{page}" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
+            '(KHTML, like Gecko) Chrome/{v}.0.0.0 Safari/537.36"\n')
+    # The first three sit on listed cloud networks (as 6 of the real 9 did), so
+    # only three reach the count: they still go, as part of the burst.
+    crawl = ["119.28.133.79", "43.130.13.194", "159.138.93.101", "49.0.200.103", "36.148.23.213", "141.98.143.244"]
+    # As in the real log: the page request, then /api/catalog from the
+    # catalog worker (so its Referer is the worker for everyone).
+    worker = "/assets/catalog-worker-x.js"
+
+    def visit(ip, s, pages, v):
+        out = [line.format(ip=ip, s=s + k, path=pg, page="/", v=v) for k, pg in enumerate(pages)]
+        return out + [line.format(ip=ip, s=s + len(pages), path="/api/catalog", page=worker, v=v)]
+    rows = []
+    for i, ip in enumerate(crawl):
+        rows += visit(ip, i * 9, [f"/p/brand-{i}"], 148 + i % 3)
+        rows.append(line.format(ip=ip, s=i * 9 + 2, path="/api/products/x", page=f"/p/brand-{i}", v=148 + i % 3))
+    # Two more that opened a page and its product but never finished the
+    # catalog (on the day, one was cut off mid-download): their views go too.
+    for i, ip in enumerate(["101.42.158.11", "121.37.89.169"], start=len(crawl)):
+        rows.append(line.format(ip=ip, s=i * 9, path=f"/p/brand-{i}", page="/", v=149))
+        rows.append(line.format(ip=ip, s=i * 9 + 2, path="/api/products/y", page=f"/p/brand-{i}", v=149))
+    # Six people from a group chat on the one product they were sent.
+    for i in range(6):
+        rows += visit(f"98.113.{i}.7", i * 5, ["/p/bfyne-1"], 150)
+    # A shopper browsing three pages in the same minutes.
+    rows += visit("74.105.101.9", 2, ["/p/a", "/b/x", "/"], 150)
+    (d / "site.log").write_text("".join(rows))
+    mm.SHARED_LOG, mm.SITE_LOG = str(d / "none.log"), str(d / "site.log")
+    _app, web, products = mm.collect_log(set(), set())
+    ips = {w[1] for w in web}
+    assert not ips & set(crawl), ips
+    assert ips == {f"98.113.{i}.7" for i in range(6)} | {"74.105.101.9"}, ips
+    assert products == [], products
+
+
 def test_search_models_splits_devices_by_build():
     t = D - datetime.timedelta(days=1)
     app = [

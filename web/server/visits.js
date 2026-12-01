@@ -166,7 +166,66 @@ export function farmWatch(db) {
   };
 }
 
-export function visitRoutes(app, db, { viewer = async () => null, isFarm = farmWatch(db) } = {}) {
+// A crawler spread over many networks: BURST_VISITORS or more strangers in
+// BURST_WINDOW_MS, each new to us, none sent by another site or a tagged link,
+// each on its own network block and nearly each on its own page. On
+// 2026-11-12 one opened a brand page from each of 8 cloud addresses in four
+// minutes; on 2026-11-30 it came back from 9 addresses in 75 seconds (rotating
+// Chrome versions, 7 of them on networks datacenter.json didn't list) and was
+// the day's whole "7 visitors". No single address or block repeats, so neither
+// isDatacenter nor farmWatch can see it; the shape can. Only lone arrivals
+// count toward a burst: a stranger whose page and network block nobody else
+// in the window shares. People arriving together from a post or a shared link
+// bring a referrer or land on the same pages, so they never count, even when
+// a crawl runs at the same time. A real stranger who arrives alone inside a
+// burst's window is dropped with it, the price of catching it.
+//
+// Members are remembered for the day on disk (burst_visitors: hashed ids
+// only), so a deploy doesn't let their later beacons back in, and the visits
+// and events they already left that day are removed.
+export const BURST_VISITORS = 5;
+export const BURST_WINDOW_MS = 5 * 60_000;
+const BURST_RECENT_MAX = 200;
+export function installBurstSchema(db) {
+  db.exec(`CREATE TABLE IF NOT EXISTS burst_visitors (
+      day TEXT NOT NULL, visitor TEXT NOT NULL, PRIMARY KEY (day, visitor))`);
+}
+/// The path of a page URL (the beacon's Referer header), or "".
+export function pageOf(url) {
+  try { return new URL(String(url)).pathname; } catch { return ""; }
+}
+export function burstWatch(db) {
+  installVisitSchema(db);
+  installBurstSchema(db);
+  const seen = db.prepare("SELECT 1 FROM visits WHERE visitor=? LIMIT 1");
+  const known = db.prepare("SELECT 1 FROM burst_visitors WHERE day=? AND visitor=?");
+  const remember = db.prepare("INSERT OR IGNORE INTO burst_visitors(day,visitor) VALUES(?,?)");
+  let recent = [];
+  const flagged = (visitor, now = Date.now()) => !!known.get(localDay(now), sha(String(visitor)));
+  /// Whether this web visit belongs to a burst. Call before recordVisit.
+  const check = (ip, visitor, { page = "", ref = "", src = "" } = {}, now = Date.now()) => {
+    const v = sha(String(visitor)), d = localDay(now);
+    if (known.get(d, v)) return true;
+    if (refHost(ref) || String(src || "") || seen.get(v)) return false;
+    recent = recent.filter((r) => now - r.at <= BURST_WINDOW_MS && r.day === d);
+    if (!recent.some((r) => r.v === v)) recent.push({ at: now, day: d, v, net: netOf(ip), page: pageOf(page) });
+    // Bounded, so a flood of made-up ids can't make each check slow (it is quadratic).
+    if (recent.length > BURST_RECENT_MAX) recent = recent.slice(-BURST_RECENT_MAX);
+    const shared = (key, r) => recent.some((o) => o !== r && o[key] === r[key]);
+    const lone = recent.filter((r) => !shared("net", r) && !shared("page", r));
+    if (lone.length < BURST_VISITORS) return false;
+    const del = ["visits", "site_events"]
+      .filter((t) => db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(t))
+      .map((t) => db.prepare(`DELETE FROM ${t} WHERE day=? AND visitor=? AND platform='web'`));
+    db.transaction(() => {
+      for (const r of lone) { remember.run(d, r.v); for (const q of del) q.run(d, r.v); }
+    })();
+    return lone.some((r) => r.v === v);
+  };
+  return { check, flagged };
+}
+
+export function visitRoutes(app, db, { viewer = async () => null, isFarm = farmWatch(db), burst = burstWatch(db) } = {}) {
   installVisitSchema(db);
   installLabelSchema(db);
   app.post("/api/visit", rateLimit({ windowMs: 60_000, limit: 30, standardHeaders: "draft-8", legacyHeaders: false }),
@@ -177,6 +236,11 @@ export function visitRoutes(app, db, { viewer = async () => null, isFarm = farmW
       if (!ID.test(String(visitor || ""))) return res.sendStatus(400);
       // Crawlers run scripts too; they aren't visitors.
       if (!app && notAPerson(ua)) return res.sendStatus(204);
+      // A crawler spread over many networks (burstWatch). Judged before the
+      // server-network check, so addresses that check refuses still count
+      // toward a burst's shape (2026-11-30: it caught 2 of the 9).
+      if (!app && burst.check(req.ip, String(visitor), { page: req.get("Referer"), ref: req.body?.ref, src: req.body?.src }))
+        return res.sendStatus(204);
       // A browser on a server network is a crawler that runs scripts too.
       if (!app && isDatacenter(req.ip)) return res.sendStatus(204);
       if (!app && isFarm(req.ip, ua, String(visitor))) return res.sendStatus(204);

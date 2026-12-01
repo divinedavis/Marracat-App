@@ -456,7 +456,7 @@ struct MarracatApp: App {
         .onChange(of: catalog.isComplete, initial: true) {
             if catalog.isComplete {
                 HomeSettle.shared.opened("catalog")
-                UITestSeed.apply(catalog: catalog, cart: cart, buyer: buyer)
+                UITestSeed.apply(catalog: catalog, cart: cart, buyer: buyer, shopper: shopper)
                 InAppAlerts.shared.uiTestDemo(catalog: catalog)
             }
         }

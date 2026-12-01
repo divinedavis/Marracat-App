@@ -187,7 +187,7 @@ final class ImageLoader {
 
 /// Resumes a continuation the first time it's asked to, and ignores the rest.
 @MainActor
-private final class ResumeOnce {
+final class ResumeOnce {
     private var continuation: CheckedContinuation<Void, Never>?
     init(_ c: CheckedContinuation<Void, Never>) { continuation = c }
     func resume() { continuation?.resume(); continuation = nil }

@@ -111,6 +111,7 @@ private struct MarkRefreshable: ViewModifier {
                 .refreshable {
                     since = Date()
                     refreshing = true
+                    if HitchProbe.enabled { await MainActor.run { HitchProbe.shared.refreshStarted() } }
                     await action()
                     // A refresh is often cancelled as the page it rebuilt
                     // redraws, so this wait can't be: the refresh control

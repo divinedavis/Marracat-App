@@ -39,7 +39,15 @@ final class LaundryPicksUITests: XCTestCase {
         save.tap()
         XCTAssertTrue(app.buttons["addToList"].firstMatch.label.contains("Saved"), "the detergent wasn't saved")
 
-        // A fresh Home from that history.
+        // Leave the app as a shopper does: going to the background, Home
+        // saves the rows the next launch opens on (saveFreshRows), and a
+        // launch keeps those (83f1c43, 2026-11-29). Terminated straight from
+        // the foreground, the saved rows were the ones built before the
+        // detergent was liked, and whether the relaunch built them again hung
+        // on whether an earlier test had left a downloaded catalog on the
+        // simulator: 3 of 3 failed on a simulator without one (2026-11-30).
+        XCUIDevice.shared.press(.home)
+        sleep(2)   // the rows are written off the main thread
         app.terminate()
         app.launchArguments = ["-SPLASH_SECONDS", "0"]
         app.launch()

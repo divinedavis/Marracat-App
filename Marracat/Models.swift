@@ -380,7 +380,14 @@ enum FX {
                                               "XOF": 0.001704, "RWF": 0.000677, "BWP": 0.07168,
                                               "JMD": 0.006297, "BBD": 0.5, "BSD": 1.0, "XCD": 0.37037,
                                               "AED": 0.272294, "CHF": 1.205008]
-    nonisolated(unsafe) static var usdPerUnit = fallback
+    /// Read off the main thread too (search, Home's event tiles), while a
+    /// catalog landing on the main thread replaces it: behind a lock.
+    static var usdPerUnit: [String: Double] {
+        get { lock.withLock { stored } }
+        set { lock.withLock { stored = newValue } }
+    }
+    nonisolated(unsafe) private static var stored = fallback
+    private static let lock = NSLock()
 
     static func update(from brands: some Collection<Brand>) {
         var rates = fallback

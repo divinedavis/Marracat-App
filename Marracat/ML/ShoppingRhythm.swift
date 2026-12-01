@@ -80,14 +80,23 @@ final class ShoppingRhythm {
     /// Products for the aisles due now, closest to their usual time first, a
     /// few per aisle: what this shopper bought there before, then what they
     /// looked at there, then the aisle's others, never hidden or sold out.
-    func dueProducts(catalog: CatalogStore, bought: [String], touched: [String], hidden: Set<String>,
-                     now: Date = .now, calendar: Calendar = .current, perAisle: Int = 4) -> [Product] {
-        let due = rhythms(now: now, calendar: calendar).filter { $0.isDue(now: now, calendar: calendar) }
+    ///
+    /// In two parts: the aisles due (`dueAisles`, this shopper's events, on
+    /// the main thread) and their products (`products(for:)`, the catalog,
+    /// on any thread: Home's pull to refresh works them out off it).
+    func dueAisles(now: Date = .now, calendar: Calendar = .current) -> [Rhythm] {
+        rhythms(now: now, calendar: calendar).filter { $0.isDue(now: now, calendar: calendar) }
+            .sorted { $0.closeness(now: now, calendar: calendar) < $1.closeness(now: now, calendar: calendar) }
+    }
+
+    /// The products for aisles `due`, in that order (see `dueAisles`).
+    nonisolated static func products(for due: [Rhythm], catalog: CatalogStore, bought: [String], touched: [String], hidden: Set<String>,
+                                     perAisle: Int = 4) -> [Product] {
         guard !due.isEmpty else { return [] }
         let rank = Dictionary((bought + touched).enumerated().map { ($1, $0) }, uniquingKeysWith: { a, _ in a })
         var out: [Product] = []
         var taken = Set<String>()
-        for r in due.sorted(by: { $0.closeness(now: now, calendar: calendar) < $1.closeness(now: now, calendar: calendar) }) {
+        for r in due {
             let open = catalog.products(inSub: r.aisle).filter { $0.available && !hidden.contains($0.id) && !taken.contains($0.id) }
             let known = open.filter { rank[$0.id] != nil }.sorted { rank[$0.id]! < rank[$1.id]! }
             let others = catalog.spread(open.filter { rank[$0.id] == nil }.distinctLooking(), limit: perAisle)

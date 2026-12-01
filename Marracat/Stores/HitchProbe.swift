@@ -25,6 +25,9 @@ final class HitchProbe: NSObject {
     private var interactiveMs = -1
     /// The longest stall since the last tab tap (`tabTapped`), -1 before one.
     private var tabStall: CFTimeInterval = -1
+    /// The longest stall since the last pull to refresh began
+    /// (`refreshStarted`), -1 before one.
+    private var refreshStall: CFTimeInterval = -1
     private var view: ProbeView?
 
     func start() {
@@ -41,6 +44,47 @@ final class HitchProbe: NSObject {
         hitch = 0; longest = 0
         interactiveMs = LaunchTiming.sinceStart()
         attach()
+        scheduleAutoRefresh()
+    }
+
+    /// `-AUTO_REFRESH <seconds>` (with -HITCH_PROBE): that long after Home
+    /// shows, Home's pull to refresh starts as a pull past the threshold
+    /// starts it (the refresh control's valueChanged), with no XCUITest
+    /// attached. XCUITest's own accessibility snapshots stall the app during
+    /// a synthesized drag, and SwiftUI keeps an accessibility tree up to date
+    /// only while one is attached, so this measures the refresh as a
+    /// shopper's phone runs it. The reading is logged four seconds later.
+    private func scheduleAutoRefresh() {
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: "-AUTO_REFRESH"), i + 1 < args.count, let delay = Double(args[i + 1]) else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+            MainActor.assumeIsolated { HitchProbe.shared.startRefresh() }
+        }
+    }
+
+    private func startRefresh() {
+        let window = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
+        guard let window, let scroll = Self.refreshable(in: window), let control = scroll.refreshControl else {
+            LaunchTiming.log.notice("hitch: no pull-to-refresh on screen to start")
+            return
+        }
+        LaunchTiming.log.notice("hitch: starting a pull to refresh at \(LaunchTiming.sinceStart(), privacy: .public) ms")
+        scroll.setContentOffset(CGPoint(x: 0, y: -scroll.adjustedContentInset.top - MarkRefresh.heldGap), animated: true)
+        control.beginRefreshing()
+        control.sendActions(for: .valueChanged)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4) {
+            MainActor.assumeIsolated { LaunchTiming.log.notice("hitch: reading \(HitchProbe.shared.summary, privacy: .public)") }
+        }
+    }
+
+    /// The scroll view on screen that has a refresh control (Home's feed).
+    private static func refreshable(in view: UIView) -> UIScrollView? {
+        if let scroll = view as? UIScrollView, scroll.refreshControl != nil, scroll.window != nil, !scroll.isHidden,
+           scroll.convert(scroll.bounds, to: nil).intersects(scroll.window!.bounds) { return scroll }
+        for sub in view.subviews where !sub.isHidden {
+            if let found = refreshable(in: sub) { return found }
+        }
+        return nil
     }
 
     /// A tab was tapped: the stall that follows is how long the app froze on
@@ -48,6 +92,14 @@ final class HitchProbe: NSObject {
     func tabTapped() {
         guard Self.enabled, since > 0 else { return }
         tabStall = 0
+    }
+
+    /// A pull to refresh began: the stalls that follow, while the M travels
+    /// and the page is swapped, are what the shopper sees as a frozen M
+    /// (PerformanceTests.testPullToRefreshLongestStall).
+    func refreshStarted() {
+        guard Self.enabled, since > 0 else { return }
+        refreshStall = 0
     }
 
     @objc private func tick(_ link: CADisplayLink) {
@@ -61,17 +113,18 @@ final class HitchProbe: NSObject {
         hitch += gap - frame
         longest = max(longest, gap)
         if tabStall >= 0 { tabStall = max(tabStall, gap) }
+        if refreshStall >= 0 { refreshStall = max(refreshStall, gap) }
         if gap > 0.05 {
             LaunchTiming.log.notice("hitch: main thread stalled \(Int(gap * 1000), privacy: .public) ms at \(LaunchTiming.sinceStart(), privacy: .public) ms")
         }
     }
 
-    /// "hitch=<ms per s>;stall=<longest ms>;interactive=<ms from process start>;elapsed=<s>;tab=<longest ms since a tab tap, -1 before one>"
+    /// "hitch=<ms per s>;stall=<longest ms>;interactive=<ms from process start>;elapsed=<s>;tab=<longest ms since a tab tap, -1 before one>;refresh=<longest ms since a pull to refresh began, -1 before one>"
     var summary: String {
         let elapsed = since > 0 ? CACurrentMediaTime() - since : 0
         let ratio = elapsed > 0 ? hitch * 1000 / elapsed : 0
-        return String(format: "hitch=%.2f;stall=%.1f;interactive=%d;elapsed=%.2f;tab=%.1f", ratio, longest * 1000, interactiveMs, elapsed,
-                      tabStall < 0 ? -1 : tabStall * 1000)
+        return String(format: "hitch=%.2f;stall=%.1f;interactive=%d;elapsed=%.2f;tab=%.1f;refresh=%.1f", ratio, longest * 1000, interactiveMs, elapsed,
+                      tabStall < 0 ? -1 : tabStall * 1000, refreshStall < 0 ? -1 : refreshStall * 1000)
     }
 
     private func attach() {

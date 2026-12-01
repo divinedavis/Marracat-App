@@ -1,71 +1,71 @@
 {
   "PerformanceTests/testFirstTabSwitchAfterLaunch() :: First tab switch longest stall": {
     "history": [
-      198.7,
       203.6,
       199.1,
       199.2,
-      209.9
+      209.9,
+      205.7
     ],
     "unit": "ms"
   },
   "PerformanceTests/testHomeFlingAfterLaunch() :: Home fling hitch ratio": {
     "history": [
-      26.8,
       28.73,
       31.83,
       35.03,
-      36.72
+      36.72,
+      33.77
     ],
     "unit": "ms/s"
   },
   "PerformanceTests/testHomeFlingAfterLaunch() :: Home longest main-thread stall": {
     "history": [
-      117.4,
       122.1,
       115.5,
       129.4,
-      117.7
+      117.7,
+      124.2
     ],
     "unit": "ms"
   },
   "PerformanceTests/testHomeFlingAfterLaunch() :: Launch to interactive Home": {
     "history": [
-      2044,
       1938,
       1884,
       1779,
-      1794
+      1794,
+      1910
     ],
     "unit": "ms"
   },
   "PerformanceTests/testHomeScroll() :: Absolute Memory Physical (marracat)": {
     "history": [
-      584338.192,
       518654.688,
       527207.16,
       523127.52,
-      533940.96
+      533940.96,
+      533973.752
     ],
     "unit": "kB"
   },
   "PerformanceTests/testHomeScroll() :: Duration (Scroll_Deceleration)": {
     "history": [
-      2.4172,
       2.4171,
       2.417,
       2.417,
-      2.417
+      2.417,
+      2.4172
     ],
     "unit": "s"
   },
   "PerformanceTests/testHomeScroll() :: Memory Peak Physical (marracat)": {
     "history": [
-      584764.2,
       518834.912,
       527420.152,
       523324.128,
-      534153.952
+      534153.952,
+      534186.744
     ],
     "unit": "kB"
   },
@@ -79,13 +79,19 @@
     ],
     "unit": "kB"
   },
+  "PerformanceTests/testLaunch() :: Duration (ApplicationFirstFramePresentationResponsive)": {
+    "history": [
+      1.8851
+    ],
+    "unit": "s"
+  },
   "PerformanceTests/testLaunchToHomeProducts() :: Clock Monotonic Time": {
     "history": [
-      5.2472,
       5.1004,
       5.1015,
       5.0183,
-      4.7026
+      4.7026,
+      4.8498
     ],
     "unit": "s"
   }

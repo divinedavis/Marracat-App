@@ -86,6 +86,23 @@ final class MeaningTests: XCTestCase {
         XCTAssertTrue(Replenishment.due(checkouts: [order([bags.id], daysAgo: 60)], catalog: catalog, now: now).isEmpty)
     }
 
+    /// Two products from the same order are equally due: they come back in
+    /// the same order every time (by id), not in a dictionary's order, which
+    /// changes from call to call (HomeBuildTests found the restock row
+    /// differing between two builds of the same page, 2026-11-30).
+    @MainActor
+    func testEquallyDueRestocksKeepOneOrder() throws {
+        let catalog = CatalogStore(synchronously: true)
+        let hair = Array(catalog.catalog.products.filter { $0.category == "hair" && $0.available }.prefix(6))
+        try XCTSkipIf(hair.count < 6, "the bundled catalog has too few hair products")
+        let now = Date()
+        let order = CheckoutRecord(brandID: "b", date: now.addingTimeInterval(-40 * 86_400), itemCount: hair.count, subtotal: 10,
+                                   productIDs: hair.map(\.id))
+        let first = Replenishment.due(checkouts: [order], catalog: catalog, now: now).map(\.id)
+        XCTAssertEqual(first, hair.map(\.id).sorted())
+        for _ in 0..<5 { XCTAssertEqual(Replenishment.due(checkouts: [order], catalog: catalog, now: now).map(\.id), first) }
+    }
+
     func testNthLargestMatchesASort() {
         var rng = SystemRandomNumberGenerator()
         for _ in 0..<20 {

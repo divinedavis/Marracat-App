@@ -66,11 +66,14 @@ struct HolidayEventRows: View {
 
     /// A list needs this many products to get a tile; fewer looks broken
     /// when it opens.
-    static let minimum = 4
+    nonisolated static let minimum = 4
 
     /// Each event's tiles for a shopper. Pure, so Home can run it off the
-    /// main thread.
-    static func build(_ events: [Holiday], products: [Product], touched: Set<String>, round: Int = 0) -> [Built] {
+    /// main thread: `nonisolated`, or it is the view's, on the main actor,
+    /// and the detached task in `body` hopped back to the main thread to run
+    /// it. Every pull to refresh rebuilds it (a new round), and it froze the
+    /// M for ~0.2 s in the simulator with an event running (2026-11-30).
+    nonisolated static func build(_ events: [Holiday], products: [Product], touched: Set<String>, round: Int = 0) -> [Built] {
         let theirs = touched.isEmpty ? products : products.filter { touched.contains($0.category) }
         return events.compactMap { h in
             let collections = (h.rows ?? []).compactMap { HolidayCalendar.collection($0) }
@@ -101,7 +104,7 @@ struct HolidayEventRows: View {
 
     /// "Black Friday: biggest deals" → "Biggest deals": the row's header
     /// already names the event.
-    static func title(_ collection: HolidayCollection, in holiday: Holiday) -> String {
+    nonisolated static func title(_ collection: HolidayCollection, in holiday: Holiday) -> String {
         let prefix = holiday.name + ": "
         guard collection.title.lowercased().hasPrefix(prefix.lowercased()) else { return collection.title }
         let rest = collection.title.dropFirst(prefix.count)

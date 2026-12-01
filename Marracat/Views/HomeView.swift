@@ -246,53 +246,97 @@ struct HomeView: View {
     /// (owner, 2026-11-28: "the refresh should refresh all products on the
     /// home page").
     ///
-    /// The slow parts run first, off the main thread, while the M animates:
-    /// the searches the personal rows are made from, the departments' lean
-    /// toward this shopper's taste, and the next hero and brand-circle photos.
-    /// Then the page is swapped in one go. Rebuilding straight away held the
-    /// main thread for the searches and froze the M mid-trip, and the hero
-    /// went white while its next photo loaded (same day: "the animation isn't
-    /// smooth").
+    /// All the work runs off the main thread while the M travels, and the
+    /// page changes once, at the end. First the searches the personal rows
+    /// are made from, the departments' lean toward this shopper's taste, and
+    /// the next hero (lifted off its background, as the carousel draws it)
+    /// and brand-circle photos. Then the whole next page, on a copy of the
+    /// catalog store (`HomeBuild.refresh`), and "Picked for you right now".
+    ///
+    /// The page used to be built on the main thread after the warm-up: with
+    /// a long history that froze the whole screen, M and all, for about a
+    /// second, then again as it drew, and the page jumped back up in one
+    /// frame (owner, 2026-11-30, TestFlight 1.15: "The refresh animation
+    /// glitches"). Before that, the searches themselves froze it (2026-11-28,
+    /// "the animation isn't smooth").
     private func pullToRefresh() async {
         var next = mix
         next.next()
         let started = Date()
         let queries = CatalogStore.searchRowQueries(shopper.recentSearches, memory: SearchMemory.load())
         let urls = HomeImages.urls(catalog, mix: next)
+        let heroes = HomeImages.heroPhotos(catalog, mix: next)
         async let searches: Void = catalog.warmSearches(queries)
         async let lean = MeaningPicks.categoryAffinityInBackground(catalog: catalog)
         async let photos: Void = ImageLoader.shared.warm(urls, limit: .seconds(1.2))
-        let (_, affinity, _) = await (searches, lean, photos)
+        async let lifts: Void = SubjectLift.warm(heroes, width: HeroCarousel.imageWidth, limit: .seconds(1.2))
+        let (_, affinity, _, _) = await (searches, lean, photos, lifts)
         LaunchTiming.log.notice("home: refresh warmed in \(Int(Date().timeIntervalSince(started) * 1000), privacy: .public) ms")
+        // A pull before the whole catalog is in (the launch's first seconds):
+        // the page is built as before, on the main thread, from what's there.
+        guard catalog.isComplete, !page.categories.isEmpty else { await refreshOnMain(next, affinity: nil); return }
+        let built = Date()
+        let inputs = homeInputs(mix: next)
+        let copy = catalog.detachedCopy()
+        let refreshed = await Task.detached(priority: .userInitiated) { HomeBuild.refresh(inputs, affinity: affinity, catalog: copy) }.value
+        let found = await readPicked(mix: next, allowed: refreshed.page.touched, on: copy)
+        // A new catalog swapped in meanwhile: the page would show its old products.
+        guard copy.generation == catalog.generation else { await refreshOnMain(next, affinity: affinity); return }
+        catalog.adopt(copy)
+        mix = next
+        page = refreshed.page
+        Self.touchedDepartments(refreshed.page.touched)
+        builtFrom = inputs.searches
+        personalStale = false
+        if let fresh = refreshed.newSince {
+            newSinceBuiltFor = fresh.since
+            newSince = fresh.products
+        }
+        pickedStarted = true
+        LaunchTiming.log.notice("home: page built in \(Int(Date().timeIntervalSince(built) * 1000), privacy: .public) ms [pull to refresh] (off the main thread) at \(LaunchTiming.sinceStart(), privacy: .public) ms")
+        logPersonal("built")
+        showPicked(found, force: true)
+    }
+
+    /// A pull to refresh that can't use the copy: the page rebuilt on the
+    /// main thread, as every refresh was until 2026-11-30.
+    private func refreshOnMain(_ next: BrandMix, affinity: [String: Float]?) async {
         mix = next
         rebuild(affinity: catalog.isComplete ? affinity : nil, why: "pull to refresh")
         buildNewSince(force: true)
         await refreshPicked(force: true)
     }
 
+    /// What Home's page is built from, read now (`HomeBuild`). `rhythm`:
+    /// also the aisles due by this shopper's rhythm, which only the personal
+    /// rows read.
+    private func homeInputs(mix: BrandMix? = nil, rhythm: Bool = true) -> HomeInputs {
+        let personalized = shopper.personalizationEnabled
+        let rows = personalized && rhythm
+        return HomeInputs(searches: shopper.recentSearches, viewed: shopper.recentlyViewed, saved: shopper.saved, hidden: shopper.hidden,
+                          checkouts: shopper.checkouts, personalized: personalized, mix: mix ?? self.mix, memory: SearchMemory.load(),
+                          tasteRecent: rows ? TasteProfile.shared.recentProducts : [],
+                          dueAisles: rows ? ShoppingRhythm.shared.dueAisles() : [],
+                          visitSince: VisitClock.since(), now: .now)
+    }
+
     /// The on-device taste row, with 3-4 slots kept for departments other
     /// than the shopper's main one (owner, 2026-10-10), one tile per product
-    /// as a shopper sees it (`distinctLooking`).
-    private func tastePicks() async -> (products: [Product], reserved: Set<String>) {
-        let hidden = Set(shopper.hidden)
-        let purchased = shopper.checkouts.flatMap(\.productIDs)
+    /// as a shopper sees it (`distinctLooking`), for refresh round `mix`.
+    /// The meaning space is read here; the rest of the row is worked out on
+    /// `copy`, off the main thread, when there is one (`HomeBuild.tasteRow`).
+    private func tastePicks(mix: BrandMix, allowed given: Set<String>? = nil, on copy: CatalogStore? = nil) async -> (products: [Product], reserved: Set<String>) {
+        let inputs = homeInputs(mix: mix, rhythm: false)
         // Only departments this shopper has shown interest in (owner, 2026-11-09).
-        let allowed = catalog.touchedDepartments(of: shopper)
+        let allowed = given ?? catalog.touchedDepartments(of: shopper)
         // Best match first at launch; each pull to refresh starts the row
         // further down the same 24 matches, so it comes back led by products
         // that weren't just up front (owner, 2026-11-25: "the refresh feature
         // doesn't actually refresh my products").
-        let found = await MeaningPicks.forTaste(catalog: catalog, hidden: hidden, limit: 24, allowed: allowed).distinctLooking()
+        let found = await MeaningPicks.forTaste(catalog: catalog, hidden: inputs.hiddenSet, limit: 24, allowed: allowed).distinctLooking()
             .rotated(by: mix.round * Self.pickedStep)
-        let row = Array(found.prefix(12))
-        guard row.count >= 4 else { return (row, []) }
-        let lean = catalog.departmentLean(viewed: shopper.recentlyViewed, saved: shopper.saved, purchased: purchased)
-        let mixed = catalog.reservingOtherDepartments(row, pool: found, lean: lean,
-                                                      searched: catalog.searchedDepartments(shopper.recentSearches),
-                                                      seeds: (shopper.saved + shopper.recentlyViewed + purchased).compactMap(catalog.product),
-                                                      excluded: hidden.union(purchased), mix: mix)
-        let products = mixed.products.distinctLooking()
-        return (products, mixed.reserved.intersection(products.map(\.id)))
+        guard let copy else { return HomeBuild.tasteRow(found, inputs, catalog: catalog) }
+        return await Task.detached(priority: .userInitiated) { HomeBuild.tasteRow(found, inputs, catalog: copy) }.value
     }
 
     /// How far a pull to refresh moves "Picked for you right now" along its
@@ -305,13 +349,24 @@ struct HomeView: View {
     /// next fresh visit reads it again.
     private func refreshPicked(force: Bool = false) async {
         pickedStarted = true
-        var found = await tastePicks()
+        showPicked(await readPicked(mix: mix), force: force)
+    }
+
+    /// The row's products for round `mix` (`tastePicks`).
+    private func readPicked(mix: BrandMix, allowed: Set<String>? = nil, on copy: CatalogStore? = nil) async -> (products: [Product], reserved: Set<String>) {
+        var found = await tastePicks(mix: mix, allowed: allowed, on: copy)
         // The meaning vectors not read yet (a launch with nothing saved):
         // read them from disk and try once more.
         if found.products.count < 4, TasteProfile.shared.hasHistory, !MeaningIndex.shared.hasVectors,
            await MeaningIndex.shared.loadVectors() {
-            found = await tastePicks()
+            found = await tastePicks(mix: mix, allowed: allowed, on: copy)
         }
+        return found
+    }
+
+    /// Puts a read of the row on the page where that can't be seen happening
+    /// (see `refreshPicked`).
+    private func showPicked(_ found: (products: [Product], reserved: Set<String>), force: Bool) {
         guard force || !pickedSettled || !homeOnScreen else { return }
         // A read that came back short (the vectors still missing) keeps the
         // row that's there; no taste at all clears it.
@@ -418,12 +473,7 @@ struct HomeView: View {
         guard catalog.isComplete, let since = VisitClock.since() else { return }
         guard force || newSinceBuiltFor != since else { return }
         newSinceBuiltFor = since
-        let bought = shopper.checkouts.flatMap(\.productIDs)
-        let favored = Set((shopper.recentlyViewed + shopper.saved + bought).compactMap { catalog.product($0)?.brand })
-        newSince = shopper.personalizationEnabled || favored.isEmpty
-            ? VisitClock.newSince(since, candidates: catalog.newArrivals, favoredBrands: shopper.personalizationEnabled ? favored : [],
-                                  hidden: Set(shopper.hidden), mix: mix)
-            : []
+        newSince = HomeBuild.newSince(since, homeInputs(rhythm: false), catalog: catalog)
     }
 
     /// The app is going to the background: the rows the next launch opens on,
@@ -435,7 +485,7 @@ struct HomeView: View {
         var id = UIBackgroundTaskIdentifier.invalid
         id = app.beginBackgroundTask(withName: "home-rows") { app.endBackgroundTask(id); id = .invalid }
         Task {
-            let found = await tastePicks()
+            let found = await tastePicks(mix: mix)
             var rows = HomeRows(restock: fresh.restock, rows: fresh.rows.map(HomeRows.Row.init), keepShopping: fresh.keepShopping,
                                 restockFirst: fresh.restockFirst)
             let keepOld = found.products.count < 4 && TasteProfile.shared.hasHistory && shopper.personalizationEnabled
@@ -448,36 +498,9 @@ struct HomeView: View {
 
     // MARK: Personal rows
 
-    fileprivate struct Personal {
-        var rows: [ForYouRow] = []
-        var keepShopping: [Product] = []
-        var restock: [Product] = []
-        /// An aisle is due by this shopper's rhythm (ShoppingRhythm): the
-        /// restock row leads Home.
-        var restockFirst = false
-    }
-
-    /// This shopper's rows from the whole catalog. Nothing on the feed that
-    /// can't be bought: a sold-out row is a dead end, and "Keep shopping for"
-    /// was showing items that had gone out of stock since they were viewed.
-    private func personalRows() -> Personal {
-        let rows = shopper.personalizationEnabled ? catalog.forYou(searches: shopper.recentSearches, viewed: shopper.recentlyViewed,
-                                  saved: shopper.saved, hidden: shopper.hidden,
-                                  purchased: shopper.checkouts.flatMap(\.productIDs), mix: mix,
-                                  memory: SearchMemory.load()) : []
-        let keepShopping = Array(shopper.recentlyViewed.compactMap(catalog.product)
-            .filter { $0.available && !shopper.hidden.contains($0.id) }.distinctLooking().prefix(12)).rotated(by: mix.round * 3)
-        // Aisles due by when this shopper usually shops them, then the
-        // products bought before that are running out.
-        let rhythmic = shopper.personalizationEnabled
-            ? ShoppingRhythm.shared.dueProducts(catalog: catalog, bought: shopper.checkouts.reversed().flatMap(\.productIDs),
-                                                touched: TasteProfile.shared.recentProducts, hidden: Set(shopper.hidden))
-            : []
-        var seen = Set<String>()
-        // Most due first at launch; a pull to refresh leads with the next one.
-        let restock = Array((rhythmic + Replenishment.due(checkouts: shopper.checkouts, catalog: catalog))
-            .filter { seen.insert($0.id).inserted }.prefix(12)).rotated(by: mix.round)
-        return Personal(rows: rows, keepShopping: keepShopping, restock: restock, restockFirst: !rhythmic.isEmpty)
+    /// This shopper's rows from the whole catalog (`HomeBuild.personal`).
+    private func personalRows() -> HomePersonal {
+        HomeBuild.personal(homeInputs(), catalog: catalog)
     }
 
     /// What's on the page now, as saved.
@@ -490,8 +513,8 @@ struct HomeView: View {
     /// Puts saved rows on the page in one assignment.
     private func show(_ rows: HomeRows, includingPicked: Bool) {
         var next = page
-        next.setPersonal(Personal(rows: rows.rows.map { ForYouRow(id: $0.id, title: $0.title, products: $0.products, reserved: Set($0.reserved)) },
-                                  keepShopping: rows.keepShopping, restock: rows.restock, restockFirst: rows.restockFirst ?? false))
+        next.setPersonal(HomePersonal(rows: rows.rows.map { ForYouRow(id: $0.id, title: $0.title, products: $0.products, reserved: Set($0.reserved)) },
+                                      keepShopping: rows.keepShopping, restock: rows.restock, restockFirst: rows.restockFirst ?? false))
         page = next
         if includingPicked {
             picked = rows.picked
@@ -534,7 +557,7 @@ struct HomeView: View {
         // rows search or score the whole catalog. Until it lands they're the
         // ones saved last session, or held places.
         let complete = catalog.isComplete
-        var personal: Personal?
+        var personal: HomePersonal?
         var launchRows: HomeRows?
         if complete, !(completing && page.personal) {
             personal = personalRows()
@@ -553,15 +576,11 @@ struct HomeView: View {
         // purchase dog food or search for it we should never show it"). Read
         // from the whole catalog, else as saved last time.
         let touched = Self.touchedDepartments(complete ? catalog.touchedDepartments(of: shopper) : nil)
-        let ordered = orderedCategories(personalRowsNow, keepShopping: keepNow, affinity: affinity)
-        let categories = ordered.filter { touched.contains($0.id) } + ordered.filter { !touched.contains($0.id) }
+        let categories = HomeBuild.categories(personalRowsNow, keepShopping: keepNow, affinity: affinity, touched: touched, catalog: catalog)
         // The page's other rows, worked out here once instead of in `body`,
         // which redraws for many reasons (the tab bar, a scroll request) and
         // filtered whole departments of the 120k-product catalog each time.
         let hidden = Set(shopper.hidden)
-        func picks(_ c: Category, _ limit: Int) -> [Product] {
-            catalog.spread(catalog.homePicks(in: c.id).filter { !hidden.contains($0.id) }, limit: limit, mix: mix)
-        }
         defer {
             LaunchTiming.log.notice("home: page built in \(Int(Date().timeIntervalSince(started) * 1000), privacy: .public) ms [\(why, privacy: .public)] (\(complete ? "whole catalog" : "slice", privacy: .public)\(completing ? ", kept the shared rows" : "", privacy: .public)) at \(LaunchTiming.sinceStart(), privacy: .public) ms")
             if personal != nil { logPersonal("built") } else if launchRows != nil { logPersonal("saved") }
@@ -583,33 +602,21 @@ struct HomeView: View {
             // relaunch) got every department's deals for the whole visit: a
             // skincare set, a knife and a styling gel, to someone who had
             // only looked at laundry detergent (2026-11-22).
-            if touched != page.touched {
-                let theirs = catalog.deals.filter { !hidden.contains($0.id) && (touched.isEmpty || touched.contains($0.category)) }
-                next.deals = catalog.spread(theirs, limit: 12, mix: mix)
-            }
+            if touched != page.touched { next.deals = HomeBuild.deals(touched: touched, hidden: hidden, mix: mix, catalog: catalog) }
             next.touched = touched
-            for c in categories.prefix(8) where next.topPicks[c.id] == nil { next.topPicks[c.id] = picks(c, 12) }
+            for c in categories.prefix(8) where next.topPicks[c.id] == nil {
+                next.topPicks[c.id] = HomeBuild.picks(c, 12, hidden: hidden, mix: mix, catalog: catalog)
+            }
             page = next
             saveRows()
             return
         }
-        let deals = catalog.deals.filter { !hidden.contains($0.id) }
-        let theirDeals = deals.filter { touched.isEmpty || touched.contains($0.category) }
-        var next = HomePage(complete: complete, categories: categories,
-                            deals: catalog.spread(theirDeals, limit: 12, mix: mix),
-                            topPicks: Dictionary(categories.prefix(8).map { ($0.id, picks($0, 12)) }, uniquingKeysWith: { a, _ in a }),
-                            newArrivals: catalog.spread(catalog.newArrivals.filter { !hidden.contains($0.id) }, limit: 4, mix: mix),
-                            dealsQuad: catalog.spread(deals, limit: 4, mix: mix),
-                            shopQuads: catalog.categories.compactMap { c in
-                                let p = picks(c, 4)
-                                return p.count == 4 ? (c, p) : nil
-                            })
-        next.touched = touched
+        var next = HomeBuild.page(categories: categories, touched: touched, hidden: hidden, mix: mix, complete: complete, catalog: catalog)
         if let personal {
             next.setPersonal(personal)
         } else if page.personal {
             // A rebuild before the whole catalog is in keeps the rows shown.
-            next.setPersonal(Personal(rows: page.rows, keepShopping: page.keepShopping, restock: page.restock, restockFirst: page.restockFirst))
+            next.setPersonal(HomePersonal(rows: page.rows, keepShopping: page.keepShopping, restock: page.restock, restockFirst: page.restockFirst))
         }
         page = next
         if let launchRows {
@@ -634,6 +641,7 @@ struct HomeView: View {
     /// The shopper's departments, saved for the next launch's first page (built
     /// from Home's slice, which can't read the whole history). `nil` reads the
     /// saved set; a set saves it.
+    @discardableResult
     private static func touchedDepartments(_ fresh: Set<String>?) -> Set<String> {
         let key = "home.touchedDepartments"
         if let fresh {
@@ -641,20 +649,6 @@ struct HomeView: View {
             return fresh
         }
         return Set(UserDefaults.standard.stringArray(forKey: key) ?? [])
-    }
-
-    /// "Top picks" rows for categories this shopper has shown interest in move
-    /// up the page; the rest keep their usual order.
-    private func orderedCategories(_ rows: [ForYouRow], keepShopping: [Product], affinity: [String: Float] = [:]) -> [Category] {
-        var weight: [String: Double] = [:]
-        for p in rows.flatMap(\.products) + keepShopping { weight[p.category, default: 0] += 1 }
-        // Affinity is a cosine (about -0.2 to 0.6 here): scaled so a strong lean
-        // counts like a few products of history.
-        for (c, a) in affinity { weight[c, default: 0] += Double(a) * 8 }
-        return catalog.categories.enumerated().sorted { a, b in
-            let wa = weight[a.element.id, default: 0], wb = weight[b.element.id, default: 0]
-            return wa != wb ? wa > wb : a.offset < b.offset
-        }.map(\.element)
     }
 
     private var quadRow: some View {
@@ -680,7 +674,7 @@ struct HomeView: View {
             // Small cards in the event's colours, two to a row (owner,
             // 2026-11-28): the deal big, the product cut out under it.
             LazyVGrid(columns: [GridItem(.adaptive(minimum: Widths.gridTile), spacing: 10, alignment: .top)], spacing: 10) {
-                ForEach(catalog.discoverRow(mix: mix, hidden: Set(shopper.hidden), limit: 40, departments: page.touched)) {
+                ForEach(catalog.discoverRow(mix: mix, hidden: Set(shopper.hidden), limit: HomeBuild.discoverLimit, departments: page.touched)) {
                     ProductCard(product: $0, compact: true)
                 }
             }
@@ -692,36 +686,6 @@ struct HomeView: View {
 
 private extension HomeRows.Row {
     init(_ r: ForYouRow) { self.init(id: r.id, title: r.title, products: r.products, reserved: r.reserved.sorted()) }
-}
-
-/// Home's personalized sections, held still while the shopper browses.
-private struct HomePage {
-    /// Built from the whole catalog, not Home's slice of it.
-    var complete = false
-    var rows: [ForYouRow] = []
-    var keepShopping: [Product] = []
-    var categories: [Category] = []
-    var deals: [Product] = []
-    var topPicks: [String: [Product]] = [:]
-    var newArrivals: [Product] = []
-    var dealsQuad: [Product] = []
-    var restock: [Product] = []
-    var restockFirst = false
-    var shopQuads: [(category: Category, products: [Product])] = []
-    /// The departments this shopper has shown interest in (empty: all).
-    var touched: Set<String> = []
-    /// Top picks rows: the shopper's departments only, once they have any.
-    var topPickCategories: ArraySlice<Category> {
-        (touched.isEmpty ? categories : categories.filter { touched.contains($0.id) }).prefix(8)
-    }
-    /// `rows`, `keepShopping` and `restock` are this shopper's: built from the
-    /// whole catalog, or saved by the last session (HomeRowsCache).
-    var personal = false
-
-    fileprivate mutating func setPersonal(_ p: HomeView.Personal) {
-        rows = p.rows; keepShopping = p.keepShopping; restock = p.restock; restockFirst = p.restockFirst && !p.restock.isEmpty
-        personal = true
-    }
 }
 
 /// A row's place while its products are worked out, at the height the row
@@ -815,6 +779,13 @@ enum HomeImages {
             sizedImageURL(mix.featured(catalog.products(for: $0.id), brand: $0.id)?.images.first, width: BrandCircles.imageWidth)
         }
         return hero + circles
+    }
+
+    /// The carousel's photos as its pages show them (boosts included), first
+    /// page first: drawn lifted off their backgrounds (`SubjectLift.warm`).
+    @MainActor
+    static func heroPhotos(_ catalog: CatalogStore, mix: BrandMix) -> [String] {
+        HeroCarousel.spotlights(catalog, mix: mix, boosted: BoostStore.shared.premier).compactMap(\.image)
     }
 }
 

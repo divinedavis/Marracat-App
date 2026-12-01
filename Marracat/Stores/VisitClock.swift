@@ -64,13 +64,21 @@ enum VisitClock {
         return Double(args[i + 1])
     }
 
-    private static let iso: ISO8601DateFormatter = {
-        let f = ISO8601DateFormatter(); f.formatOptions = [.withInternetDateTime]; return f
-    }()
-    private static let isoFraction: ISO8601DateFormatter = {
-        let f = ISO8601DateFormatter(); f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]; return f
-    }()
-    static func date(_ published: String) -> Date? { iso.date(from: published) ?? isoFraction.date(from: published) }
+    /// Reads a product's published date, with formatters of its own: one is
+    /// made per `newSince`, not shared. ISO8601DateFormatter isn't marked
+    /// thread-safe (DateFormatter is), and a pull to refresh works "New
+    /// since your last visit" out off the main thread (HomeBuild) while the
+    /// main thread may be reading dates too (2026-11-30).
+    struct DateParser {
+        private let iso = ISO8601DateFormatter()
+        private let isoFraction = ISO8601DateFormatter()
+        init() {
+            iso.formatOptions = [.withInternetDateTime]
+            isoFraction.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        }
+        func callAsFunction(_ published: String) -> Date? { iso.date(from: published) ?? isoFraction.date(from: published) }
+    }
+    static func date(_ published: String) -> Date? { DateParser()(published) }
 
     /// The products for "New since your last visit": in stock, published
     /// after `since`, from `candidates` (the catalog's new arrivals, newest
@@ -79,8 +87,9 @@ enum VisitClock {
     static func newSince(_ since: Date, candidates: some Sequence<Product>, favoredBrands: Set<String>,
                          hidden: Set<String>, limit: Int = 12, mix: BrandMix? = nil) -> [Product] {
         var favored: [Product] = [], rest: [Product] = []
+        let date = DateParser()
         for p in candidates where p.available && !hidden.contains(p.id) {
-            guard let at = p.publishedAt.flatMap(date), at > since else { continue }
+            guard let at = p.publishedAt.flatMap({ date($0) }), at > since else { continue }
             if favoredBrands.contains(p.brand) { favored.append(p) } else { rest.append(p) }
         }
         let first = CatalogStore.spread(favored, limit: limit, mix: mix)

@@ -166,6 +166,78 @@ extension PerformanceTests {
     }
 }
 
+extension PerformanceTests {
+    /// Pull to refresh on Home (owner, 2026-11-30, a recording from TestFlight
+    /// 1.15: "The refresh animation glitches"). The whole screen stopped for
+    /// about a second while the M was travelling, drew the new page, stopped
+    /// again for half a second, then jumped back up: the next page was being
+    /// worked out, then drawn, on the main thread. A shopper with a long
+    /// history (-SEED_HISTORY: eight searches including "candle", products
+    /// looked at, saved and bought, the on-device taste they make) launches
+    /// the everyday way, lets Home settle and pulls; HitchProbe reports the
+    /// longest main-thread stall from the moment the refresh began until the
+    /// page has settled, M and swap included.
+    ///
+    /// The pull is a drag at fixed points: an element query during the
+    /// refresh would stall the app with the test's own accessibility snapshot.
+    func testPullToRefreshLongestStall() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-UITEST_RESET", "-SKIP_SPLASH", "-CHECKOUT_STUB", "-OFFLINE_CATALOG", "-ALLOW_MEANING", "-SEED_HISTORY"]
+        app.launch()
+        XCTAssertTrue(app.appReady().appears(timeout: 60))
+        // The seeded history lands with the whole catalog; the taste row and
+        // the on-device AI files settle behind it.
+        sleep(8)
+        // To the background, so Home saves the rows the next launch opens on.
+        XCUIDevice.shared.press(.home)
+        sleep(2)
+        app.terminate()
+
+        let today = Calendar.current.startOfDay(for: .now).timeIntervalSince1970
+        app.launchArguments = ["-CHECKOUT_STUB", "-OFFLINE_CATALOG", "-ALLOW_MEANING", "-HITCH_PROBE", "-splash.lastShownDay", String(today)]
+        let opts = XCTMeasureOptions(); opts.iterationCount = 3
+        measure(metrics: [RefreshMetric()], options: opts) {
+            app.launch()
+            sleep(4)
+            // The app's own coordinates: resolving `app.windows` first is an
+            // accessibility snapshot, a ~170 ms stall of the test's making.
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
+            sleep(4)
+            let probe = app.descendants(matching: .any).matching(identifier: "hitchProbe").firstMatch
+            XCTAssertTrue(probe.waitForExistence(timeout: 10), "the app's HitchProbe isn't there (-HITCH_PROBE)")
+            RefreshMetric.readings.append((Date(), probe.label))
+            app.terminate()
+        }
+    }
+}
+
+/// HitchProbe's longest stall since a pull to refresh began, for the
+/// iteration that just ran (see HomeFlingMetric).
+final class RefreshMetric: NSObject, XCTMetric {
+    static var readings: [(at: Date, label: String)] = []
+
+    func copy(with zone: NSZone? = nil) -> Any { RefreshMetric() }
+
+    func reportMeasurements(from startTime: XCTPerformanceMeasurementTimestamp,
+                            to endTime: XCTPerformanceMeasurementTimestamp) throws -> [XCTPerformanceMeasurement] {
+        let reading = Self.readings.last { $0.at >= startTime.date && $0.at <= endTime.date }?.label ?? ""
+        let refresh = reading.split(separator: ";").compactMap { part -> Double? in
+            let kv = part.split(separator: "=")
+            return kv.count == 2 && kv[0] == "refresh" ? Double(kv[1]) : nil
+        }.first
+        // -1: the drag never started a refresh.
+        guard let refresh, refresh >= 0 else {
+            throw NSError(domain: "RefreshMetric", code: 1,
+                          userInfo: [NSLocalizedDescriptionKey: "no pull to refresh in the HitchProbe reading: \(reading)"])
+        }
+        return [
+            XCTPerformanceMeasurement(identifier: "com.marracat.home.refreshStall", displayName: "Pull to refresh longest stall",
+                                      doubleValue: refresh, unitSymbol: "ms", polarity: .prefersSmaller),
+        ]
+    }
+}
+
 /// HitchProbe's longest stall since a tab was tapped, for the iteration that
 /// just ran (see HomeFlingMetric).
 final class TabSwitchMetric: NSObject, XCTMetric {

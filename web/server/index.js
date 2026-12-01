@@ -16,7 +16,7 @@ import { shopifyRoutes } from "./shopify.js";
 import { iosAppRoutes, IOS_APP_URL } from "./ios-app.js";
 import { mapkitRoutes } from "./mapkit.js";
 import { brandClaimRoutes } from "./brand-claims.js";
-import { farmWatch, visitRoutes } from "./visits.js";
+import { burstWatch, farmWatch, visitRoutes } from "./visits.js";
 import { eventRoutes } from "./events.js";
 import { trendingRoutes } from "./trending.js";
 import { commentFeedRoutes } from "./comment-feed.js";
@@ -138,9 +138,11 @@ mapkitRoutes(app);
 brandClaimRoutes(app, db, { mailer: restockMailer() });
 emailCodeRoutes(app, db, { mailer: restockMailer() });
 // One bot-farm watcher for visits and events, so a block caught by either is out of both.
-const isFarm = farmWatch(db);
-visitRoutes(app, db, { viewer: (req) => viewerOf(req, db, process.env), isFarm });
-eventRoutes(app, db, { viewer: (req) => viewerOf(req, db, process.env), appViewer: (req) => mobileSessionUser(db, req), isFarm });
+// The burst watcher (crawlers spread over many networks) feeds both the same way.
+const isFarm = farmWatch(db), burst = burstWatch(db);
+visitRoutes(app, db, { viewer: (req) => viewerOf(req, db, process.env), isFarm, burst });
+eventRoutes(app, db, { viewer: (req) => viewerOf(req, db, process.env), appViewer: (req) => mobileSessionUser(db, req),
+  isFarm: (ip, ua, visitor) => isFarm(ip, ua, visitor) || burst.flagged(visitor) });
 vitalsRoutes(app, db);
 monitorRoutes(app, db, monitorDb, monitorWrite, { viewer: (req) => viewerOf(req, db, process.env), appViewer: (req) => mobileSessionUser(db, req), isDatacenter });
 commentFeedRoutes(app, db, { card: shareCard, viewer: (req) => viewerOf(req, db, process.env) });

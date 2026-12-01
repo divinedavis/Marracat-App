@@ -564,7 +564,8 @@ enum Replenishment {
         "home": 45, "fragrance": 120, "baby": 21, "pets": 30, "alcohol": 30,
     ]
 
-    @MainActor
+    /// On any thread: Home's pull to refresh reads it off the main thread,
+    /// from a copy of the store (`CatalogStore.detachedCopy`).
     static func due(checkouts: [CheckoutRecord], catalog: CatalogStore, now: Date = .now) -> [Product] {
         var dates: [String: [Date]] = [:]
         for c in checkouts { for id in c.productIDs { dates[id, default: []].append(c.date) } }
@@ -579,7 +580,14 @@ enum Replenishment {
             let progress = daysSince / interval
             if daysSince >= interval - 7, progress < 3 { due.append((p, progress)) }
         }
-        return due.sorted { abs($0.1 - 1) < abs($1.1 - 1) }.map(\.0)
+        // Equal ones (bought in the same order) by id: `dates` is a
+        // dictionary, so its order changes from one call to the next, and the
+        // restock row came out in a different order from the same history
+        // (found by HomeBuildTests, 2026-11-30).
+        return due.sorted { a, b in
+            let (x, y) = (abs(a.1 - 1), abs(b.1 - 1))
+            return x != y ? x < y : a.0.id < b.0.id
+        }.map(\.0)
     }
 }
 
