@@ -269,27 +269,6 @@ final class HolidayThemeTests: XCTestCase {
         XCTAssertEqual(tile.lowest.id, "c0")
     }
 
-    /// White type on every event's colours, once shaded, is at least 4.5:1
-    /// (WCAG AA), and no event is shaded less than the banner always was.
-    func testWhiteTypeReadsOnEveryEventsColours() {
-        func luminance(_ hex: String, shade: Double) -> Double {
-            let v = UInt32(hex.dropFirst(), radix: 16) ?? 0
-            return zip([16, 8, 0], [0.2126, 0.7152, 0.0722]).reduce(0) { sum, c in
-                let s = Double((v >> UInt32(c.0)) & 0xFF) / 255 * (1 - shade)
-                return sum + c.1 * (s <= 0.03928 ? s / 12.92 : pow((s + 0.055) / 1.055, 2.4))
-            }
-        }
-        for h in HolidayCalendar.holidays where h.rows != nil {
-            let shade = Holiday.shade(over: h.eventColors)
-            XCTAssertGreaterThanOrEqual(shade, 0.25, h.id)
-            for hex in h.eventColors {
-                XCTAssertGreaterThanOrEqual(1.05 / (luminance(hex, shade: shade) + 0.05), 4.5, "\(h.id) \(hex)")
-            }
-        }
-        XCTAssertEqual(Holiday.shade(over: ["#D4AF37", "#0A0A0A"]), 0.35, accuracy: 0.001, "Black Friday's gold needs more than a quarter")
-        XCTAssertEqual(Holiday.shade(over: ["#F26B1D", "#0A0A0A"]), 0.25, accuracy: 0.001)
-    }
-
     func testDealRowsSkipPlaceholderMarkdownsAndTakeTurnsByBrand() throws {
         let c = try XCTUnwrap(HolidayCalendar.collection("black-friday-deals"))
         let got = c.picks(from: [

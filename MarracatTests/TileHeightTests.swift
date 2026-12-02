@@ -50,19 +50,20 @@ struct TileHeightTests {
         }
     }
 
-    /// The card in Home's rows (owner, 2026-11-28: "All our rows should
-    /// look like this"): as wide as its row gives it, the deal and its lines
-    /// over the photo, and one height for all, a sale, a sticker, another
-    /// currency or sold out included.
+    /// The card in Home's rows (owner, 2026-12-02: "#1 clean"): as wide as
+    /// its row gives it, the photo over the price and its lines, and one
+    /// height for all, a sale, a sticker, another currency or sold out
+    /// included.
     @Test func everyRowCardIsOneSize() {
         let cards = cards, store = store(cards), width = ProductCard.width(in: 402)
         func measured(_ p: Product, seal: String? = nil) -> CGSize {
             size(ProductCard(product: p, seal: seal).frame(width: width).environment(store), width: 402)
         }
         let plain = measured(cards[0])
-        let photo = (width - 24) / ProductCard.photoAspect
+        let photo = width / ProductCard.photoAspect
         #expect(plain.width == width)
-        #expect(plain.height > photo + 150, "the deal, a price line, two lines of name, the brand and a button over the photo")
+        #expect(plain.height > photo + 100, "the photo edge to edge, then the price, two lines of name and the brand")
+        #expect(plain.height < photo + 170, "and nothing else: no button, no second price line")
         #expect(plain.height < width * 1.8, "one card fits a phone's screen with its row title")
         for card in cards.dropFirst() {
             let s = measured(card)
@@ -80,7 +81,7 @@ struct TileHeightTests {
             size(ProductCard(product: p, compact: true).frame(width: width).environment(store), width: width).height
         }
         let plain = height(cards[0])
-        #expect(plain > width, "the deal and its lines over a square photo")
+        #expect(plain > width, "a square photo over the price and its lines")
         #expect(plain < width * 1.9)
         #expect(plain < size(ProductCard(product: cards[0]).frame(width: 322).environment(store), width: 322).height, "smaller than a row's card")
         for card in cards.dropFirst() {

@@ -1,12 +1,13 @@
 import SwiftUI
 
-/// The top of Home while a holiday's event runs: a row of big tiles in the
-/// day's colours, one for each of its `rows` collections, each opening that
-/// list. Nothing shows on other days.
+/// The top of Home while a holiday's event runs: a row of big tiles, one
+/// for each of its `rows` collections, each opening that list. Nothing
+/// shows on other days.
 ///
 /// Owner, 2026-11-23, of a big retailer's Home: "Target has some
 /// promotional tiles that are big, we don't", and of three previews:
-/// "I like #3" (the event's own colours). The tiles took the place of the
+/// "I like #3" (the event's own colours; plain since 2026-12-02, when the
+/// owner picked "#1 clean" for all of Home). The tiles took the place of the
 /// banner and the product rows that were here since 2026-10-27 ("a row or
 /// two in the app that has products that match the event"); the products
 /// are one tap away, in the list a tile opens.
@@ -173,9 +174,9 @@ struct EventTileRow: View {
     }
 }
 
-/// One big tile: the event's kicker and days, the list's name, its biggest
-/// markdown and lowest price, a button, and one of its products on white.
-/// The whole tile opens the list.
+/// One big tile: one of the list's products, then the event's kicker and
+/// days, the list's name, its biggest markdown and lowest price. The whole
+/// tile opens the list.
 struct EventTile: View {
     let holiday: Holiday
     let tile: HolidayEventRows.Tile
@@ -207,46 +208,40 @@ struct EventTile: View {
     }
 
     var body: some View {
-        let hexes = holiday.eventColors
         NavigationLink(value: Route.collection(tile.collection.id)) {
             VStack(alignment: .leading, spacing: 0) {
+                // The product as the brand shot it, first (owner,
+                // 2026-12-02: "#1 clean").
+                CardPhoto(url: tile.photo.images.first, width: 800)
+                    .aspectRatio(ProductCard.photoAspect, contentMode: .fit)
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(holiday.eventKicker).brandFont(.caption2.weight(.medium)).tracking(1.2).lineLimit(2)
-                    Text(tile.title).brandFont(.largeTitle.weight(.medium)).lineLimit(3).minimumScaleFactor(0.7).padding(.top, 4)
-                    Text(line).brandFont(.subheadline).padding(.top, 2)
-                    Text(action).brandFont(.footnote.bold()).foregroundStyle(Color(white: 0.09))
-                        .padding(.horizontal, 14).padding(.vertical, 8)
-                        .background(Capsule().fill(Color.white))
-                        .padding(.top, 12)
+                    Text(holiday.eventKicker).brandFont(.caption2.weight(.medium)).tracking(1.1)
+                        .foregroundStyle(Theme.secondary).lineLimit(2)
+                    Text(tile.title).brandFont(.title.weight(.medium)).lineLimit(3).minimumScaleFactor(0.7).padding(.top, 4)
+                    Text(line).brandFont(.subheadline).foregroundStyle(Theme.secondary).padding(.top, 2)
+                    HStack(spacing: 6) {
+                        Text(action).brandFont(.subheadline.weight(.medium))
+                        Image(systemName: "arrow.right").brandFont(.footnote.weight(.medium))
+                    }
+                    .padding(.top, 10)
                 }
-                .foregroundStyle(.white)
+                .foregroundStyle(.primary)
                 .multilineTextAlignment(.leading)
-                .padding(18)
+                .padding(ProductCard.inset)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 // Its own height, always: sharing the tile's height with the
                 // photo cut these lines short at large text sizes.
                 .fixedSize(horizontal: false, vertical: true)
                 // The type grows with the reader's setting as far as the
                 // first accessibility size; past it a tile is taller than
-                // the screen and its product is never seen.
+                // the screen.
                 .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 Spacer(minLength: 0)
-                // The product lifted off its photo onto the event's colours
-                // (owner, 2026-11-28); a photo that won't lift stays on white.
-                Color.clear
-                    .aspectRatio(1, contentMode: .fit)
-                    .overlay { LiftedProductImage(url: tile.photo.images.first, width: 800, glow: Color(hex: hexes.first ?? "#FFFFFF")) }
-                    .padding([.horizontal, .bottom], 12)
-                    .layoutPriority(1)
-                    .accessibilityHidden(true)
             }
-            .frame(maxHeight: .infinity)
-            .background {
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(LinearGradient(colors: hexes.map(Color.init(hex:)), startPoint: .topLeading, endPoint: .bottomTrailing))
-                    .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.black.opacity(Holiday.shade(over: hexes))))
-            }
-            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .frame(maxHeight: .infinity, alignment: .top)
+            .homeCard()
+            .contentShape(RoundedRectangle(cornerRadius: ProductCard.corner, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(spoken)
@@ -255,7 +250,8 @@ struct EventTile: View {
 }
 
 extension Holiday {
-    /// The colours of its Home tiles and banner.
+    /// The event's own colours (its App Store art and web tiles; Home's
+    /// cards are plain since 2026-12-02).
     var eventColors: [String] { banner ?? tab }
 
     /// "SPECIAL EVENT · NOV 20 – 29": the event's badge and the days it runs.
@@ -275,49 +271,27 @@ extension Holiday {
         f.dateTemplate = "MMMd"
         return f.string(from: range.lowerBound, to: range.upperBound)
     }
-
-    /// How much black goes over an event's colours so white type on them
-    /// keeps 4.5:1 (WCAG AA): a quarter for most, more for the light ones
-    /// (Black Friday's gold needs 35%). The lightest colour decides, since
-    /// a tile's type sits where the gradient starts.
-    static func shade(over hexes: [String], ratio: Double = 4.5) -> Double {
-        func linear(_ v: Double) -> Double { v <= 0.03928 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
-        func contrast(_ hex: String, _ shade: Double) -> Double {
-            let v = UInt32(hex.trimmingCharacters(in: CharacterSet(charactersIn: "#")), radix: 16) ?? 0
-            let rgb = [16, 8, 0].map { linear(Double((v >> UInt32($0)) & 0xFF) / 255 * (1 - shade)) }
-            return 1.05 / (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2] + 0.05)
-        }
-        let steps = stride(from: 0.25, through: 0.6, by: 0.05)
-        return steps.first { s in hexes.allSatisfy { contrast($0, s) >= ratio } } ?? 0.6
-    }
 }
 
-/// "SPECIAL EVENT · OCT 21 – 31", the event's name and line, on the day's
-/// colours: what Home shows of an event when none of it is in the
-/// shopper's departments. Opens the event's whole list.
+/// "SPECIAL EVENT · OCT 21 – 31", the event's name and line on a plain
+/// card: what Home shows of an event when none of it is in the shopper's
+/// departments. Opens the event's whole list.
 struct EventBanner: View {
     let holiday: Holiday
     let route: Route
 
     var body: some View {
-        let colors = holiday.eventColors.map(Color.init(hex:))
         NavigationLink(value: route) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(holiday.eventKicker)
-                    .brandFont(.caption2.weight(.bold)).tracking(1.2).opacity(0.9)
+                    .brandFont(.caption2.weight(.medium)).tracking(1.1).foregroundStyle(Theme.secondary)
                 Text(holiday.event?.name ?? holiday.name).brandFont(.title2.bold())
-                if let short = holiday.event?.short { Text(short).brandFont(.subheadline) }
+                if let short = holiday.event?.short { Text(short).brandFont(.subheadline).foregroundStyle(Theme.secondary) }
             }
-            .foregroundStyle(.white)
+            .foregroundStyle(.primary)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(16)
-            // Darkened a quarter so white type keeps 4.5:1 on the light
-            // colours (Halloween orange, Black Friday gold).
-            .background {
-                RoundedRectangle(cornerRadius: 14)
-                    .fill(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing))
-                    .overlay(RoundedRectangle(cornerRadius: 14).fill(Color.black.opacity(0.25)))
-            }
+            .padding(ProductCard.inset)
+            .homeCard()
             .padding(.horizontal, 12)
             .padding(.bottom, 12)
         }

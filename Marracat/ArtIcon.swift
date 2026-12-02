@@ -7,6 +7,12 @@ import UIKit
 /// out so they sit on any surface in either look. They are the only colour
 /// on those two screens.
 ///
+/// Each is painted in the colours the thing really has: a red car, a green
+/// wine bottle, a cognac leather bag (owner, 2026-12-02: "Can our icons have
+/// distinct colors like airbnbs icons have?", then, shown bright, true to
+/// life and pastel: "I like the second row color"). The first set was all
+/// one tan and sage family, which made 28 departments look alike.
+///
 /// A name with no picture yet (a department the catalog adds tomorrow) falls
 /// back to its SF Symbol, so nothing ever shows an empty square. Pictures are
 /// decoration beside a title: hidden from VoiceOver, never the only label.

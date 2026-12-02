@@ -1,6 +1,9 @@
 /// Checks Vision's subject mask against the photo's own pixels before a
 /// product is shown lifted off its background (owner, 2026-11-28, on build
-/// 204's Home: "these images seem to have weird edits"). Vision's mask alone
+/// 204's Home: "these images seem to have weird edits"). Since 2026-12-02
+/// the app shows every photo as the brand shot it ("#1 clean") and this
+/// judges only the website's cut-outs: scripts/web_cutouts.sh compiles this
+/// file into its tool, and the tests stay here (LiftCheckTests). Vision's mask alone
 /// tore album and book covers, cut a figure out of a print, bit a corner off a
 /// deodorant and kept part of a comb's floor. A lift is shown only when:
 ///   - the photo is a studio shot: its edge is one plain colour, so there is a

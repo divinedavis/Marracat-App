@@ -1,15 +1,11 @@
 import Foundation
 import Testing
+import UIKit
 @testable import Marracat
 
-/// Home's cards (owner, 2026-11-28: "All our rows should look like this"):
-/// the event's colours while one runs, charcoal otherwise, and VoiceOver
-/// hears the deal the card shows.
+/// Home's cards (owner, 2026-12-02, of ten styles: "#1 clean"): the photo
+/// first, as the brand shot it, and VoiceOver hears the deal the card shows.
 struct RowCardTests {
-    private func day(_ month: Int, _ day: Int) -> Date {
-        Calendar.holidays.date(from: DateComponents(year: 2026, month: month, day: day, hour: 12))!
-    }
-
     private func product(compareAt: Double? = nil, available: Bool = true) -> Product {
         Product(id: "p", brand: "b", title: "Nesta Earbuds", category: "electronics",
                 productType: nil, subs: [], price: 15, compareAt: compareAt, images: [],
@@ -17,34 +13,52 @@ struct RowCardTests {
                 publishedAt: nil, bestRank: nil)
     }
 
-    @Test func cardsWearTheEventRunning() throws {
-        let blackFriday = try #require(HolidayCalendar.holidays.first { $0.id == "black-friday" })
-        #expect(ProductCard.colors(on: day(11, 28)) == blackFriday.eventColors)
-        let cyber = try #require(HolidayCalendar.holidays.first { $0.id == "cyber-monday" })
-        #expect(ProductCard.colors(on: day(11, 30)) == cyber.eventColors)
-    }
-
-    @Test func cardsAreCharcoalWhenNoEventRuns() {
-        let quiet = (1...28).map { day(3, $0) }.first { HolidayCalendar.events(on: $0).isEmpty }
-        #expect(quiet != nil, "some day in March runs no event")
-        if let quiet { #expect(ProductCard.colors(on: quiet) == ProductCard.everyday) }
-    }
-
-    /// White type keeps 4.5:1 on charcoal as on any event's colours.
-    @Test func charcoalNeedsOnlyTheLightestShade() {
-        #expect(Holiday.shade(over: ProductCard.everyday) <= 0.3)
-    }
-
-    /// Home's cards keep 5:1 for white type, a margin over the 4.5 the event
-    /// tiles keep: at 4.5 Xcode's audit measured "Deals for you" on Black
-    /// Friday's gold just under it (2026-11-28).
-    @Test func cardsDarkenPastTheBareMinimum() {
-        let gold = ["#D4AF37", "#0A0A0A"]
-        #expect(Holiday.shade(over: gold, ratio: dealCardContrast) > Holiday.shade(over: gold))
-        for h in HolidayCalendar.holidays where h.event != nil {
-            #expect(Holiday.shade(over: h.eventColors, ratio: dealCardContrast) >= Holiday.shade(over: h.eventColors), "\(h.id)")
-            #expect(Holiday.shade(over: h.eventColors, ratio: dealCardContrast) <= 0.6, "\(h.id) would need more than the darkest shade")
+    /// A photo `side` points square: `ground` everywhere, a `subject` block
+    /// in the middle, and `corners` of the four painted `subject` too.
+    private func photo(ground: UIColor, subject: UIColor = .brown, corners: Int = 0, size: CGSize = CGSize(width: 120, height: 120)) -> UIImage {
+        UIGraphicsImageRenderer(size: size, format: { let f = UIGraphicsImageRendererFormat(); f.scale = 1; return f }()).image { ctx in
+            ground.setFill()
+            ctx.fill(CGRect(origin: .zero, size: size))
+            subject.setFill()
+            ctx.fill(CGRect(x: size.width * 0.3, y: size.height * 0.3, width: size.width * 0.4, height: size.height * 0.4))
+            let spots = [CGPoint.zero, CGPoint(x: size.width * 0.8, y: 0), CGPoint(x: 0, y: size.height * 0.8), CGPoint(x: size.width * 0.8, y: size.height * 0.8)]
+            for spot in spots.prefix(corners) {
+                ctx.fill(CGRect(x: spot.x, y: spot.y, width: size.width * 0.2, height: size.height * 0.2))
+            }
         }
+    }
+
+    /// A product shot on white is shown whole; a scene fills the well.
+    @Test func aStudioShotIsToldFromAScene() {
+        #expect(PhotoGround.isOnWhite(photo(ground: .white)))
+        #expect(PhotoGround.isOnWhite(photo(ground: UIColor(white: 0.97, alpha: 1))), "an off-white studio ground")
+        #expect(!PhotoGround.isOnWhite(photo(ground: UIColor(red: 0.76, green: 0.66, blue: 0.52, alpha: 1))), "a table, a wall, a model's room")
+        #expect(!PhotoGround.isOnWhite(photo(ground: UIColor(white: 0.85, alpha: 1))), "grey is a ground of its own")
+    }
+
+    /// One corner may hold a shadow, a prop or the product's edge.
+    @Test func oneBusyCornerIsStillAStudioShot() {
+        #expect(PhotoGround.isOnWhite(photo(ground: .white, corners: 1)))
+        #expect(!PhotoGround.isOnWhite(photo(ground: .white, corners: 2)))
+    }
+
+    /// A see-through PNG is drawn over white, as its well is.
+    @Test func aCutOutCountsAsWhite() {
+        #expect(PhotoGround.isOnWhite(photo(ground: .clear)))
+    }
+
+    /// A tall scene keeps its top (a model's face); a wide one its middle.
+    @Test func aPortraitSceneIsCroppedFromTheBottom() {
+        #expect(PhotoGround.startsAtTop(photo(ground: .gray, size: CGSize(width: 80, height: 120))))
+        #expect(!PhotoGround.startsAtTop(photo(ground: .gray, size: CGSize(width: 120, height: 120))))
+        #expect(!PhotoGround.startsAtTop(photo(ground: .gray, size: CGSize(width: 160, height: 120))))
+    }
+
+    /// A markdown is a tag on the photo only while there is one to take.
+    @Test func onlyAProductInStockIsOnSale() {
+        #expect(ProductCard.onSale(product(compareAt: 50)))
+        #expect(!ProductCard.onSale(product()))
+        #expect(!ProductCard.onSale(product(compareAt: 50, available: false)))
     }
 
     @Test func voiceOverReadsTheDeal() {
@@ -57,32 +71,5 @@ struct RowCardTests {
         let gone = ProductCard.spoken(product(compareAt: 50, available: false), brand: nil, seal: nil)
         #expect(gone.hasSuffix("Sold out"))
         #expect(!gone.contains("percent off"), "a sold-out product isn't a deal")
-    }
-}
-
-/// Vision runs on two photos at a time however many cards ask.
-struct LiftGateTests {
-    actor Count {
-        var now = 0, most = 0, done = 0
-        func start() { now += 1; most = max(most, now) }
-        func end() { now -= 1; done += 1 }
-    }
-
-    @Test func atMostTwoAtOnceAndEveryoneGetsATurn() async {
-        let gate = LiftGate(limit: 2), count = Count()
-        await withTaskGroup(of: Void.self) { group in
-            for _ in 0..<8 {
-                group.addTask {
-                    await gate.enter()
-                    await count.start()
-                    try? await Task.sleep(for: .milliseconds(20))
-                    await count.end()
-                    await gate.leave()
-                }
-            }
-        }
-        #expect(await count.most <= 2)
-        #expect(await count.done == 8)
-        #expect(await gate.inside == 0)
     }
 }

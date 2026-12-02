@@ -453,39 +453,42 @@ struct ShopByStyleRow: View {
     }
 }
 
-/// A style on Home: its name and "Shop the look" on the event's colours,
-/// three of its products cut out along the bottom (owner, 2026-11-28, "Yes"
-/// to the rest of Home in the product cards' look). The moodboard of six
-/// photos (StyleCollage) stays on the style's own screen.
+/// A style on Home: three of its products side by side across the top of a
+/// plain card, then its name and "Shop the look" (owner, 2026-12-02: "#1
+/// clean", photo first). The moodboard of six photos (StyleCollage) stays
+/// on the style's own screen.
 struct StyleDealCard: View {
-    @Environment(\.rowCardColors) private var hexes
     let style: ShopStyle
     let products: [Product]
 
     static let width: CGFloat = 240
     static let height: CGFloat = 270
+    static let photos: CGFloat = 150
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(style.name).brandFont(.title2.weight(.medium)).lineLimit(2).minimumScaleFactor(0.7)
-            Text("Shop the look", comment: "The button drawn on a Home style card; the whole card opens the style")
-                .brandFont(.footnote.bold()).foregroundStyle(Color(white: 0.09))
-                .padding(.horizontal, 14).padding(.vertical, 8)
-                .background(Capsule().fill(Color.white))
-                .padding(.top, 10)
-            Spacer(minLength: 8)
-            HStack(alignment: .bottom, spacing: 0) {
-                ForEach(Array(products.prefix(3).enumerated()), id: \.element.id) { i, p in
-                    LiftedProductImage(url: p.images.first, width: 400, glow: Color(hex: hexes.first ?? "#FFFFFF"), inset: 4)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: i == 1 ? 130 : 110)
+            HStack(spacing: 2) {
+                ForEach(products.prefix(3)) { p in
+                    CardPhoto(url: p.images.first, width: 400, inset: 5).frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
+            .frame(height: Self.photos)
+            .background(Color.white)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(style.name).brandFont(.title3.weight(.medium)).lineLimit(2).minimumScaleFactor(0.7)
+                Spacer(minLength: 6)
+                HStack(spacing: 6) {
+                    Text("Shop the look", comment: "The link drawn on a Home style card; the whole card opens the style")
+                        .brandFont(.subheadline.weight(.medium))
+                    Image(systemName: "arrow.right").brandFont(.footnote.weight(.medium))
+                }
+            }
+            .padding(ProductCard.inset)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .foregroundStyle(.white)
-        .padding(16)
+        .foregroundStyle(.primary)
         .frame(width: Self.width, height: Self.height, alignment: .topLeading)
-        .dealBackground(hexes, cornerRadius: 18)
+        .homeCard()
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Shop by style: \(style.name)")

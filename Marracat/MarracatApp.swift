@@ -116,6 +116,10 @@ struct MarracatApp: App {
         IntentRouter.shared.catalog = catalog
         IntentRouter.shared.shopper = shopper
         BrandFont.applyToSystemControls()
+        // The hero's page dots in the look's own ink: the system's are
+        // white, which the White look's light page hid (2026-12-02).
+        UIPageControl.appearance().currentPageIndicatorTintColor = .label
+        UIPageControl.appearance().pageIndicatorTintColor = UIColor.label.withAlphaComponent(0.3)
         MetricsReporter.shared.start()
         HitchProbe.shared.start()
         Analytics.shared.start(personalization: { [shopper] in shopper.personalizationEnabled },

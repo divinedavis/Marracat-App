@@ -77,16 +77,6 @@ final class AccessibilityAuditTests: XCTestCase {
         if issue.auditType.contains(.dynamicType), issue.compactDescription.contains("partially") { return true }
         if issue.auditType.contains(.contrast) {
             if !e.isEnabled { return true }   // WCAG 1.4.3 exempts disabled controls
-            // A hero page's tagline beside a product shown whole on white
-            // (a photo LiftCheck won't cut out): the audit fails the white
-            // tagline though its own pixels are white on #444, 9.7:1
-            // (Sienna Naturals, Fear of God, Curves by Sean Brown,
-            // 2026-11-29). Shrinking the white box or holding the card's
-            // colour solid under the text didn't change the verdict. So on a
-            // hero the screen's own pixels decide: the issue stands unless
-            // the text's two main colours measure 4.5:1 or better.
-            let hero = any("heroBrand")
-            if hero.exists, hero.frame.contains(e.frame), let ratio = pixelContrast(in: e.frame), ratio >= 4.5 { return true }
             if !e.identifier.hasPrefix("tab."), e.identifier != "cartCheckout", floating.contains(where: { e.frame.intersects($0) }) { return true }
             // Under the continue card (a floating overlay too): a row behind
             // it is sampled against the card. The card's own text, wholly
@@ -102,43 +92,6 @@ final class AccessibilityAuditTests: XCTestCase {
                e.frame.intersection(window).width < e.frame.width / 2 { return true }
         }
         return false
-    }
-
-    /// The contrast between the two most common colours inside `frame` on
-    /// screen right now (text and its ground), WCAG's formula; nil when the
-    /// frame shows only one colour.
-    private func pixelContrast(in frame: CGRect) -> Double? {
-        guard let cg = app.screenshot().image.cgImage else { return nil }
-        let window = app.windows.firstMatch.frame
-        guard window.width > 0 else { return nil }
-        let scale = CGFloat(cg.width) / window.width
-        let px = frame.applying(CGAffineTransform(scaleX: scale, y: scale)).integral
-        guard let crop = cg.cropping(to: px) else { return nil }
-        let w = crop.width, h = crop.height
-        var rgba = [UInt8](repeating: 0, count: w * h * 4)
-        guard let ctx = CGContext(data: &rgba, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
-                                  space: CGColorSpace(name: CGColorSpace.sRGB)!,
-                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
-        ctx.draw(crop, in: CGRect(x: 0, y: 0, width: w, height: h))
-        // Count colours to the nearest 8 so antialiasing doesn't split them.
-        var counts: [Int: Int] = [:]
-        for i in stride(from: 0, to: rgba.count, by: 4) {
-            counts[Int(rgba[i] / 8) << 10 | Int(rgba[i + 1] / 8) << 5 | Int(rgba[i + 2] / 8), default: 0] += 1
-        }
-        let top = counts.sorted { $0.value > $1.value }.map(\.key)
-        func luminance(_ k: Int) -> Double {
-            func lin(_ c: Int) -> Double {
-                let v = (Double(c) * 8 + 4) / 255
-                return v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4)
-            }
-            return 0.2126 * lin(k >> 10 & 31) + 0.7152 * lin(k >> 5 & 31) + 0.0722 * lin(k & 31)
-        }
-        // The ground is the most common colour; the text is the next one that
-        // is clearly different from it.
-        guard let ground = top.first,
-              let ink = top.dropFirst().first(where: { abs(luminance($0) - luminance(ground)) > 0.05 }) else { return nil }
-        let (a, b) = (luminance(ground), luminance(ink))
-        return (max(a, b) + 0.05) / (min(a, b) + 0.05)
     }
 
     private static func name(_ t: XCUIAccessibilityAuditType) -> String {
@@ -258,10 +211,9 @@ final class AccessibilityAuditTests: XCTestCase {
         audit("Search")
     }
 
-    /// Home while an event runs: the big tiles in the day's colours, white
-    /// type on Black Friday's gold (the lightest of the events' colours),
-    /// then at the largest text size, where the tiles must still be one
-    /// height and keep their type inside them.
+    /// Home while an event runs: the big tiles, then at the largest text
+    /// size, where the tiles must still be one height and keep their type
+    /// inside them.
     func testHomeEventTiles() {
         func open(_ extra: [String]) -> XCUIElement {
             app.terminate()

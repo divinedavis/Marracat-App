@@ -127,9 +127,6 @@ struct HomeView: View {
             // Home's rows of products are big cards, one product at a time
             // (ProductRow); the holiday rows too. Screens pushed from Home keep their tiles.
             .environment(\.productRowCards, true)
-            // In the colours of the event running, as its tiles are (owner,
-            // 2026-11-28: "All our rows should look like this").
-            .environment(\.rowCardColors, ProductCard.colors())
             .task { if page.categories.isEmpty { rebuild(why: "first") } }
             // The launch cover waits for this (HomeSettle).
             .onChange(of: page.complete, initial: true) { if page.complete { HomeSettle.shared.pageBuiltFromWholeCatalog() } }
@@ -265,12 +262,10 @@ struct HomeView: View {
         let started = Date()
         let queries = CatalogStore.searchRowQueries(shopper.recentSearches, memory: SearchMemory.load())
         let urls = HomeImages.urls(catalog, mix: next)
-        let heroes = HomeImages.heroPhotos(catalog, mix: next)
         async let searches: Void = catalog.warmSearches(queries)
         async let lean = MeaningPicks.categoryAffinityInBackground(catalog: catalog)
         async let photos: Void = ImageLoader.shared.warm(urls, limit: .seconds(1.2))
-        async let lifts: Void = SubjectLift.warm(heroes, width: HeroCarousel.imageWidth, limit: .seconds(1.2))
-        let (_, affinity, _, _) = await (searches, lean, photos, lifts)
+        let (_, affinity, _) = await (searches, lean, photos)
         LaunchTiming.log.notice("home: refresh warmed in \(Int(Date().timeIntervalSince(started) * 1000), privacy: .public) ms")
         // A pull before the whole catalog is in (the launch's first seconds):
         // the page is built as before, on the main thread, from what's there.
@@ -691,7 +686,6 @@ private extension HomeRows.Row {
 /// A row's place while its products are worked out, at the height the row
 /// will have, so nothing below it moves when they arrive.
 private struct RowPlaceholder: View {
-    @Environment(\.rowCardColors) private var hexes
     var title: String?
 
     var body: some View {
@@ -708,18 +702,16 @@ private struct RowPlaceholder: View {
             ScrollView(.horizontal, showsIndicators: false) {
             HStack(alignment: .top, spacing: ProductRow.spacing) {
                 ForEach(0..<2, id: \.self) { _ in
-                    ProductCardShell(hexes: hexes) {
+                    ProductCardShell {
+                        Color.clear
+                    } lines: {
                         // The card's lines, as ProductCard sets them.
                         Group {
-                            Text(verbatim: "00%").brandFont(DealType.big)
-                            Text(verbatim: "$00.00").brandFont(.subheadline).padding(.top, 4)
-                            Text(verbatim: "A product name").brandFont(.callout).lineLimit(2, reservesSpace: true).padding(.top, 8)
+                            Text(verbatim: "$00.00").brandFont(CardType.price())
+                            Text(verbatim: "A product name").brandFont(.callout).lineLimit(2, reservesSpace: true).padding(.top, 3)
                             Text(verbatim: "Brand").brandFont(.footnote).padding(.top, 2)
-                            Text(verbatim: "Shop now").brandFont(.footnote.bold()).padding(.vertical, 8).padding(.top, 12)
                         }
                         .redacted(reason: .placeholder)
-                    } photo: {
-                        Color.clear
                     }
                     .opacity(0.5)
                     .cardWidthInRow()
@@ -780,20 +772,12 @@ enum HomeImages {
         }
         return hero + circles
     }
-
-    /// The carousel's photos as its pages show them (boosts included), first
-    /// page first: drawn lifted off their backgrounds (`SubjectLift.warm`).
-    @MainActor
-    static func heroPhotos(_ catalog: CatalogStore, mix: BrandMix) -> [String] {
-        HeroCarousel.spotlights(catalog, mix: mix, boosted: BoostStore.shared.premier).compactMap(\.image)
-    }
 }
 
 /// Paged brand spotlights — the Amazon hero carousel, one page per brand.
 struct HeroCarousel: View {
     @Environment(CatalogStore.self) private var catalog
     @Environment(\.horizontalSizeClass) private var sizeClass
-    @Environment(\.rowCardColors) private var hexes
     let mix: BrandMix
     /// One page per premier brand and nothing else (owner, 2026-11-04: "remove
     /// these 3 … 7 slots only"): the three pages that rotated through other
@@ -846,37 +830,36 @@ struct HeroCarousel: View {
         TabView {
             ForEach(spotlights, id: \.brand.id) { item in
                 NavigationLink(value: item.productID.map(Route.product) ?? Route.brand(item.brand.id)) {
-                    // Text on the event's colours beside the product cut out
-                    // onto them, as Home's cards (owner, 2026-11-28) — never
-                    // text over a photo.
+                    // The brand's name on Home's plain card beside its
+                    // product, as the brand shot it (owner, 2026-12-02:
+                    // "#1 clean") — never text over a photo.
                     HStack(spacing: 0) {
                         VStack(alignment: .leading, spacing: 8) {
                             Text(item.brand.name)
                                 .brandFont(wide ? .largeTitle.bold() : .title.weight(.medium)).lineLimit(2).minimumScaleFactor(0.75)
                             if let t = item.brand.tagline {
-                                Text(t).brandFont(.subheadline).lineLimit(4)
+                                Text(t).brandFont(.subheadline).foregroundStyle(Theme.secondary).lineLimit(4)
                             }
                             Spacer(minLength: 0)
-                            Text("Shop now")
-                                .brandFont(.footnote.bold()).foregroundStyle(Color(white: 0.09))
-                                .padding(.horizontal, 14).padding(.vertical, 8)
-                                .background(Capsule().fill(Color.white))
+                            HStack(spacing: 6) {
+                                Text("Shop now").brandFont(.subheadline.weight(.medium))
+                                Image(systemName: "arrow.right").brandFont(.footnote.weight(.medium))
+                            }
                         }
-                        .foregroundStyle(.white)
+                        .foregroundStyle(.primary)
                         .padding(18)
                         .frame(width: wide ? 280 : 170, alignment: .leading)
                         .frame(maxHeight: .infinity, alignment: .topLeading)
                         Group {
                             if let image = item.image {
-                                LiftedProductImage(url: image, width: Self.imageWidth, glow: Color(hex: hexes.first ?? "#FFFFFF"), inset: 14)
+                                CardPhoto(url: image, width: Self.imageWidth)
                             } else {
                                 BrandArtwork(brand: item.brand, size: 140)
                             }
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
-                    .dealBackground(hexes, cornerRadius: 18)
-                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .homeCard()
                     // Paid placement, said plainly (FTC): top right of the page.
                     .overlay(alignment: .topTrailing) {
                         if item.sponsored != nil {
@@ -911,7 +894,6 @@ struct HeroCarousel: View {
 
 struct BrandCircles: View {
     @Environment(CatalogStore.self) private var catalog
-    @Environment(\.rowCardColors) private var hexes
     let mix: BrandMix
     static let imageWidth = 200
 
@@ -947,10 +929,8 @@ struct BrandCircles: View {
                             VStack(spacing: 6) {
                                 Group {
                                     if let img = circleImage(b) {
-                                        // The product cut out onto a light pool of the
-                                        // event's colour (owner, 2026-11-28).
-                                        DealWell(hexes: hexes)
-                                            .overlay { LiftedProductImage(url: img, width: Self.imageWidth, glow: .clear, inset: 10) }
+                                        // The brand's product, as it shot it.
+                                        CardPhoto(url: img, width: Self.imageWidth, inset: 8)
                                     } else {
                                         // No imported products: the brand's share image, or a monogram.
                                         BrandArtwork(brand: b, size: 76)

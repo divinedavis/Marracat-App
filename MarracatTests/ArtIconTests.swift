@@ -40,7 +40,43 @@ final class ArtIconTests: XCTestCase {
         for c in listed {
             XCTAssertTrue(ArtIcon.has(c.id) || UIImage(systemName: c.symbol) != nil, "\(c.name) has no picture and \(c.symbol) isn't an SF Symbol")
         }
-        XCTAssertEqual(Set(listed.map(\.id)).subtracting(departments), [], "a new department needs its picture rendered (scripts in the 2026-11-25 preview folder)")
+        XCTAssertEqual(Set(listed.map(\.id)).subtracting(departments), [], "a new department needs its picture rendered (scripts and colour briefs in ~/Downloads/Marracat Colorful Icons (2026-12-02)/_source)")
+    }
+
+    /// The pictures are told apart by colour as well as by shape (owner,
+    /// 2026-12-02: "Can our icons have distinct colors like airbnbs icons
+    /// have?"). The first set was painted in one tan and sage family: every
+    /// picture's main colour was a red or an orange, two of the twelve
+    /// slices of the colour wheel. Today's set leads with seven.
+    func testThePicturesAreNotAllOneColourFamily() throws {
+        var families = Set<Int>()
+        for name in screens + departments {
+            if let family = Self.mainHue(try XCTUnwrap(UIImage(named: "Art/\(name)"))) { families.insert(family) }
+        }
+        XCTAssertGreaterThanOrEqual(families.count, 5, "the pictures have gone back to one colour family: \(families.sorted())")
+    }
+
+    /// Which twelfth of the colour wheel carries most of a picture's colour,
+    /// counting only pixels that are opaque and have a colour to speak of.
+    private static func mainHue(_ image: UIImage) -> Int? {
+        let side = 32
+        var pixels = [UInt8](repeating: 0, count: side * side * 4)
+        guard let cg = image.cgImage,
+              let context = CGContext(data: &pixels, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4,
+                                      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return nil }
+        context.draw(cg, in: CGRect(x: 0, y: 0, width: side, height: side))
+        var weight = [CGFloat](repeating: 0, count: 12)
+        for i in stride(from: 0, to: pixels.count, by: 4) where pixels[i + 3] > 127 {
+            let alpha = CGFloat(pixels[i + 3]) / 255
+            var hue: CGFloat = 0, saturation: CGFloat = 0, brightness: CGFloat = 0
+            UIColor(red: CGFloat(pixels[i]) / 255 / alpha, green: CGFloat(pixels[i + 1]) / 255 / alpha,
+                    blue: CGFloat(pixels[i + 2]) / 255 / alpha, alpha: 1)
+                .getHue(&hue, saturation: &saturation, brightness: &brightness, alpha: nil)
+            if saturation >= 0.25, brightness >= 0.2 { weight[Int(hue * 12) % 12] += saturation * brightness }
+        }
+        guard let most = weight.max(), most > 0 else { return nil }
+        return weight.firstIndex(of: most)
     }
 
     /// The biggest a picture is drawn is 48 pt (144 px at 3x): 192 px is
