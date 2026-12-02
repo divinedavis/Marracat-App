@@ -3,11 +3,11 @@ for scripts/search_parity.sh (owner, 2026-10-31: the website must search
 exactly as the app does).
 
 The functions are copied verbatim out of Marracat/Stores/CatalogStore.swift
-(matching, scoring helpers, brand mixing) and compiled with
+(matching, a spelling's score, brand mixing) and compiled with
 SearchWords.swift, so an app change is what gets compared. runSearch's
-scoring loop and relaxedSearch are restated below line for line, without
-the word index (it only narrows candidates) or the colour fallback (the
-JS side turns colour words off for the comparison).
+loop over products and relaxedSearch are restated below line for line,
+without the word index (it only narrows candidates) or the colour fallback
+(the JS side turns colour words off for the comparison).
 
     python3 build_harness.py <out dir>
 """
@@ -32,7 +32,8 @@ def extract(name):
 
 
 funcs = "\n\n".join(extract(n) for n in
-                    ["containsBytes", "matchesTerm", "matchesWord", "startsWord", "hash", "interleaveBrands", "leadWithBrands", "rankBrandsAndDepartments"])
+                    ["containsBytes", "matchesTerm", "matchesWord", "matchesPhrase", "startsWord", "wordingScore", "hash", "interleaveBrands",
+                     "leadWithBrands", "rankBrandsAndDepartments"])
 funcs = funcs.replace("Self.", "CS.")
 
 main = r'''
@@ -61,7 +62,7 @@ func search(_ query: String) -> [Product] {
     let (said, audience) = SearchWords.splitAudience(SearchWords.tokens(query))
     let tokens = SearchWords.dropOwnership(said)
     guard !tokens.isEmpty else { return [] }
-    let phrase = said.count > 1 ? said.map(SearchWords.singular).joined(separator: " ") : ""
+    let wordings = SearchWords.wordings(tokens: tokens, said: said)
     let alternates: [String: [String]] = Dictionary(tokens.compactMap { t in
         let alts = SearchWords.alternates(SearchWords.singular(t), beside: tokens.count > 1)
         return alts.isEmpty ? nil : (t, alts)
@@ -70,23 +71,15 @@ func search(_ query: String) -> [Product] {
     for (i, p) in data.products.enumerated() {
         let brandName = brandNames[p.brand] ?? "", categoryName = categoryNames[p.category] ?? ""
         let (title, rest) = texts[i]
-        var score = 0, allMatched = true
-        for t in tokens {
-            let singular = SearchWords.singular(t)
-            if CS.matchesTerm(title, singular) { score += 4 }
-            else if CS.matchesTerm(brandName, singular) { score += 3 }
-            else if CS.matchesTerm(categoryName, singular) { score += 2 }
-            else if CS.matchesTerm(rest, singular) { score += 1 }
-            else if singular.count >= 3, [title, brandName, categoryName, rest].contains(where: { CS.startsWord($0, singular) }) { score += 1 }
-            else if let alts = alternates[t], alts.contains(where: { CS.matchesTerm(title, $0) }) { score += 3 }
-            else if let alts = alternates[t], alts.contains(where: { CS.matchesTerm(rest, $0) }) { score += 1 }
-            else { allMatched = false; break }
+        var best: Int?
+        for w in wordings {
+            if let score = CS.wordingScore(w, title: title, brandName: brandName, categoryName: categoryName, rest: rest,
+                                           alternates: alternates, comesIn: { _ in false }), score > best ?? -1 { best = score }
         }
-        if allMatched {
+        if let best {
             let fit = SearchWords.audienceFit(title + " " + rest, audience)
             guard fit >= 0 else { continue }
-            if !phrase.isEmpty, CS.matchesTerm(title, phrase) { score += 10 }
-            scored.append((p, score + fit * 2 + (p.available ? 1 : 0)))
+            scored.append((p, best + fit * 2 + (p.available ? 1 : 0)))
         }
     }
     return CS.interleaveBrands(CS.rankBrandsAndDepartments(scored, tokens: tokens, brandNames: brandNames), seed: seed)
@@ -111,10 +104,11 @@ func relaxedSearch(_ query: String) -> (query: String, results: [Product])? {
         let results = search(b.name)
         if !results.isEmpty { return (b.name, results) }
     }
-    if let fixed = SearchWords.respell(query, uses: { useCount[$0] ?? 0 }, vocab: { vocabulary }) {
+    if let fixedWords = SearchWords.respellWords(query, uses: { useCount[$0] ?? 0 }, vocab: { vocabulary }) {
+        let fixed = fixedWords.joined(separator: " ")
         let results = search(fixed)
         if !results.isEmpty { return (fixed, results) }
-        tokens = SearchWords.dropOwnership(SearchWords.tokens(fixed))
+        tokens = SearchWords.dropOwnership(fixedWords)
     }
     guard tokens.count > 1 else { return nil }
     while tokens.count > 1 {

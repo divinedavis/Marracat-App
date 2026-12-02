@@ -11,7 +11,7 @@
 import express from "express";
 import { createHash } from "node:crypto";
 import { rateLimit } from "express-rate-limit";
-import { isDatacenter } from "./datacenter.js";
+import { isAppleNetwork, isDatacenter } from "./datacenter.js";
 
 const sha = (v) => createHash("sha256").update(v).digest("hex");
 const ID = /^[A-Za-z0-9_-]{16,128}$/;
@@ -236,6 +236,8 @@ export function visitRoutes(app, db, { viewer = async () => null, isFarm = farmW
       if (!ID.test(String(visitor || ""))) return res.sendStatus(400);
       // Crawlers run scripts too; they aren't visitors.
       if (!app && notAPerson(ua)) return res.sendStatus(204);
+      // The app on Apple's own network is App Review or Apple's testing.
+      if (app && isAppleNetwork(req.ip)) return res.sendStatus(204);
       // A crawler spread over many networks (burstWatch). Judged before the
       // server-network check, so addresses that check refuses still count
       // toward a burst's shape (2026-11-30: it caught 2 of the 9).

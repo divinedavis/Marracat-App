@@ -187,6 +187,14 @@ enum SearchWords {
     /// The query with each word no product uses split ("musthavejoy") or
     /// corrected ("hodie"), or nil when nothing changed.
     static func respell(_ query: String, uses: (String) -> Int, vocab: () -> [(String, Int)]) -> String? {
+        respellWords(query, uses: uses, vocab: vocab)?.joined(separator: " ")
+    }
+
+    /// The same, one entry per typed word: a split word is one entry holding
+    /// spaces ("must have joy"), so its pieces are never taken for words the
+    /// shopper typed. "tetera" split into "tet era" and, both pieces finding
+    /// nothing together, was shown as a search for "era" (2026-11-18).
+    static func respellWords(_ query: String, uses: (String) -> Int, vocab: () -> [(String, Int)]) -> [String]? {
         var changed = false
         var all: [(String, Int)]?
         let out = tokens(query).map { w -> String in
@@ -196,7 +204,7 @@ enum SearchWords {
             if let fixed = closestWord(w, vocab: all!) { changed = true; return fixed }
             return w
         }
-        return changed ? out.joined(separator: " ") : nil
+        return changed ? out : nil
     }
 
     // MARK: - Brand lead, other words, the ownership notice, guesses, picks
@@ -259,6 +267,9 @@ enum SearchWords {
     static let alwaysAlternates: [String: [String]] = [
         "keychain": ["key chain", "keyring", "key ring", "key fob"],
         "keyring": ["keychain", "key chain", "key ring"],
+        // 2026-12-01: "purse" found 498 products and "handbag" 1,994, 138 of them shared.
+        "purse": ["handbag", "hand bag"],
+        "handbag": ["purse"],
     ]
     static let besideAlternates: [String: [String]] = [
         "keychain": ["charm"],
@@ -269,6 +280,83 @@ enum SearchWords {
     ]
     static func alternates(_ singular: String, beside: Bool) -> [String] {
         (alwaysAlternates[singular] ?? []) + (beside ? besideAlternates[singular] ?? [] : [])
+    }
+
+    /// Does a word ending this way take "es" for its plural? "dress", "box",
+    /// "watch", "brush": the endings singular() strips "es" from.
+    static func takesEs(_ w: String) -> Bool { ["s", "x", "ch", "sh"].contains(where: w.hasSuffix) }
+
+    /// One thing written as one word or as two. Shoppers type both and brands
+    /// title both: on 2026-12-01 "make up" found 138 products and "makeup"
+    /// 7,547, "ear rings" 65 and "earrings" 8,204, "tshirt" 2,301 and
+    /// "t shirt" 6,454.
+    ///
+    /// Typed apart, any two neighbouring words are also tried as one ("key
+    /// chain" -> "keychain"): no list is needed, since a joined word no
+    /// product uses finds nothing. Typed as one, the word is also tried as the
+    /// phrase listed here; the words apart, anywhere in a title, are not that
+    /// thing ("neck" and "lace"), so only the phrase counts. Keyed by the
+    /// singular. The website keeps the same list (COMPOUND_PHRASES).
+    static let compoundPhrases: [String: String] = [
+        "tshirt": "t shirt", "haircare": "hair care", "skincare": "skin care", "lipgloss": "lip gloss", "lipbalm": "lip balm",
+        "lipstick": "lip stick", "bodywash": "body wash", "bodybutter": "body butter", "sheabutter": "shea butter",
+        "handbag": "hand bag", "totebag": "tote bag", "washcloth": "wash cloth", "facemask": "face mask", "headwrap": "head wrap",
+        "headband": "head band", "handmade": "hand made", "crewneck": "crew neck", "vneck": "v neck", "sweatshirt": "sweat shirt",
+        "sweatpant": "sweat pant", "workout": "work out", "makeup": "make up", "eyeshadow": "eye shadow", "eyeliner": "eye liner",
+        "sunglass": "sun glass", "notebook": "note book", "backpack": "back pack",
+        "cowash": "co wash", "beardoil": "beard oil", "bathbomb": "bath bomb", "waterbottle": "water bottle",
+    ]
+    static let maxSpellings = 6
+    enum Spelled: Equatable { case word(String), joined(String), phrase(String) }
+    /// The other spellings of a search's words: each a copy of `words` with
+    /// one neighbouring pair joined (standing for 2 words) or one word opened
+    /// into its phrase. At most maxSpellings, joins first, left to right.
+    static func spellings(_ words: [String]) -> [[Spelled]] {
+        var out: [[Spelled]] = []
+        var i = 0
+        while i + 1 < words.count, out.count < maxSpellings {
+            let joined = words[i] + words[i + 1]
+            if joined.count >= 4 {
+                out.append(words[..<i].map(Spelled.word) + [.joined(joined)] + words[(i + 2)...].map(Spelled.word))
+            }
+            i += 1
+        }
+        for i in words.indices where out.count < maxSpellings {
+            if let phrase = compoundPhrases[singular(words[i])] {
+                out.append(words[..<i].map(Spelled.word) + [.phrase(phrase)] + words[(i + 1)...].map(Spelled.word))
+            }
+        }
+        return out
+    }
+
+    /// One word of one spelling of a search. `token` is the typed word it
+    /// stands for (nil for a joined word or a phrase, which have no other
+    /// words or colour to fall back on), `text` what to look for, `weight`
+    /// how many typed words it stands for, `key` the word the index finds it by.
+    struct Term: Equatable { let token: String?; let text: String; let weight: Int; let isPhrase: Bool; let key: String }
+    /// One spelling of a search, ready to score (CatalogStore.wordingScore).
+    /// `phrase` is the whole of it, for the bonus a title saying all of it
+    /// earns; empty for a one-word search.
+    struct Wording: Equatable { let terms: [Term]; let phrase: String }
+    /// The search as typed, then its other spellings. `said` is the typed
+    /// words, "independent" and all; `tokens` those words without it.
+    static func wordings(tokens: [String], said: [String]) -> [Wording] {
+        let typed = { (w: String) in Term(token: w, text: singular(w), weight: 1, isPhrase: false, key: singular(w)) }
+        var out = [Wording(terms: tokens.map(typed), phrase: said.count > 1 ? said.map(singular).joined(separator: " ") : "")]
+        for spelled in spellings(tokens) {
+            let terms = spelled.map { part -> Term in
+                switch part {
+                case .word(let w): return typed(w)
+                case .joined(let j): return Term(token: nil, text: singular(j), weight: 2, isPhrase: false, key: singular(j))
+                case .phrase(let p):
+                    var longest = Substring("")
+                    for w in p.split(separator: " ") where w.count > longest.count { longest = w }
+                    return Term(token: nil, text: p, weight: 1, isPhrase: true, key: String(longest))
+                }
+            }
+            out.append(Wording(terms: terms, phrase: said.count > 1 ? terms.map(\.text).joined(separator: " ") : ""))
+        }
+        return out
     }
 
     /// Does the search say "independent" (any spelling dropOwnership takes)?

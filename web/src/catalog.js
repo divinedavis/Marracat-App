@@ -4,8 +4,8 @@
 import SEARCH_SYNONYMS from "./search-synonyms.json" with { type: "json" };
 import { COLOR_WORD, productColors } from "./colors.js";
 import {
-  BRAND_LEAD_BONUS, OFF_DEPARTMENT_PENALTY, alternates, alternatives, audienceFit, interests, offDepartments, prefersGuess, saysOwnership, dropOwnership, fold, leadsWithBrand, namesBrand, onlyFiller, respell, singular, splitAudience,
-  squash, termMatchers, tokens, vocabulary,
+  BRAND_LEAD_BONUS, OFF_DEPARTMENT_PENALTY, alternates, alternatives, audienceFit, interests, offDepartments, prefersGuess, saysOwnership, dropOwnership, fold, leadsWithBrand, namesBrand, onlyFiller, phraseMatcher, respellWords, singular, splitAudience,
+  spellings, squash, termMatchers, tokens, vocabulary,
 } from "./search-words.js";
 
 export const money = (value, currency = "USD") =>
@@ -117,12 +117,34 @@ function compileQuery(q, synonyms) {
         const others = alternates(s, words.length > 1);
         const alts = others.map((a) => termMatchers(a).term);
         // `keys`: every string this term can match by (searchCandidates).
-        return { word: t, long: s.length >= 3, alts, keys: [s, ...others], ...termMatchers(s) };
+        return { word: t, long: s.length >= 3, alts, keys: [s, ...others], weight: 1, ...termMatchers(s) };
       });
       // The phrase is what was typed, "independent" and all.
       // Singular words, so "bag charms" says the phrase "Bag Charm" does.
-      return { words, terms, audience, colors, phrase: said.length > 1 ? termMatchers(said.map(singular).join(" ")).term : null };
+      // Said with a space, a hyphen or any one mark between the words: the
+      // title "T-Shirt" says "t shirt" (it scored below "T Shirt" until 2026-12-01).
+      const typed = { words, terms, audience, colors, phrase: said.length > 1 ? phraseMatcher(said.map(singular).join(" ")) : null };
+      // The same search spelled the other way (spellings): "key chain" as
+      // "keychain", "tshirt" as "t shirt". A joined word stands for the two
+      // words typed, so it scores as both; a phrase must be the whole phrase
+      // (never the start of a longer word) and is found by its longest word.
+      const others = terms.length ? spellings(words).map((spelled) => {
+        const byWord = new Map(terms.map((t) => [t.word, t]));
+        const text = spelled.map((x) => (typeof x === "string" ? singular(x) : x.joined ? singular(x.joined) : x.phrase));
+        return {
+          words, audience, colors,
+          terms: spelled.map((x, i) => {
+            if (typeof x === "string") return byWord.get(x);
+            const key = x.joined ? text[i] : x.phrase.split(" ").reduce((a, b) => (b.length > a.length ? b : a));
+            if (x.joined) return { word: text[i], long: text[i].length >= 3, alts: [], keys: [key], weight: 2, ...termMatchers(text[i]) };
+            return { word: text[i], long: false, alts: [], keys: [key], weight: 1, term: phraseMatcher(x.phrase), starts: () => false };
+          }),
+          phrase: said.length > 1 ? phraseMatcher(text.join(" ")) : null,
+        };
+      }) : [];
+      return [typed, ...others];
     })
+    .flat()
     .filter((w) => w.terms.length);
 }
 
@@ -130,10 +152,10 @@ function compileQuery(q, synonyms) {
 function scoreWording(p, w, parts, brandName, categoryName) {
   let score = 0;
   for (const t of w.terms) {
-    if (t.term(parts.title)) score += 4;
-    else if (t.term(brandName)) score += 3;
-    else if (t.term(categoryName)) score += 2;
-    else if (t.term(parts.rest)) score += 1;
+    if (t.term(parts.title)) score += 4 * t.weight;
+    else if (t.term(brandName)) score += 3 * t.weight;
+    else if (t.term(categoryName)) score += 2 * t.weight;
+    else if (t.term(parts.rest)) score += 1 * t.weight;
     // A word the search only starts ("butter" in "Buttercream", or one still
     // being typed). One or two letters carry no signal as a prefix: the "d"
     // of "vitamin d" starts "Dark" too.
@@ -668,11 +690,14 @@ export function relaxedSearch(products, brands, options) {
   }
   // The words products use, from the same text search reads.
   const vocab = searchVocabulary(products, brands, options);
-  const fixed = respell(options.q, vocab);
-  if (fixed) {
+  const fixedWords = respellWords(options.q, vocab);
+  if (fixedWords) {
+    const fixed = fixedWords.join(" ");
     const result = filterProducts(products, brands, { ...options, q: fixed });
     if (result.length) return { q: fixed, result };
-    words = dropOwnership(tokens(fixed));
+    // One entry per typed word: a word split in two is dropped whole, never
+    // down to one of its pieces ("tetera" -> "tet era" is not "era").
+    words = dropOwnership(fixedWords);
   }
   if (words.length < 2) return null;
   while (words.length > 1) {

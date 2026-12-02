@@ -19,7 +19,7 @@ import express from "express";
 import { createHash, createHmac } from "node:crypto";
 import { rateLimit } from "express-rate-limit";
 import { isOwnerEmail } from "./owner-metrics.js";
-import { isDatacenter } from "./datacenter.js";
+import { isAppleNetwork, isDatacenter } from "./datacenter.js";
 import { farmWatch, installLabelSchema, installVisitSchema, isOwnerVisitor, localDay, notAPerson, ownerIPToday, recordVisit } from "./visits.js";
 
 const sha = (v) => createHash("sha256").update(v).digest("hex");
@@ -283,6 +283,9 @@ export function eventRoutes(app, db, { viewer = async () => null, appViewer = ()
       if (notAPerson(ua)) return res.sendStatus(204);
       const fromApp = APP_UA.test(ua);
       if (!fromApp && isDatacenter(req.ip)) return res.sendStatus(204);
+      // The app on Apple's own network is App Review or Apple's testing
+      // (2026-12-01: all three "failed sign-ins" of November were theirs).
+      if (fromApp && isAppleNetwork(req.ip)) return res.sendStatus(204);
       // Xcode and simulator builds (channel/debug) are ours: unit tests, UI
       // tests and smoke launches, never a shopper (2026-10-13: a debug
       // install logged 52 list_create in a second from SavedListsTests).

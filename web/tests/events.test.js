@@ -110,6 +110,18 @@ test("Xcode and simulator builds (channel/debug) are never counted; TestFlight a
   assert.equal(count(), 2);
 });
 
+// 2026-12-01: the three "failed sign-ins" of November were all App Review
+// devices, on 17.x and 139.178.x; 15 of the month's 41 App Store devices were.
+test("the app on Apple's own network is App Review: its events are skipped, a phone on a carrier is kept", async (t) => {
+  const { post, count } = await server(t);
+  const app = { "User-Agent": "Marracat/192 channel/appstore iOS/26.4", "X-Marracat-Device": "b".repeat(64) };
+  for (const ip of ["17.185.64.85", "139.178.129.11"])
+    assert.equal((await post({ name: "sign_in_fail", provider: "apple" }, { ...app, "X-Forwarded-For": ip })).status, 204, ip);
+  assert.equal(count(), 0);
+  assert.equal((await post({ name: "sign_in_fail", provider: "apple" }, { ...app, "X-Forwarded-For": "172.56.35.227" })).status, 204);
+  assert.equal(count(), 1, "a phone on a carrier counts");
+});
+
 test("sendBeacon's Blob is read as JSON whatever its content type", async (t) => {
   const { post, count } = await server(t);
   assert.equal((await post({ id: ID, e: "add_to_cart", product: "koba-1" }, { "Content-Type": "text/plain;charset=UTF-8" })).status, 204);

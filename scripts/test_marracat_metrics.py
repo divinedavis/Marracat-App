@@ -131,6 +131,20 @@ def test_a_crawler_spread_over_networks_is_not_visitors():
     assert products == [], products
 
 
+def test_people_inside_refused_ranges_are_not_servers():
+    """2026-12-01: Tencent's own blocks were missing (a slow crawl read as 6 of
+    the day's 9 web visitors), while an iPhone on Spectrum (inside "35.") and
+    one on an iCloud Private Relay exit (inside "146.75.") were refused."""
+    for ip in ("142.86.93.235", "49.51.242.33", "157.254.146.9", "35.190.1.1", "35.80.1.1", "146.75.0.9", "3.5.6.7"):
+        assert mm._datacenter(ip), ip
+    for ip in ("35.146.7.153", "35.128.0.1", "146.75.128.1", "74.105.101.195", "2600:1700::1", "-"):
+        assert not mm._datacenter(ip), ip
+    # Apple's own networks, where the app is App Review: 139.178.x joined 17.x.
+    import ipaddress
+    apple = lambda ip: mm._within(ipaddress.ip_address(ip), mm.APPLE_NETS)
+    assert apple("17.185.64.85") and apple("139.178.129.11") and not apple("139.178.64.1") and not apple("172.56.35.227")
+
+
 def test_search_models_splits_devices_by_build():
     t = D - datetime.timedelta(days=1)
     app = [

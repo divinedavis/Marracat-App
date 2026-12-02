@@ -1098,10 +1098,13 @@ final class CatalogStore {
         // First the same words spelled as products spell them: "musthavejoy"
         // -> "must have joy", "hodie" -> "hoodie" (owner, 2026-10-15).
         if let index = searchWordIndex, index.generatedAt == catalog.generatedAt,
-           let fixed = SearchWords.respell(query, uses: index.uses, vocab: { index.vocabulary }) {
+           let fixedWords = SearchWords.respellWords(query, uses: index.uses, vocab: { index.vocabulary }) {
+            let fixed = fixedWords.joined(separator: " ")
             let results = search(fixed)
             if !results.isEmpty { return (fixed, results) }
-            tokens = SearchWords.dropOwnership(SearchWords.tokens(fixed))
+            // One entry per typed word: a word split in two is dropped whole,
+            // never down to one of its pieces ("tetera" -> "tet era" is not "era").
+            tokens = SearchWords.dropOwnership(fixedWords)
         }
         guard tokens.count > 1 else { return nil }
         while tokens.count > 1 {
@@ -1209,12 +1212,10 @@ final class CatalogStore {
             let alts = SearchWords.alternates(SearchWords.singular(t), beside: tokens.count > 1)
             return alts.isEmpty ? nil : (t, alts)
         }, uniquingKeysWith: { a, _ in a })
-        let indexed = tokens.filter { colorFamily[$0] == nil && alternates[$0] == nil }
-        // "vitamin d" is one thing, not a product with a "vitamin" and a "d" in
-        // it. A title that says the whole phrase outranks anything that merely
-        // holds the words apart.
-        // Singular words, so "bag charms" says the phrase "Bag Charm" does.
-        let phrase = said.count > 1 ? said.map(SearchWords.singular).joined(separator: " ") : ""
+        // The search as typed, then spelled the other way (SearchWords.spellings):
+        // "key chain" as "keychain", "tshirt" as "t shirt". A product scores
+        // by whichever spelling suits it best.
+        let wordings = SearchWords.wordings(tokens: tokens, said: said)
         var scored: [(Product, Int)] = []
         let brandNames = brandsByID.mapValues { SearchWords.fold($0.name) }
         let categoryNames = categoriesByID.mapValues { SearchWords.fold($0.name) }
@@ -1222,9 +1223,21 @@ final class CatalogStore {
         // candidate list, in catalog order. Scoring below is unchanged, so the
         // results are the same as checking every product (2026-10-02).
         let products = catalog.products
-        let order: [Int] = searchWordIndex.flatMap { ix in
-            ix.generatedAt == catalog.generatedAt ? ix.candidates(for: indexed.map(SearchWords.singular)) : nil
-        } ?? Array(products.indices)
+        // Per spelling, by its words that can narrow: not one a colour or
+        // another word can stand in for. Every spelling's candidates together.
+        let order: [Int] = { () -> [Int]? in
+            guard let ix = searchWordIndex, ix.generatedAt == catalog.generatedAt else { return nil }
+            var lists: [[Int]] = []
+            for w in wordings {
+                let keys = w.terms.compactMap { term -> String? in
+                    guard let t = term.token else { return term.key }
+                    return colorFamily[t] == nil && alternates[t] == nil ? term.key : nil
+                }
+                guard let list = ix.candidates(for: keys) else { return nil }
+                lists.append(list)
+            }
+            return lists.count == 1 ? lists[0] : Set(lists.joined()).sorted()
+        }() ?? Array(products.indices)
         // A search that visits most of the catalog (before the index lands, or
         // a very common word) reads the text made once for every product; the
         // rest lowercase just the products they visit.
@@ -1236,37 +1249,17 @@ final class CatalogStore {
             let text = prepared?[i] ?? SearchText(p)
             let title = text.title
             let rest = text.rest
-            var score = 0
-            var allMatched = true
-            for t in tokens {
-                let singular = SearchWords.singular(t)
-                if Self.matchesTerm(title, singular) { score += 4 }
-                else if Self.matchesTerm(brandName, singular) { score += 3 }
-                else if Self.matchesTerm(categoryName, singular) { score += 2 }
-                else if Self.matchesTerm(rest, singular) { score += 1 }
-                // A word the search only starts — "butter" in "Buttercream", or
-                // a word still being typed. Kept, but never near the top.
-                //
-                // One or two letters are excluded: the "d" of "vitamin d"
-                // starts "Dark", "Day" and "Detangling" too, which is how a
-                // search for vitamin D came back holding Vitamin C serums.
-                // A letter that short carries no signal as a prefix.
-                else if singular.count >= 3,
-                        [title, brandName, categoryName, rest].contains(where: { Self.startsWord($0, singular) }) {
-                    score += 1
-                } else if let alts = alternates[t], alts.contains(where: { Self.matchesTerm(title, $0) }) {
-                    score += 3
-                } else if let alts = alternates[t], alts.contains(where: { Self.matchesTerm(rest, $0) }) {
-                    score += 1
-                } else if let family = colorFamily[t], ProductFacets.colorFamilies(p).contains(family) {
-                    score += 2
-                } else { allMatched = false; break }
+            var best: Int?
+            for w in wordings {
+                if let score = Self.wordingScore(w, title: title, brandName: brandName, categoryName: categoryName, rest: rest,
+                                                 alternates: alternates, comesIn: { t in
+                                                     colorFamily[t].map { ProductFacets.colorFamilies(p).contains($0) } ?? false
+                                                 }), score > best ?? -1 { best = score }
             }
-            if allMatched {
+            if let best {
                 let fit = SearchWords.audienceFit(title + " " + rest, audience)
                 guard fit >= 0 else { continue }
-                if !phrase.isEmpty, Self.matchesTerm(title, phrase) { score += 10 }
-                scored.append((p, score + fit * 2 + (p.available ? 1 : 0)))
+                scored.append((p, best + fit * 2 + (p.available ? 1 : 0)))
             }
         }
         // A search naming a brand leads with it: "fraiche" puts Fraîche
@@ -1275,6 +1268,57 @@ final class CatalogStore {
         // Results come back mixed across brands, so a brand with a deep catalog
         // can't own page after page of one search.
         return Self.interleaveBrands(scored)
+    }
+
+    /// One spelling's score for a product's text, before who the product is
+    /// for and whether it is in stock; nil when one of its words finds
+    /// nothing. `alternates`: other words for a typed word; `comesIn`: whether
+    /// the product comes in the colour a typed word names.
+    static func wordingScore(_ w: SearchWords.Wording, title: String, brandName: String, categoryName: String, rest: String,
+                             alternates: [String: [String]], comesIn: (String) -> Bool) -> Int? {
+        var score = 0
+        for term in w.terms {
+            let text = term.text
+            if term.isPhrase {
+                // A phrase is the whole phrase or nothing: never the start of
+                // a longer word, and no other word stands in for it.
+                if Self.matchesPhrase(title, text) { score += 4 }
+                else if Self.matchesPhrase(brandName, text) { score += 3 }
+                else if Self.matchesPhrase(categoryName, text) { score += 2 }
+                else if Self.matchesPhrase(rest, text) { score += 1 }
+                else { return nil }
+                continue
+            }
+            // A joined word stands for the two words typed, so it scores as both.
+            if Self.matchesTerm(title, text) { score += 4 * term.weight }
+            else if Self.matchesTerm(brandName, text) { score += 3 * term.weight }
+            else if Self.matchesTerm(categoryName, text) { score += 2 * term.weight }
+            else if Self.matchesTerm(rest, text) { score += term.weight }
+            // A word the search only starts — "butter" in "Buttercream", or
+            // a word still being typed. Kept, but never near the top.
+            //
+            // One or two letters are excluded: the "d" of "vitamin d"
+            // starts "Dark", "Day" and "Detangling" too, which is how a
+            // search for vitamin D came back holding Vitamin C serums.
+            // A letter that short carries no signal as a prefix.
+            else if text.count >= 3,
+                    [title, brandName, categoryName, rest].contains(where: { Self.startsWord($0, text) }) {
+                score += 1
+            } else if let t = term.token, let alts = alternates[t], alts.contains(where: { Self.matchesTerm(title, $0) }) {
+                score += 3
+            } else if let t = term.token, let alts = alternates[t], alts.contains(where: { Self.matchesTerm(rest, $0) }) {
+                score += 1
+            } else if let t = term.token, comesIn(t) {
+                score += 2
+            } else { return nil }
+        }
+        // "vitamin d" is one thing, not a product with a "vitamin" and a "d" in
+        // it. A title that says the whole phrase outranks anything that merely
+        // holds the words apart. Said with a space, a hyphen or any one mark
+        // between the words: "T-Shirt" says "t shirt" (it scored below
+        // "T Shirt" until 2026-12-01).
+        if !w.phrase.isEmpty, Self.matchesPhrase(title, w.phrase) { score += 10 }
+        return score
     }
 
     /// A brand the search names leads (leadWithBrands); otherwise a
@@ -2054,22 +2098,71 @@ final class CatalogStore {
         return false
     }
 
-    /// Does `needle` appear as a whole word in `text` (a trailing "s"/"es" is
-    /// still the same word)? Both sides lowercased.
+    /// Does `needle` appear as a whole word in `text`? Its plural is the same
+    /// word: a trailing "s", or "es" after s, x, ch or sh. Both sides
+    /// lowercased. Until 2026-12-01 any one or two of "s"/"e" passed, so "hat"
+    /// was the whole word "hate" and "men hats" led with a "Ban Hate" tee
+    /// ("car" was "care", "cut" was "cute"). Those still match as the start of
+    /// a word (startsWord), which scores 1, not 4.
     static func matchesWord(_ text: String, _ needle: String) -> Bool {
         guard containsBytes(text, needle) else { return false }
+        let es = SearchWords.takesEs(needle)
         var from = text.startIndex
         while let r = text.range(of: needle, range: from..<text.endIndex) {
             let startsWord = r.lowerBound == text.startIndex
                 || !(text[text.index(before: r.lowerBound)].isLetter || text[text.index(before: r.lowerBound)].isNumber)
             if startsWord {
                 var end = r.upperBound
-                for _ in 0..<2 where end < text.endIndex && (text[end] == "s" || text[end] == "e") {
+                if end < text.endIndex, text[end] == "s" {
                     end = text.index(after: end)
+                } else if es, end < text.endIndex, text[end] == "e" {
+                    let next = text.index(after: end)
+                    if next < text.endIndex, text[next] == "s" { end = text.index(after: next) }
                 }
                 if end == text.endIndex || !(text[end].isLetter || text[end].isNumber) { return true }
             }
             from = text.index(after: r.lowerBound)
+        }
+        return false
+    }
+
+    /// matchesTerm for a phrase, with any one character that is no letter or
+    /// digit between its words: "t shirt" is "T-Shirt", "leave in" is
+    /// "Leave-In". A phrase of one word is that word. Whole words; the last
+    /// one may be plural or, when it is one or two letters, run into digits
+    /// ("vitamin d" in "Vitamin D3"). The website's phraseMatcher.
+    static func matchesPhrase(_ text: String, _ phrase: String) -> Bool {
+        let words = phrase.split(separator: " ")
+        guard words.count > 1 else { return matchesTerm(text, phrase) }
+        var longest = words[0]
+        for w in words where w.count > longest.count { longest = w }
+        guard containsBytes(text, String(longest)) else { return false }
+        let isWordChar = { (c: Character) in c.isLetter || c.isNumber }
+        let last = words[words.count - 1]
+        let es = SearchWords.takesEs(String(last))
+        let digits = last.count <= 2 && last.allSatisfy(\.isLetter)
+        var from = text.startIndex
+        while let r = text.range(of: words[0], range: from..<text.endIndex) {
+            from = text.index(after: r.lowerBound)
+            if r.lowerBound != text.startIndex, isWordChar(text[text.index(before: r.lowerBound)]) { continue }
+            var end = r.upperBound
+            var whole = true
+            for w in words.dropFirst() {
+                guard end < text.endIndex, !isWordChar(text[end]) else { whole = false; break }
+                let start = text.index(after: end)
+                guard text[start...].hasPrefix(w) else { whole = false; break }
+                end = text.index(start, offsetBy: w.count)
+            }
+            guard whole else { continue }
+            let ends = { (i: String.Index) in i == text.endIndex || !isWordChar(text[i]) }
+            if ends(end) { return true }
+            if text[end] == "s", ends(text.index(after: end)) { return true }
+            if es, text[end...].hasPrefix("es"), ends(text.index(end, offsetBy: 2)) { return true }
+            if digits, text[end].isNumber {
+                var i = end
+                while i < text.endIndex, text[i].isNumber { i = text.index(after: i) }
+                if ends(i) { return true }
+            }
         }
         return false
     }

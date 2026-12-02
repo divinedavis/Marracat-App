@@ -160,6 +160,8 @@ test("the word index answers every search exactly as scoring every product does"
     "red dress", "pink top", "gold hoop earrings for women", "mens hoodie", "independent hair oil", "vitamin d",
     "t-shirt", "Women's tops!", "crème", "12oz candle", brandName, brandName.split(" ")[0], `${brandName} oil`,
     "hair", "skin care", "durag", "fruit charm", "lipstik", "musthavejoy", "zzqx shea", "shea butter zzqq1", "zzqx", "---",
+    // Other spellings (2026-12-01): two words joined, one word opened into its phrase.
+    "key chain", "make up", "ear rings", "tshirt", "tshirts", "vneck", "haircare", "pink tshirt", "handbag", "purse", "men hats",
   ];
   for (const [i, q] of searches.entries())
     for (const extra of i % 5 ? [{}] : [{}, { category: someCategory }, { sort: "low", stock: true }]) {
@@ -169,7 +171,7 @@ test("the word index answers every search exactly as scoring every product does"
 });
 
 test("the index narrows a search to a few products and never drops one that matches", () => {
-  for (const q of ["shea butter", "red dress", "keyring", "pink top women", "candl"]) {
+  for (const q of ["shea butter", "red dress", "keyring", "pink top women", "candl", "key chain", "tshirt", "make up"]) {
     const narrowed = searchCandidates(wordIndex, searchScorer(q, brands).wordings);
     const found = filterProducts(products, brands, { q, haystack });
     assert.ok(found.length > 0, q);

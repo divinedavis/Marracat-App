@@ -6,7 +6,7 @@ import { installVisitSchema, recordVisit, refHost, localDay, farmWatch, netOf, F
 import { createHash } from "node:crypto";
 import express from "express";
 import { visitRoutes } from "../server/visits.js";
-import { isDatacenter } from "../server/datacenter.js";
+import { isAppleNetwork, isDatacenter } from "../server/datacenter.js";
 import { installEventSchema, recordEvent } from "../server/events.js";
 
 // One row per visitor per day; where they came from only on their first visit.
@@ -129,6 +129,22 @@ test("server networks aren't visitors: prefixes and CIDR blocks, IPv4-mapped too
   for (const ip of ["74.105.101.195", "109.208.85.129", "2600:1700::1", "", undefined]) assert.ok(!isDatacenter(ip), String(ip));
 });
 
+// 2026-12-01: the same crawler, now one product page at a time from Tencent
+// blocks the list lacked (some 80 minutes apart, too slow for the burst rule),
+// was 6 of the day's 9 web visitors; a seventh sat on an M247 hosting block.
+// The same day two real iPhones were refused: one on Spectrum home internet
+// (inside the Google Cloud prefix "35.") and one on an iCloud Private Relay
+// exit (inside Fastly's "146.75.").
+test("Tencent's own blocks are refused; Spectrum and iCloud Private Relay are people", () => {
+  for (const ip of ["142.86.93.235", "142.86.120.6", "49.51.242.33", "157.254.146.9",
+    // Still refused either side of the carve-outs.
+    "35.190.1.1", "35.80.1.1", "35.152.0.1", "146.75.0.9", "::ffff:142.86.6.103"]) assert.ok(isDatacenter(ip), ip);
+  for (const ip of ["35.146.7.153", "35.128.0.1", "35.151.255.254", "146.75.128.1", "::ffff:146.75.128.1"])
+    assert.ok(!isDatacenter(ip), ip);
+  for (const ip of ["17.185.64.85", "::ffff:139.178.129.11", "139.178.130.77"]) assert.ok(isAppleNetwork(ip), ip);
+  for (const ip of ["139.178.64.1", "172.56.35.227", "74.105.101.195", "", undefined]) assert.ok(!isAppleNetwork(ip), String(ip));
+});
+
 test("/api/visit records a home browser and skips one on a server network; the app is never judged by address", async (t) => {
   const db = new Database(":memory:");
   const app = express();
@@ -149,6 +165,10 @@ test("/api/visit records a home browser and skips one on a server network; the a
   assert.deepEqual(rows(), ["web"]);
   // A phone on a carrier that NATs through a cloud block still counts.
   await visit("3.5.6.7", "ignored", "Marracat/185 channel/appstore iOS/26.1", { "X-Marracat-Device": "device00000000000001" });
+  assert.deepEqual(rows(), ["ios", "web"]);
+  // The app on Apple's own network is App Review, not a shopper (2026-12-01).
+  for (const ip of ["17.185.64.85", "139.178.129.11"])
+    await visit(ip, "ignored", "Marracat/192 channel/appstore iOS/26.1", { "X-Marracat-Device": "review00000000000001" });
   assert.deepEqual(rows(), ["ios", "web"]);
 });
 

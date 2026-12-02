@@ -1,71 +1,71 @@
 {
   "PerformanceTests/testFirstTabSwitchAfterLaunch() :: First tab switch longest stall": {
     "history": [
-      203.6,
       199.1,
       199.2,
       209.9,
-      205.7
+      205.7,
+      206.1
     ],
     "unit": "ms"
   },
   "PerformanceTests/testHomeFlingAfterLaunch() :: Home fling hitch ratio": {
     "history": [
-      28.73,
       31.83,
       35.03,
       36.72,
-      33.77
+      33.77,
+      29.89
     ],
     "unit": "ms/s"
   },
   "PerformanceTests/testHomeFlingAfterLaunch() :: Home longest main-thread stall": {
     "history": [
-      122.1,
       115.5,
       129.4,
       117.7,
-      124.2
+      124.2,
+      108.7
     ],
     "unit": "ms"
   },
   "PerformanceTests/testHomeFlingAfterLaunch() :: Launch to interactive Home": {
     "history": [
-      1938,
       1884,
       1779,
       1794,
-      1910
+      1910,
+      1712
     ],
     "unit": "ms"
   },
   "PerformanceTests/testHomeScroll() :: Absolute Memory Physical (marracat)": {
     "history": [
-      518654.688,
       527207.16,
       523127.52,
       533940.96,
-      533973.752
+      533973.752,
+      528370.4
     ],
     "unit": "kB"
   },
   "PerformanceTests/testHomeScroll() :: Duration (Scroll_Deceleration)": {
     "history": [
-      2.4171,
       2.417,
       2.417,
       2.417,
+      2.4172,
       2.4172
     ],
     "unit": "s"
   },
   "PerformanceTests/testHomeScroll() :: Memory Peak Physical (marracat)": {
     "history": [
-      518834.912,
       527420.152,
       523324.128,
       534153.952,
-      534186.744
+      534186.744,
+      528583.392
     ],
     "unit": "kB"
   },
@@ -81,18 +81,25 @@
   },
   "PerformanceTests/testLaunch() :: Duration (ApplicationFirstFramePresentationResponsive)": {
     "history": [
-      1.8851
+      1.8851,
+      1.6804
     ],
     "unit": "s"
   },
   "PerformanceTests/testLaunchToHomeProducts() :: Clock Monotonic Time": {
     "history": [
-      5.1004,
       5.1015,
       5.0183,
       4.7026,
-      4.8498
+      4.8498,
+      4.6581
     ],
     "unit": "s"
+  },
+  "PerformanceTests/testPullToRefreshLongestStall() :: Pull to refresh longest stall": {
+    "history": [
+      155.1
+    ],
+    "unit": "ms"
   }
 }

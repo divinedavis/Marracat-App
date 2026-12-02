@@ -190,6 +190,13 @@ export function closestWord(word, vocab, slack = 0) {
 /// The query with every word no product uses split ("musthavejoy") or
 /// corrected ("hodie"), or null when nothing changed.
 export function respell(q, vocab) {
+  return respellWords(q, vocab)?.join(" ") ?? null;
+}
+/// The same, one entry per typed word: a split word is one entry holding
+/// spaces ("must have joy"), so its pieces are never taken for words the
+/// shopper typed. "tetera" split into "tet era" and, both pieces finding
+/// nothing together, was shown as a search for "era" (2026-11-18).
+export function respellWords(q, vocab) {
   const words = tokens(q);
   let changed = false;
   const out = words.map((w) => {
@@ -198,7 +205,7 @@ export function respell(q, vocab) {
     if (fixed) changed = true;
     return fixed || w;
   });
-  return changed ? out.join(" ") : null;
+  return changed ? out : null;
 }
 
 // --- The app's matching rules (CatalogStore / SearchWords.swift) ----------
@@ -220,13 +227,23 @@ export function squash(s) {
   return fold(s).replace(/[^\p{L}\p{N}]+/gu, "");
 }
 
-/// `needle` as a whole word of `text`; a trailing "s"/"es" is the same word.
+/// Does a word ending this way take "es" for its plural? "dress", "box",
+/// "watch", "brush": the endings singular() strips "es" from.
+export const takesEs = (needle) => /(?:s|x|ch|sh)$/.test(needle);
+
+/// `needle` as a whole word of `text`; its plural is the same word: a
+/// trailing "s", or "es" after s, x, ch or sh. Until 2026-12-01 any one or two
+/// of "s"/"e" passed, so "hat" was the whole word "hate" and "men hats" led
+/// with a "Ban Hate" tee ("car" was "care", "cut" was "cute"). Those still
+/// match as the start of a word, which scores 1, not 4.
 export function matchesWord(text, needle) {
   if (!needle) return false;
+  const es = takesEs(needle);
   for (let i = text.indexOf(needle); i >= 0; i = text.indexOf(needle, i + 1)) {
     if (i > 0 && isWordChar(text[i - 1])) continue;
     let end = i + needle.length;
-    for (let k = 0; k < 2 && end < text.length && (text[end] === "s" || text[end] === "e"); k++) end++;
+    if (text[end] === "s") end++;
+    else if (es && text[end] === "e" && text[end + 1] === "s") end += 2;
     if (end === text.length || !isWordChar(text[end])) return true;
   }
   return false;
@@ -253,7 +270,8 @@ const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /// the same answers, at native speed, when one keystroke checks every title.
 export function termMatchers(term) {
   const e = escapeRe(term);
-  const word = new RegExp(`(?<![\\p{L}\\p{N}])${e}[se]{0,2}(?![\\p{L}\\p{N}])`, "u");
+  // The word or its plural, as matchesWord reads one.
+  const word = new RegExp(`(?<![\\p{L}\\p{N}])${e}(?:${takesEs(term) ? "es|" : ""}s)?(?![\\p{L}\\p{N}])`, "u");
   const last = term.split(" ").pop();
   const digits = last.length <= 2 && /^\p{L}+$/u.test(last) ? new RegExp(`(?<![\\p{L}\\p{N}])${e}\\p{N}+(?![\\p{L}\\p{N}])`, "u") : null;
   const start = new RegExp(`(?<![\\p{L}\\p{N}])${e}`, "u");
@@ -323,6 +341,9 @@ export const OFF_DEPARTMENT_PENALTY = 15;
 export const ALWAYS_ALTERNATES = {
   keychain: ["key chain", "keyring", "key ring", "key fob"],
   keyring: ["keychain", "key chain", "key ring"],
+  // 2026-12-01: "purse" found 498 products and "handbag" 1,994, 138 of them shared.
+  purse: ["handbag", "hand bag"],
+  handbag: ["purse"],
 };
 export const BESIDE_ALTERNATES = {
   keychain: ["charm"],
@@ -331,6 +352,58 @@ export const BESIDE_ALTERNATES = {
   fruit: ["strawberry", "strawberries", "cherry", "cherries", "apple", "lemon", "banana", "pineapple",
     "watermelon", "grape", "mango", "kiwi", "berry", "berries", "pear", "plum", "fig", "citrus"],
 };
+/// One thing written as one word or as two. Shoppers type both and brands
+/// title both: on 2026-12-01 "make up" found 138 products and "makeup" 7,547,
+/// "ear rings" 65 and "earrings" 8,204, "tshirt" 2,301 and "t shirt" 6,454.
+///
+/// Typed apart, any two neighbouring words are also tried as one ("key chain"
+/// -> "keychain"): no list is needed, since a joined word no product uses
+/// finds nothing. Typed as one, the word is also tried as the phrase listed
+/// here; the words apart, anywhere in a title, are not that thing ("neck" and
+/// "lace"), so only the phrase counts. Keyed by the singular.
+export const COMPOUND_PHRASES = {
+  tshirt: "t shirt", haircare: "hair care", skincare: "skin care", lipgloss: "lip gloss", lipbalm: "lip balm",
+  lipstick: "lip stick", bodywash: "body wash", bodybutter: "body butter", sheabutter: "shea butter",
+  handbag: "hand bag", totebag: "tote bag", washcloth: "wash cloth", facemask: "face mask", headwrap: "head wrap",
+  headband: "head band", handmade: "hand made", crewneck: "crew neck", vneck: "v neck", sweatshirt: "sweat shirt",
+  sweatpant: "sweat pant", workout: "work out", makeup: "make up", eyeshadow: "eye shadow", eyeliner: "eye liner",
+  sunglass: "sun glass", notebook: "note book", backpack: "back pack",
+  cowash: "co wash", beardoil: "beard oil", bathbomb: "bath bomb", waterbottle: "water bottle",
+};
+/// matchesTerm for a phrase, with any one character that is no letter or
+/// digit between its words: "t shirt" is "T-Shirt", "leave in" is "Leave-In".
+/// A phrase of one word is that word. Whole words; the last one may be plural
+/// or, when it is one or two letters, run into digits ("vitamin d" in
+/// "Vitamin D3"). As CatalogStore.matchesPhrase.
+export function phraseMatcher(phrase) {
+  const words = phrase.split(" ");
+  if (words.length === 1) return termMatchers(phrase).term;
+  const last = words[words.length - 1];
+  const body = words.map(escapeRe).join("[^\\p{L}\\p{N}]");
+  const tail = last.length <= 2 && /^\p{L}+$/u.test(last) ? `(?:${takesEs(last) ? "es|" : ""}s|\\p{N}+)?` : `(?:${takesEs(last) ? "es|" : ""}s)?`;
+  const re = new RegExp(`(?<![\\p{L}\\p{N}])${body}${tail}(?![\\p{L}\\p{N}])`, "u");
+  const longest = words.reduce((a, b) => (b.length > a.length ? b : a));
+  return (text) => text.includes(longest) && re.test(text);
+}
+export const MAX_SPELLINGS = 6;
+/// The other spellings of a search's words: each a copy of `words` with one
+/// neighbouring pair joined (`{ joined: "keychain" }`, standing for 2 words)
+/// or one word opened into its phrase (`{ phrase: "t shirt" }`). Untouched
+/// words stay strings. At most MAX_SPELLINGS, joins first, left to right.
+/// As SearchWords.spellings.
+export function spellings(words) {
+  const out = [];
+  for (let i = 0; i + 1 < words.length && out.length < MAX_SPELLINGS; i++) {
+    const joined = words[i] + words[i + 1];
+    if (joined.length >= 4) out.push([...words.slice(0, i), { joined }, ...words.slice(i + 2)]);
+  }
+  for (let i = 0; i < words.length && out.length < MAX_SPELLINGS; i++) {
+    const s = singular(words[i]);
+    if (Object.hasOwn(COMPOUND_PHRASES, s)) out.push([...words.slice(0, i), { phrase: COMPOUND_PHRASES[s] }, ...words.slice(i + 1)]);
+  }
+  return out;
+}
+
 export function alternates(singularWord, beside) {
   return [...(Object.hasOwn(ALWAYS_ALTERNATES, singularWord) ? ALWAYS_ALTERNATES[singularWord] : []),
     ...(beside && Object.hasOwn(BESIDE_ALTERNATES, singularWord) ? BESIDE_ALTERNATES[singularWord] : [])];

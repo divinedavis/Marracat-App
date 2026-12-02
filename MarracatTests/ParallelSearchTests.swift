@@ -34,7 +34,9 @@ final class ParallelSearchTests: XCTestCase {
         indexed.buildSearchIndexNow()
         let queries = ["vitamin d", "shea butter", "durag", "black tote bag", "candle", "dress", "candles", "d", "vi",
                        "bonnet satin", "t shirt", "café", "14k gold", "kids", "gift set", "hoodie black xl", "zzzqqq",
-                       "oil", "body butter vanilla", "mens", "earrings", "it's", "2-pack", "durags"]
+                       "oil", "body butter vanilla", "mens", "earrings", "it's", "2-pack", "durags",
+                       // Other spellings (2026-12-01): each one's candidates count.
+                       "key chain", "make up", "ear rings", "tshirt", "vneck", "handbag", "purse", "men hats", "pink tshirt"]
         for q in queries {
             XCTAssertEqual(indexed.search(q).map(\.id), full.search(q).map(\.id), "search “\(q)”")
         }

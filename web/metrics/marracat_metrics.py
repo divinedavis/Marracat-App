@@ -38,6 +38,7 @@ network the phone didn't use, can still slip through, so the tiles say
 """
 import collections
 import datetime
+import functools
 import glob
 import gzip
 import ipaddress
@@ -98,22 +99,33 @@ BOT = re.compile(
 # this storefront without saying they were crawlers.
 def _load_datacenter():
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "datacenter.json")) as f:
-        entries = [e for g in json.load(f)["groups"] for e in g["prefixes"]]
+        data = json.load(f)
+    entries = [e for g in data["groups"] for e in g["prefixes"]]
+    nets = lambda key: [ipaddress.ip_network(e, strict=False) for g in data.get(key, []) for e in g["prefixes"]]
     return (tuple(e for e in entries if "/" not in e),
-            [ipaddress.ip_network(e, strict=False) for e in entries if "/" in e])
+            [ipaddress.ip_network(e, strict=False) for e in entries if "/" in e],
+            nets("people"), nets("apple"))
 
 
-DATACENTER, DATACENTER_NETS = _load_datacenter()
+# PEOPLE_NETS: shoppers inside refused ranges (iCloud Private Relay exits on
+# Fastly, Charter home internet in 35.x), never refused. 2026-12-01.
+DATACENTER, DATACENTER_NETS, PEOPLE_NETS, APPLE_NETS = _load_datacenter()
 
 
+def _within(addr, nets):
+    return any(addr.version == n.version and addr in n for n in nets)
+
+
+# Cached: the same addresses fill the log, and a miss walks ~470 networks.
+@functools.lru_cache(maxsize=200_000)
 def _datacenter(ip):
-    if ip.startswith(DATACENTER):
-        return True
     try:
         addr = ipaddress.ip_address(ip)
     except ValueError:
+        return ip.startswith(DATACENTER)
+    if _within(addr, PEOPLE_NETS):
         return False
-    return any(addr in n for n in DATACENTER_NETS)
+    return ip.startswith(DATACENTER) or _within(addr, DATACENTER_NETS)
 # A Chrome more than a year old is an automation build, not a shopper.
 STALE_CHROME = 135
 # Addresses in one /24 (or /64), same browser, same day, that make a bot farm.
@@ -124,9 +136,10 @@ FARM_IPS = 5
 BURST_IPS = 5
 BURST_WINDOW_S = 300
 CHROME = re.compile(r"Chrome/(\d+)")
-# Apple owns 17.0.0.0/8 outright. An app launch from it before release is App
-# Review (or TestFlight's own review), not a shopper — counted on its own tile.
-APPLE = ipaddress.ip_network("17.0.0.0/8")
+# Apple's own networks ("apple" in datacenter.json: 17.0.0.0/8 and, since
+# 2026-12-01, the rest of what AS714 announces, 139.178.128.0/18 among them).
+# An app launch from one is App Review or Apple's testing, not a shopper:
+# counted on its own tile.
 PRODUCT = re.compile(r"^/api/products/[^/?]+")
 # A page a visitor lands on: home, a product, a brand or a collection.
 PAGE = re.compile(r"^/(?:[pbc]/[^/]+)?$")
@@ -278,7 +291,7 @@ def collect_log(owner_days, owner_ips):
                     last_check[(ip, ua)] = at
                     launch = prev is None or at is None or abs(at - prev) > LAUNCH_GAP_S
                 try:
-                    apple = ipaddress.ip_address(ip) in APPLE
+                    apple = _within(ipaddress.ip_address(ip), APPLE_NETS)
                 except ValueError:
                     apple = False
                 build = int(a.group(1))
