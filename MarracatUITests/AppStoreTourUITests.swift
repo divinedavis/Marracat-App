@@ -20,18 +20,22 @@ final class AppStoreTourUITests: XCTestCase {
 
     func testAppStoreTour() throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["MARRACAT_TOUR"] == "1", "opt-in")
-        // Alerts stubbed so the brand page's bell works signed out.
-        app.launchArguments += ["-DEAL_ALERTS_STUB"]
+        // Alerts stubbed so the brand page's bell works signed out. A shopper
+        // with some history, who has closed the sign-up card: Home then leads
+        // with products and its big "Inspired by your search" cards.
+        app.launchArguments += ["-DEAL_ALERTS_STUB", "-SEED_HISTORY", "-\(signUpClosedKey)", "1"]
         app.launch()
         XCTAssertTrue(any("productTile").waitForExistence(timeout: 30), "Home never populated")
         pause(3)
         snap("home")
+        mark("swipe0")
         app.swipeUp(velocity: .slow)
         pause(1.5)
         app.swipeDown(velocity: .slow)
         pause(1)
 
         // Browse: every department at a glance.
+        mark("browse")
         tapTab("Browse")
         XCTAssertTrue(app.staticTexts["Shop by category"].waitForExistence(timeout: 5))
         pause(2)
@@ -45,6 +49,7 @@ final class AppStoreTourUITests: XCTestCase {
         XCTAssertTrue(aisle.waitForExistence(timeout: 5))
         pause(1.5)
         snap("hair-aisles")
+        mark("sub")
         aisle.tap()
         XCTAssertTrue(any("productTile").waitForExistence(timeout: 5))
         pause(2.5)
@@ -52,18 +57,31 @@ final class AppStoreTourUITests: XCTestCase {
 
         // The $3,275 pendant is shown, not bagged: in the cart it made the
         // total read $3,383 (owner's listing review, 2026-11-01).
-        for (term, name, pick, bag) in [("body wash", "bodywash", 0, true), ("candle", "home", 0, true),
-                                         ("gold necklace", "jewelry", 2, false), ("parfum", "fragrance", 0, true)] {
+        // Each result is picked by what its title says, not its place: a
+        // search for "candle" led with a candle maker's hand wash and one for
+        // "parfum" with a perfume-bottle pendant (2026-12-02).
+        for (term, name, wants, avoids, bag) in [("body wash", "bodywash", "body wash", [], true),
+                                                 ("candle", "home", "candle", ["wash", "holder", "warmer", "soap", "lotion", "candle co"], true),
+                                                 ("gold necklace", "jewelry", "gold necklace", ["bracelet", "choker"], false),
+                                                 ("parfum", "fragrance", "buttered pound cake", ["sample"], true)] as [(String, String, String, [String], Bool)] {
+            mark("\(name)-type")
             search(term)
             pause(2.5)
             snap("\(name)-results")
-            let result = app.descendants(matching: .any).matching(identifier: "resultTitle").element(boundBy: pick)
+            var result = self.result(titled: wants, not: avoids)
+            // The perfume the listing has shown since November; any other
+            // eau de parfum if the list no longer draws it near the top.
+            if name == "fragrance", !result.waitForExistence(timeout: 5) {
+                result = self.result(titled: "eau de parfum", not: ["necklace", "pendant", "dupe", "sample"])
+            }
             XCTAssertTrue(result.waitForExistence(timeout: 5), "no result for \(term)")
+            mark("\(name)-res", at: result)
             result.tap()
             let add = any("addToCart")
             XCTAssertTrue(add.waitForExistence(timeout: 5))
             pause(2.5)
             snap("\(name)-detail")
+            mark("\(name)-swipe")
             // Scrolled: the bar carries the product's name and the actions
             // sit in one bar of symbols (owner, 2026-11-01).
             app.swipeUp(velocity: .slow)
@@ -71,19 +89,27 @@ final class AppStoreTourUITests: XCTestCase {
             snap("\(name)-detail-scrolled")
             app.swipeDown(velocity: .slow)
             pause(1)
-            if bag && add.isEnabled { add.tap() }
+            if bag && add.isEnabled {
+                mark("\(name)-add")
+                tapClearOfTabBar(add)
+            }
             pause(1)
         }
+        // Back to the top of the page, where the store card is.
+        app.swipeDown(velocity: .fast)
+        pause(1)
 
         // The store card → the brand's page, its bell, and its name centred
         // in the bar once the photo scrolls away (2026-11-01).
         let store = any("visitStore")
         if store.waitForExistence(timeout: 5) {
+            mark("visit", at: store)
             store.tap()
             let sale = any("saleAlerts")
             XCTAssertTrue(sale.waitForExistence(timeout: 10), "the store card should open the brand page")
             pause(2.5)
             snap("brand")
+            mark("sale", at: sale)
             sale.tap()
             pause(1)
             snap("brand-sale-alert")
@@ -93,6 +119,7 @@ final class AppStoreTourUITests: XCTestCase {
             snap("brand-scrolled")
         }
 
+        mark("cart")
         tapTab("Cart")
         XCTAssertTrue(any("cartCheckout").waitForExistence(timeout: 5))
         pause(2.5)
@@ -203,6 +230,40 @@ final class AppStoreTourUITests: XCTestCase {
         let tab = app.buttons["tab.\(name.lowercased())"]
         XCTAssertTrue(tab.waitForExistence(timeout: 5), "\(name) tab missing")
         tab.tap()
+    }
+
+    /// SignUpBanner.closedKey: any time above zero means the card was closed.
+    private let signUpClosedKey = "signUpBanner.closedAt"
+
+    /// The first result whose title has `wants` in it and none of `avoids`.
+    private func result(titled wants: String, not avoids: [String]) -> XCUIElement {
+        var format = "identifier == 'resultTitle' AND label CONTAINS[c] %@"
+        for _ in avoids { format += " AND NOT (label CONTAINS[c] %@)" }
+        return app.descendants(matching: .any).matching(NSPredicate(format: format, argumentArray: [wants] + avoids)).firstMatch
+    }
+
+    /// Add to Cart can sit under the floating tab bar, where a tap lands on
+    /// a tab instead (2026-12-02: the tour went Home and never reached the
+    /// store's page). Scroll it clear first, as MarracatUITests does.
+    private func tapClearOfTabBar(_ e: XCUIElement) {
+        let bar = app.buttons["tab.home"]
+        for _ in 0..<4 where bar.exists && e.frame.maxY > bar.frame.minY - 4 {
+            app.scrollViews.firstMatch.swipeUp(velocity: .slow)
+        }
+        e.tap()
+    }
+
+    /// When the tour asked for each step, as "name<TAB>seconds since 1970" lines
+    /// (and, for a tap, where on the screen in points)
+    /// in events.tsv beside the stills: make_preview.py lines the simulator
+    /// recording up with them to place its captions and tap dots.
+    private func mark(_ name: String, at element: XCUIElement? = nil) {
+        guard let dir = ProcessInfo.processInfo.environment["MARRACAT_SHOT_DIR"] else { return }
+        let url = URL(fileURLWithPath: dir).appendingPathComponent("events.tsv")
+        let spot = element.map { "\t\($0.frame.midX)\t\($0.frame.midY)" } ?? ""
+        let line = "\(name)\t\(Date().timeIntervalSince1970)\(spot)\n"
+        let old = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
+        try? (old + line).write(to: url, atomically: true, encoding: .utf8)
     }
 
     private func snap(_ name: String) {

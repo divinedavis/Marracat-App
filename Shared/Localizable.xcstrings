@@ -10967,8 +10967,8 @@
         },
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Aussehen"
+            "state" : "translated",
+            "value" : "Erscheinungsbild"
           }
         },
         "es" : {
@@ -10997,8 +10997,8 @@
         },
         "ko" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "겉보기"
+            "state" : "translated",
+            "value" : "화면 스타일"
           }
         },
         "nb" : {
@@ -11009,8 +11009,8 @@
         },
         "nl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Uiterlijk"
+            "state" : "translated",
+            "value" : "Weergave"
           }
         },
         "pl" : {
@@ -11033,26 +11033,26 @@
         },
         "sv" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Framträdande"
+            "state" : "translated",
+            "value" : "Utseende"
           }
         },
         "tr" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Görünüş"
+            "state" : "translated",
+            "value" : "Görünüm"
           }
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Vẻ bề ngoài"
+            "state" : "translated",
+            "value" : "Giao diện"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "外表"
+            "state" : "translated",
+            "value" : "外观"
           }
         },
         "zh-Hant" : {
@@ -25431,104 +25431,104 @@
       "localizations" : {
         "da" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Mørk"
           }
         },
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Dunkelheit"
+            "state" : "translated",
+            "value" : "Dunkel"
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Oscuridad"
+            "state" : "translated",
+            "value" : "Oscuro"
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Sombre"
           }
         },
         "it" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Scuro"
           }
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "暗い"
+            "state" : "translated",
+            "value" : "ダーク"
           }
         },
         "ko" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "어두운"
+            "state" : "translated",
+            "value" : "다크"
           }
         },
         "nb" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Mørke"
+            "state" : "translated",
+            "value" : "Mørk"
           }
         },
         "nl" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Donker"
           }
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Ciemny"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Escuro"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Escuro"
           }
         },
         "sv" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Mörk"
+            "state" : "translated",
+            "value" : "Mörkt"
           }
         },
         "tr" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Karanlık"
+            "state" : "translated",
+            "value" : "Koyu"
           }
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Tối"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "黑暗"
+            "state" : "translated",
+            "value" : "深色"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "黑暗"
+            "state" : "translated",
+            "value" : "深色"
           }
         }
       }
@@ -45912,104 +45912,104 @@
       "localizations" : {
         "da" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Lys"
           }
         },
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Licht"
+            "state" : "translated",
+            "value" : "Hell"
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Luz"
+            "state" : "translated",
+            "value" : "Claro"
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Lumière"
+            "state" : "translated",
+            "value" : "Clair"
           }
         },
         "it" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Luce"
+            "state" : "translated",
+            "value" : "Chiaro"
           }
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "光"
+            "state" : "translated",
+            "value" : "ライト"
           }
         },
         "ko" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "가벼운"
+            "state" : "translated",
+            "value" : "라이트"
           }
         },
         "nb" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Lys"
           }
         },
         "nl" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Licht"
           }
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Światło"
+            "state" : "translated",
+            "value" : "Jasny"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Luz"
+            "state" : "translated",
+            "value" : "Claro"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Luz"
+            "state" : "translated",
+            "value" : "Claro"
           }
         },
         "sv" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Ljus"
+            "state" : "translated",
+            "value" : "Ljust"
           }
         },
         "tr" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Işık"
+            "state" : "translated",
+            "value" : "Açık"
           }
         },
         "vi" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Ánh sáng"
+            "state" : "translated",
+            "value" : "Sáng"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "可见光"
+            "state" : "translated",
+            "value" : "浅色"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "光"
+            "state" : "translated",
+            "value" : "淺色"
           }
         }
       }
