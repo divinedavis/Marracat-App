@@ -94,7 +94,11 @@ export function localDay(ms) {
 // pair. The app-prompt / app-banner journeys use iOS 18.0 Safari and Chrome
 // 129 for iOS; real iOS 18.0 visitors are rare by now, and losing them from
 // the count is the price of the suite never counting.
-export const NOT_A_PERSON = /bot|crawl|spider|headless|preview|lighthouse|slurp|facebookexternalhit|playwright/i;
+// 2026-12-03: two more that ran the page and counted as visitors. A security
+// team's scanner that says what it is ("CSIRT PyLib Agent"), and a browser
+// name no browser sends: Chrome 125 signed off as Edge 12, the 2015 Edge,
+// which called itself Chrome 42.
+export const NOT_A_PERSON = /bot|crawl|spider|headless|preview|lighthouse|slurp|facebookexternalhit|playwright|pylib|python|\bcurl\/|\bwget\b|scanner|Chrome\/\d{3}\.[^ ]* Safari\/[\d.]+ Edge\/1\d\./i;
 export const TEST_DEVICE_UA =
   /iPhone OS 17_5 like Mac OS X.*Version\/2\d|iPhone OS 18_0 like Mac OS X.*(CriOS\/129\.0 Mobile\/15E148|Version\/18\.0 Mobile\/15E148)/;
 export const notAPerson = (ua) => NOT_A_PERSON.test(String(ua || "")) || TEST_DEVICE_UA.test(String(ua || ""));

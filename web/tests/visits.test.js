@@ -2,11 +2,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import Database from "better-sqlite3";
 import { installVisitSchema, recordVisit, refHost, localDay, farmWatch, netOf, FARM_IPS, FARM_MEMORY_DAYS, burstWatch, pageOf, BURST_WINDOW_MS,
-  labelVisitor, labelOf, isOwnerVisitor, installLabelSchema } from "../server/visits.js";
+  labelVisitor, labelOf, isOwnerVisitor, installLabelSchema, notAPerson } from "../server/visits.js";
 import { createHash } from "node:crypto";
 import express from "express";
 import { visitRoutes } from "../server/visits.js";
-import { isAppleNetwork, isDatacenter } from "../server/datacenter.js";
+import { isAppleNetwork, isDatacenter, inRanges, readHostingRanges, useHostingRanges } from "../server/datacenter.js";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { installEventSchema, recordEvent } from "../server/events.js";
 
 // One row per visitor per day; where they came from only on their first visit.
@@ -170,6 +173,78 @@ test("/api/visit records a home browser and skips one on a server network; the a
   for (const ip of ["17.185.64.85", "139.178.129.11"])
     await visit(ip, "ignored", "Marracat/192 channel/appstore iOS/26.1", { "X-Marracat-Device": "review00000000000001" });
   assert.deepEqual(rows(), ["ios", "web"]);
+});
+
+// 2026-12-03: all seven of the day's visitors were machines: five server
+// addresses on the home page inside two minutes (a link-safety sweep) and two
+// lone scanners, on Google Cloud, Private Layer, EGIHosting, Maxihost,
+// Clouvider, DigitalOcean and Datacamp. None was in datacenter.json, and all
+// landed on one page, which the burst rule reads as people from one link.
+// The registry's record of who announces an address now backs the list
+// (metrics/hosting_ranges.py writes the file read here).
+test("a browser on a network that rents out machines isn't a visitor, listed or not", async (t) => {
+  const n = (ip) => ip.split(".").reduce((sum, part) => sum * 256 + Number(part), 0);
+  // Sorted, as hosting_ranges.py writes them: (first, last) address pairs.
+  const pairs = [["45.131.192.0", "45.131.195.255"], ["46.19.136.0", "46.19.143.255"], ["46.101.128.0", "46.102.0.255"],
+    ["136.116.0.0", "136.119.255.255"], ["200.162.146.0", "200.162.146.255"], ["205.188.36.0", "205.188.39.255"]];
+  const bytes = Buffer.alloc(pairs.length * 8 + 3);  // 3 stray bytes: a cut-off write is ignored
+  pairs.flat().forEach((ip, i) => bytes.writeUInt32LE(n(ip), i * 4));
+  const dir = mkdtempSync(join(tmpdir(), "marracat-ranges-"));
+  writeFileSync(join(dir, "ranges.bin"), bytes);
+  const table = readHostingRanges(join(dir, "ranges.bin"));
+  t.after(() => { useHostingRanges(new Uint32Array(0)); rmSync(dir, { recursive: true, force: true }); });
+  assert.equal(table.length, 12);
+  assert.equal(readHostingRanges(join(dir, "missing.bin")).length, 0, "no file: the rule is skipped");
+  const SERVERS = ["136.116.116.163", "46.19.136.251", "45.131.193.216", "200.162.146.15", "46.101.164.72", "205.188.37.45"];
+  for (const ip of SERVERS) {
+    assert.ok(!isDatacenter(ip), `${ip} is not in the list itself`);
+    assert.ok(inRanges(table, ip), ip);
+  }
+  for (const ip of ["45.131.191.255", "45.131.196.0", "74.105.101.195", "0.0.0.0", "255.255.255.255", "2600:1700::1", "", "nonsense"])
+    assert.ok(!inRanges(table, ip), ip);
+  assert.ok(!inRanges(new Uint32Array(0), "46.101.164.72"));
+  // EGIHosting's block is announced by RCN, a home internet company, so the
+  // registry cannot name it: the list does.
+  assert.ok(isDatacenter("192.177.172.9"));
+
+  useHostingRanges(table);
+  for (const ip of [...SERVERS, "::ffff:205.188.37.45"]) assert.ok(isDatacenter(ip), ip);
+  // The list's people still count when a range covers them, and phones and
+  // home internet are in no range.
+  for (const ip of ["35.146.7.153", "146.75.128.1", "74.105.101.195", "172.56.35.227"]) assert.ok(!isDatacenter(ip), ip);
+
+  const db = new Database(":memory:");
+  const app = express();
+  app.set("trust proxy", "loopback");
+  visitRoutes(app, db);
+  const s = app.listen(0, "127.0.0.1");
+  await new Promise((r) => s.once("listening", r));
+  t.after(() => { s.close(); db.close(); });
+  const CHROME = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36";
+  const visit = (ip, id, ua = CHROME) => fetch(`http://127.0.0.1:${s.address().port}/api/visit`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "User-Agent": ua, "X-Forwarded-For": ip, Referer: "https://marracat.com/" },
+    body: JSON.stringify({ id }),
+  });
+  for (const [i, ip] of [...SERVERS, "192.177.172.9"].entries()) await visit(ip, `sweep0000000000000${i}`);
+  assert.equal(db.prepare("SELECT count(*) n FROM visits").get().n, 0);
+  await visit("74.105.101.195", "shopper000000000002");
+  assert.equal(db.prepare("SELECT count(*) n FROM visits").get().n, 1);
+  // Two that said what they were, from addresses that would have counted.
+  await visit("100.1.1.2", "scanner000000000001", "CSIRT PyLib Agent");
+  await visit("100.1.2.3", "scanner000000000002", `${CHROME.replace("153.0.0.0", "125.0.6422.60")} Edge/12.246`);
+  assert.equal(db.prepare("SELECT count(*) n FROM visits").get().n, 1);
+});
+
+test("browser names no browser sends, and scanners that name themselves, aren't people", () => {
+  const chrome = (v, tail = "") => `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${v} Safari/537.36${tail}`;
+  for (const ua of ["CSIRT PyLib Agent", "python-requests/2.32.3", "curl/8.7.1", "Wget/1.21", chrome("125.0.6422.60", " Edge/12.246"),
+    "Mozilla/5.0 (compatible; SecurityScanner/1.0)"]) assert.ok(notAPerson(ua), ua);
+  // Today's Edge ("Edg/"), the real 2015 Edge 12 (it called itself Chrome
+  // 42), Safari on an iPhone and the app are untouched.
+  for (const ua of [chrome("153.0.0.0", " Edg/153.0.0.0"), chrome("153.0.0.0"), chrome("42.0.2311.135", " Edge/12.246"),
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1",
+    "Marracat/210 channel/appstore iOS/26.3"]) assert.ok(!notAPerson(ua), ua);
 });
 
 // 2026-11-30: the 11/12 crawler came back from 9 addresses in 75 seconds, one

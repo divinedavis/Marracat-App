@@ -130,6 +130,33 @@ install -d -m 750 -o root -g marracat /var/lib/marracat-metrics
 chown marracat:marracat /var/lib/marracat-metrics
 # Validate the new Node dependencies before changing the running release.
 node --input-type=module -e "import Database from 'better-sqlite3'; const db=new Database(':memory:'); db.close(); console.log('SQLite runtime verified')"
+# Hosting networks (metrics/hosting_ranges.py): the server and the metrics job
+# refuse browsers on them (2026-12-03: seven hosts the list lacked were the
+# day's seven visitors). DB-IP's ASN table (CC BY 4.0, db-ip.com) is kept here
+# and fetched again when it is over 35 days old; the ranges are rebuilt on
+# every deploy, before the server starts and reads them, because the pattern
+# (metrics/datacenter.json "hosting_org") can change with one. A failed fetch
+# or build keeps the file already there; with none the rule is skipped and the
+# list still applies. Never fails a release.
+asn=/var/lib/marracat-metrics/dbip-asn-lite.csv.gz
+if [[ ! -s "$asn" || -n "$(find "$asn" -mtime +35 2>/dev/null)" ]]; then
+  for m in "$(date -u +%Y-%m)" "$(date -u -d 'last month' +%Y-%m)"; do
+    if curl -fsS --max-time 120 "https://download.db-ip.com/free/dbip-asn-lite-$m.csv.gz" -o "$asn.new" && gzip -t "$asn.new"; then
+      mv "$asn.new" "$asn"
+      break
+    fi
+    rm -f "$asn.new"
+  done
+fi
+if [[ -s "$asn" ]]; then
+  if python3 metrics/hosting_ranges.py "$asn" /var/lib/marracat-metrics/hosting-ranges.bin; then
+    chown marracat:marracat /var/lib/marracat-metrics/hosting-ranges.bin
+  else
+    echo "warning: hosting ranges not rebuilt; the last file, if any, stays in use" >&2
+  fi
+else
+  echo "warning: no ASN table on the server; the hosting-network rule is skipped" >&2
+fi
 # Snapshot everything this release replaces, so a failed check (here or on
 # the Mac) can put it all back: scripts/rollback_web.sh <release id>.
 snap="/var/backups/marracat-web/$(basename "$release_path")"

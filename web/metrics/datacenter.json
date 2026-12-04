@@ -1,5 +1,7 @@
 {
- "about": "Networks that host servers, not shoppers. A browser from one is not counted as a visitor: web/server/visits.js and events.js refuse its beacons, and web/metrics/marracat_metrics.py leaves its log lines out. An entry with a slash is a CIDR network; any other is a string prefix of the address. \"people\" lists networks inside those ranges that carry shoppers after all; an address in one is never refused. \"apple\" lists Apple's own networks: an app install on one is App Review or Apple's testing, not a shopper, so its app visits and events are not counted.",
+ "about": "Networks that host servers, not shoppers. A browser from one is not counted as a visitor: web/server/visits.js and events.js refuse its beacons, and web/metrics/marracat_metrics.py leaves its log lines out. An entry with a slash is a CIDR network; any other is a string prefix of the address. \"people\" lists networks inside those ranges that carry shoppers after all; an address in one is never refused. \"apple\" lists Apple's own networks: an app install on one is App Review or Apple's testing, not a shopper, so its app visits and events are not counted. \"hosting_org\" is a pattern (case ignored) for the names of organisations that rent out machines: clouds, hosts, colocation, scanner companies and the firms that sell proxy exits. metrics/hosting_ranges.py matches it against the registry's record of who announces each address (DB-IP's ASN table) and writes the ranges the server and the log count refuse, so a host nobody has listed here is still caught by what it calls itself. \"people_asns\" are edge networks never judged by that pattern, because iCloud Private Relay and Cloudflare WARP leave through them: Fastly, Cloudflare and Akamai.",
+ "hosting_org": "hosting|\\bhost(?:papa|royale|winds|inger|ing|gator)?\\b|maxihost|latitude\\.sh|cloud(?!flare)|\\bservers?\\b|data\\s?cent(?:er|re)|datacamp|cdn77|\\bvps\\b|colo(?:crossing|cation)|dedicated|amazon|\\baws\\b|google(?![ -]fiber)|microsoft|digitalocean|\\bovh\\b|hetzner|contabo|leaseweb|linode|vultr|constant company|oracle|scaleway|tencent|alibaba|huawei|censys|\\bm247\\b|zenlayer|clouvider|private layer|mevspace|gthost|fdcservers|choopa|quadranet|psychz|sakura internet|ucloud|baidu|bytedance|kamatera|upcloud|netcup|ionos|wholesale internet|interconnecx|carinet|sprious|code200|packethub|hivelocity|limestone|performive|stark industries|selectel|timeweb|custodiandc|web2objects|3xk tech|synlinq|solid systems|f\\.n\\.s\\. holdings|globalhostingsolutions|valence technology|facebook|meta platforms|cogent|ntt america|gtt communications|hurricane electric|\\bidc\\b",
+ "people_asns": [54113, 13335, 20940, 36183, 16625, 21342],
  "groups": [
   {
    "label": "OVH / SoYouStart",
@@ -466,6 +468,12 @@
     "211.159.128.0/17",
     "212.64.0.0/17",
     "212.129.128.0/17"
+   ]
+  },
+  {
+   "label": "EGIHosting (192.177.0.0/16, ARIN). RCN announces part of it, so the registry names a home internet company and hosting_org cannot see it. On 2026-12-03 192.177.172.9 was one of five server addresses that opened the home page inside two minutes and read as visitors",
+   "prefixes": [
+    "192.177.0.0/16"
    ]
   }
  ],

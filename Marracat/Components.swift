@@ -1,4 +1,5 @@
 import CryptoKit
+import CoreImage
 import ImageIO
 import SafariServices
 import SwiftUI
@@ -249,33 +250,67 @@ struct RemoteImage: View {
 /// so the well reads as the photo's own ground. A scene (a model, a set
 /// table) fills the well to its edges, from the top when it is much taller
 /// than wide, so a face isn't what gets cut.
+///
+/// Unless the card asks for the whole photo (`whole`, the well's width over
+/// its height). 2026-12-03 the owner sent a Home card showing the top half of
+/// a bottle: in a sample of 260 products, 164 first photos were scenes and
+/// filling cut more than a quarter off half of them (a model's legs, a book's
+/// title). Of three fixes he picked "option 1": the whole photo, and around
+/// it a soft blurred copy of itself (PhotoBackdrop) so the well is still
+/// full. A photo within a tenth of the well's shape (a square one in a big
+/// card) still fills it: whole, it would leave slivers of blur at its sides.
 struct CardPhoto: View {
     let url: String?
     var width: Int = 800
     /// Room around a product shot on white.
     var inset: CGFloat = 14
+    /// The well's width over its height when the whole photo is wanted.
+    var whole: CGFloat?
     @State private var image: UIImage?
+    @State private var backdrop: UIImage?
     @State private var onWhite: Bool
     @State private var failed = false
 
-    init(url: String?, width: Int = 800, inset: CGFloat = 14) {
+    init(url: String?, width: Int = 800, inset: CGFloat = 14, whole: CGFloat? = nil) {
         self.url = url
         self.width = width
         self.inset = inset
+        self.whole = whole
         let u = sizedImageURL(url, width: width)
         // An image already in memory is on screen from the first frame.
         _image = State(initialValue: u.flatMap { ImageLoader.shared.cached($0) })
+        _backdrop = State(initialValue: whole == nil ? nil : u.flatMap(PhotoBackdrop.cached))
         _onWhite = State(initialValue: u.flatMap(PhotoGround.known) ?? true)
     }
 
     private var resolved: URL? { sizedImageURL(url, width: width) }
 
+    /// Whether a scene this shape is shown whole in a well that shape: not
+    /// when it is within `fillsWithin` of the well's own shape.
+    nonisolated static let fillsWithin: CGFloat = 0.1
+    nonisolated static func showsWhole(photo: CGSize, well: CGFloat?) -> Bool {
+        guard let well, well > 0, photo.width > 0, photo.height > 0 else { return false }
+        return abs(log((photo.width / photo.height) / well)) > fillsWithin
+    }
+
     var body: some View {
         Color.white
-            .overlay(alignment: image.map { PhotoGround.startsAtTop($0) ? .top : .center } ?? .center) {
+            .overlay(alignment: image.map { whole == nil && PhotoGround.startsAtTop($0) ? .top : .center } ?? .center) {
                 if let image {
                     if onWhite {
                         Image(uiImage: image).resizable().aspectRatio(contentMode: .fit).padding(inset)
+                            .transition(.opacity)
+                    } else if Self.showsWhole(photo: image.size, well: whole) {
+                        Color.clear
+                            .overlay {
+                                if let backdrop {
+                                    Image(uiImage: backdrop).resizable().interpolation(.high).aspectRatio(contentMode: .fill)
+                                }
+                            }
+                            // A touch darker than the photo, so its edge reads.
+                            .overlay(Color.black.opacity(0.1))
+                            .clipped()
+                            .overlay { Image(uiImage: image).resizable().aspectRatio(contentMode: .fit) }
                             .transition(.opacity)
                     } else {
                         Image(uiImage: image).resizable().aspectRatio(contentMode: .fill)
@@ -296,11 +331,66 @@ struct CardPhoto: View {
                 guard let loaded else { failed = image == nil; return }
                 let white = await PhotoGround.isOnWhite(loaded, at: u)
                 if Task.isCancelled { return }
+                // The blur is ready before the photo shows, so the two
+                // arrive together.
+                if !white, Self.showsWhole(photo: loaded.size, well: whole), backdrop == nil {
+                    backdrop = await PhotoBackdrop.make(loaded, at: u)
+                    if Task.isCancelled { return }
+                }
                 onWhite = white
                 // A new photo for the same place (pull to refresh) keeps the
                 // old one up until it's in.
                 if image == nil { withAnimation(.easeOut(duration: 0.15)) { image = loaded } } else { image = loaded }
             }
+    }
+}
+
+/// The soft copy of a photo behind it when a card shows it whole: the photo
+/// drawn small, blurred, and stretched to the well by the GPU's own
+/// smoothing. Worked out once per photo, off the main thread, and
+/// remembered; it is a few kilobytes, where a blur filter on the full photo
+/// would run on every card for every frame of a scroll.
+enum PhotoBackdrop {
+    /// The long side of the copy, in pixels.
+    nonisolated static let side: CGFloat = 48
+    nonisolated static let blur: Double = 3
+
+    private static let cache: NSCache<NSURL, UIImage> = {
+        let c = NSCache<NSURL, UIImage>()
+        c.countLimit = 600
+        return c
+    }()
+    // CIContext is safe to share across threads (Core Image's own docs).
+    nonisolated(unsafe) private static let context = CIContext(options: [.useSoftwareRenderer: false, .cacheIntermediates: false])
+
+    static func cached(_ url: URL) -> UIImage? { cache.object(forKey: url as NSURL) }
+
+    static func make(_ image: UIImage, at url: URL) async -> UIImage? {
+        if let hit = cached(url) { return hit }
+        let made = await Task.detached(priority: .userInitiated) { make(image) }.value
+        if let made { cache.setObject(made, forKey: url as NSURL) }
+        return made
+    }
+
+    nonisolated static func make(_ image: UIImage) -> UIImage? {
+        guard image.size.width > 0, image.size.height > 0 else { return nil }
+        let scale = side / max(image.size.width, image.size.height)
+        let size = CGSize(width: max(1, (image.size.width * scale).rounded()), height: max(1, (image.size.height * scale).rounded()))
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        let small = UIGraphicsImageRenderer(size: size, format: format).image { ctx in
+            UIColor.white.setFill()
+            ctx.fill(CGRect(origin: .zero, size: size))
+            image.draw(in: CGRect(origin: .zero, size: size))
+        }
+        guard let cg = small.cgImage else { return nil }
+        let input = CIImage(cgImage: cg)
+        // Clamped, so the blur doesn't fade to clear at the edges.
+        guard let blurred = CIFilter(name: "CIGaussianBlur", parameters: [kCIInputImageKey: input.clampedToExtent(), kCIInputRadiusKey: blur])?
+                .outputImage?.cropped(to: input.extent),
+              let out = context.createCGImage(blurred, from: input.extent) else { return nil }
+        return UIImage(cgImage: out)
     }
 }
 
@@ -1175,7 +1265,8 @@ struct ProductCard: View {
         let product = FreshCatalog.shared.current(self.product)
         NavigationLink(value: Route.product(product.id)) {
             ProductCardShell(compact: compact) {
-                CardPhoto(url: product.images.first, width: compact ? 400 : 800, inset: compact ? 8 : 14)
+                CardPhoto(url: product.images.first, width: compact ? 400 : 800, inset: compact ? 8 : 14,
+                          whole: compact ? 1 : Self.photoAspect)
                     .overlay(alignment: .topLeading) { Self.markdown(product, compact: compact) }
                     .overlay(alignment: .bottomLeading) { BadgeIconRow(product: product).padding(10) }
                     .overlay(alignment: .bottomTrailing) {

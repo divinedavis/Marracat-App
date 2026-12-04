@@ -212,7 +212,7 @@ struct EventTile: View {
             VStack(alignment: .leading, spacing: 0) {
                 // The product as the brand shot it, first (owner,
                 // 2026-12-02: "#1 clean").
-                CardPhoto(url: tile.photo.images.first, width: 800)
+                CardPhoto(url: tile.photo.images.first, width: 800, whole: ProductCard.photoAspect)
                     .aspectRatio(ProductCard.photoAspect, contentMode: .fit)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 0) {

@@ -51,6 +51,8 @@ import tempfile
 import urllib.parse
 import zoneinfo
 
+import hosting_ranges
+
 SHARED_LOG = os.environ.get("MARRACAT_SHARED_LOG", "/var/log/nginx/access.log")
 SITE_LOG = os.environ.get("MARRACAT_SITE_LOG", "/var/log/nginx/marracat.access.log")
 AUTH_LOG = os.environ.get("MARRACAT_AUTH_LOG", "/var/log/auth.log")
@@ -116,6 +118,24 @@ def _within(addr, nets):
     return any(addr.version == n.version and addr in n for n in nets)
 
 
+# Every IPv4 range announced by an organisation that rents out machines
+# (hosting_ranges.py, built on the droplet by web/deploy.sh; the server's
+# beacons read the same file). 2026-12-03: seven hosts the list above had
+# never heard of were the day's seven visitors. No file = rule skipped.
+HOSTING_RANGES = os.environ.get("MARRACAT_HOSTING_RANGES", "/var/lib/marracat-metrics/hosting-ranges.bin")
+
+
+def _load_hosting(path=None):
+    try:
+        with open(path or HOSTING_RANGES, "rb") as f:
+            return hosting_ranges.unpack(f.read())
+    except OSError:
+        return hosting_ranges.unpack(b"")
+
+
+HOSTING = _load_hosting()
+
+
 # Cached: the same addresses fill the log, and a miss walks ~470 networks.
 @functools.lru_cache(maxsize=200_000)
 def _datacenter(ip):
@@ -125,7 +145,7 @@ def _datacenter(ip):
         return ip.startswith(DATACENTER)
     if _within(addr, PEOPLE_NETS):
         return False
-    return ip.startswith(DATACENTER) or _within(addr, DATACENTER_NETS)
+    return ip.startswith(DATACENTER) or _within(addr, DATACENTER_NETS) or hosting_ranges.contains(HOSTING, ip)
 # A Chrome more than a year old is an automation build, not a shopper.
 STALE_CHROME = 135
 # Addresses in one /24 (or /64), same browser, same day, that make a bot farm.
