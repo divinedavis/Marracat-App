@@ -1438,11 +1438,43 @@ final class CatalogStore {
         // Care and Accessories, so "durag" never qualified. This row doesn't
         // care: it runs the text search, which already ranks every durag first.
         out.removeAll { $0.kind == .query && $0.text.lowercased() == q }
+        // A brand the words start comes first (owner, 2026-12-05, typing
+        // "fear": "The brand should have priority in search"). Its rows sat
+        // last of ten, under the keyboard, below a "fear of god" search row
+        // that only searched for the words. Only a brand whose name STARTS
+        // with what's typed (or run together, "fearofgod"), from three
+        // letters on, and not when the words name a department or aisle:
+        // "skincare" stays the Skincare department, not ROSEN Skincare, and
+        // "shampoo" the Shampoo aisle, not ShampooTime. A row that just
+        // repeats the brand's name goes; the brand row covers it.
+        let namesPlace = suggestionTerms.contains { t in
+            switch t.kind {
+            case .category, .subcategory: return t.matches(q, sq)
+            default: return false
+            }
+        }
+        if Self.brandsLead(q), !namesPlace {
+            let leading = out.filter { row in
+                guard case .brand = row.kind else { return false }
+                let n = row.text.lowercased()
+                return n.hasPrefix(q) || (squashed.count >= 3 && SearchWords.squash(n).hasPrefix(squashed))
+            }
+            let names = Set(leading.map { Self.matchKey($0.text) })
+            out.removeAll { row in
+                if case .brand = row.kind { return leading.contains(row) }
+                return names.contains(Self.matchKey(row.text))
+            }
+            out.insert(contentsOf: leading, at: 0)
+        }
         out.insert(SearchSuggestion(text: query.trimmingCharacters(in: .whitespaces), kind: .query,
                                     image: out.first?.image, trending: false,
                                     subtitle: String(localized: "Search all products", comment: "Search suggestion subtitle"), searchesAll: true), at: 0)
         return Array(out.prefix(limit))
     }
+
+    /// Whether brand rows may lead the suggestions for this typed text: three
+    /// characters or more (website: suggestBrandsLead in search-suggestions.js).
+    static func brandsLead(_ typed: String) -> Bool { typed.trimmingCharacters(in: .whitespaces).count >= 3 }
 
     /// Words that end a finished phrase badly ("laundry detergent for").
     private static let completionStop: Set<String> = [

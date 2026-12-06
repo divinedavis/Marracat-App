@@ -139,3 +139,18 @@ test("while the catalog loads, the panel offers brands, aisles and the server's 
   assert.deepEqual(serverSuggestions(lite, "   ", found).items, []);
   assert.equal(suggestQuery(" fear of god "), "/api/query?q=fear+of+god&limit=4");
 });
+
+test("a brand the words name leads the suggestions, from three letters on (owner, 2026-12-05: 'The brand should have priority in search')", () => {
+  for (const typed of ["fear", "Fear of", "fear of god"]) {
+    const items = suggest(index, typed).items;
+    assert.equal(items[0].id, "brand:fear-of-god", items.map((x) => x.label).join(" | "));
+    // A search row that only repeats the brand's name goes; the brand row covers it.
+    assert.ok(!items.some((x) => x.kind !== "Brand" && x.label.toLowerCase() === "fear of god"), typed);
+  }
+  // Two letters don't put an arbitrary brand on top.
+  const two = suggest(index, "fe").items;
+  if (two.length) assert.notEqual(two[0].kind, "Brand");
+  // The loading panel orders them the same way.
+  const lite = liteIndex(brands, catalog.categories);
+  assert.equal(serverSuggestions(lite, "fear", null).items[0].id, "brand:fear-of-god");
+});

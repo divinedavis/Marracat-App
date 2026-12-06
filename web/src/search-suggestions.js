@@ -279,9 +279,22 @@ export function suggest(index, query) {
   }
   const items = [];
   const seen = new Set([matchKey(value)]);
+  // A brand the words start comes first (owner, 2026-12-05: "The brand should
+  // have priority in search"), as in the app's CatalogStore.suggestions: from
+  // three letters on, name starting with what's typed, and not when the words
+  // name a department or aisle ("skincare", "shampoo"). A search row that only
+  // repeats the brand's name goes.
+  const places = placeItems(index.categories, index.subcategories, value, singularValue);
+  const allBrands = brandItems(index.brandKeys, value, (id) => index.brandImages.get(id));
+  const leading = suggestBrandsLead(value) && !places.length ? allBrands.filter((b) => b.startsTyped) : [];
+  const names = new Set(leading.map((b) => matchKey(fold(b.label))));
+  items.push(...leading);
+  for (const name of names) seen.add(name);
   // The typed words finished from real titles come first, then the aisles
   // they name, then the catalog's own product-type terms.
-  for (const c of completions(index, query).slice(0, 4)) {
+  // Brand rows on top take the room of as many finishes, so the aisles and
+  // departments below still make the cut to seven.
+  for (const c of completions(index, query).slice(0, 4 - leading.length)) {
     if (seen.has(c.key)) continue;
     seen.add(c.key);
     items.push({
@@ -292,7 +305,7 @@ export function suggest(index, query) {
       to: route({ q: c.text }),
     });
   }
-  items.push(...placeItems(index.categories, index.subcategories, value, singularValue));
+  items.push(...places);
   const terms = index.terms
     .filter((t) => t.key !== value && startsTerm(t.key, value, singularValue) && !seen.has(matchKey(t.key)))
     .sort(
@@ -310,7 +323,7 @@ export function suggest(index, query) {
       image: term.image,
       to: route({ q: term.label }),
     });
-  items.push(...brandItems(index.brandKeys, value, (id) => index.brandImages.get(id)));
+  items.push(...allBrands.filter((b) => !leading.includes(b)));
   // Ten rows at most, and never fewer than three of them products.
   items.splice(7);
   for (const product of cards.slice(0, Math.min(4, 10 - items.length)))
@@ -335,6 +348,9 @@ export function suggest(index, query) {
 }
 
 // --- Pieces suggest() shares with serverSuggestions() ---------------------
+/// Whether brand rows lead the suggestions: three characters or more, as the
+/// app's CatalogStore.brandsLead.
+export const suggestBrandsLead = (value) => value.trim().length >= 3;
 /// Brand names as the app compares them: folded, run together, word by word.
 export function brandKeysFor(brands) {
   return brands.map((b) => {
@@ -368,7 +384,10 @@ function brandItems(brandKeys, value, imageOf) {
     typedWords.length < 2
       ? []
       : brandKeys.filter((b) => !exactIds.has(b.brand.id) && typedWords.every((w) => b.words.some((n) => n.startsWith(w))));
-  return [...exact, ...wordBrands].slice(0, 2).map(({ brand }) => ({
+  return [...exact, ...wordBrands].slice(0, 2).map(({ brand, name, squashed: run }) => ({
+    // The name starts with what's typed (or run together): such a brand may
+    // lead the suggestions (suggestBrandsLead).
+    startsTyped: name.startsWith(value) || (squashed.length >= 3 && run.startsWith(squashed)),
     id: "brand:" + brand.id,
     kind: "Brand",
     label: brand.name,
@@ -405,10 +424,10 @@ export function liteIndex(brands, categories, subcategories = []) {
 export function serverSuggestions(lite, query, found) {
   const value = fold(query).trim();
   if (!value) return { items: [], categories: [], count: 0 };
-  const items = [
-    ...placeItems(lite.categories, lite.subcategories, value, singularPhrase(value)),
-    ...brandItems(lite.brandKeys, value, () => undefined),
-  ];
+  const places = placeItems(lite.categories, lite.subcategories, value, singularPhrase(value));
+  const brands = brandItems(lite.brandKeys, value, () => undefined);
+  const leading = suggestBrandsLead(value) && !places.length ? brands.filter((b) => b.startsTyped) : [];
+  const items = [...leading, ...places, ...brands.filter((b) => !leading.includes(b))];
   items.splice(7);
   for (const product of (found?.products || []).slice(0, Math.min(4, 10 - items.length)))
     items.push(productItem(product, lite.brandMap));
