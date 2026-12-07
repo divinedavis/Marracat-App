@@ -82,22 +82,43 @@ final class AppearanceTests: XCTestCase {
         return (max(x, y) + 0.05) / (min(x, y) + 0.05)
     }
 
-    /// Grey type and badge-coloured type clear 4.5:1 on the page, a card and
-    /// a field in light (the system grey is 3.5:1 on white; gold was 2:1),
-    /// and dark keeps the system grey and the badge colours themselves.
-    func testGreyAndBadgeTypeReadOnEveryLightGround() {
-        let badges = [Theme.clean, Theme.organic, Theme.metal, Theme.scent, Theme.saferClean, Theme.cleanFood, Theme.babySafe,
-                      Theme.naturalFiber, Theme.safeFabric, Theme.labVerified, Theme.petSafe, Theme.trueMaterial, Theme.naturalHome, Theme.delivered]
+    /// Grey type and coloured type (the Orders links, Delivered) clear 4.5:1
+    /// on the page, a card and a field in light (the system grey is 3.5:1 on
+    /// white), and dark keeps the system grey and the colours themselves.
+    func testGreyAndColouredTypeReadOnEveryLightGround() {
         for ground in [Theme.canvas, Theme.surface, Theme.field] {
             XCTAssertGreaterThanOrEqual(contrast(Theme.secondary, ground, .light), 4.5)
             XCTAssertGreaterThanOrEqual(contrast(Theme.textSecondary, ground, .light), 4.5)
-            for (i, badge) in badges.enumerated() {
-                XCTAssertGreaterThanOrEqual(contrast(Theme.ink(badge), ground, .light), 4.5, "badge \(i)")
+            for (i, colour) in [Theme.clean, Theme.delivered].enumerated() {
+                XCTAssertGreaterThanOrEqual(contrast(Theme.ink(colour), ground, .light), 4.5, "colour \(i)")
             }
         }
         XCTAssertEqual(rgb(Theme.ink(Theme.clean), .dark), rgb(Theme.clean, .dark))
         XCTAssertEqual(UIColor(Theme.secondary).resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark)),
                        UIColor.secondaryLabel.resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark)))
+    }
+
+    /// The badges' crest look (owner, 2026-12-06: "Let's go #6. Make sure it
+    /// has light and dark mode"): a sheet is ivory in light and navy in dark,
+    /// and its ink, grey and gold type read at 4.5:1 on the sheet and its card
+    /// in both. The gold badge names also read on the app's own page and
+    /// cards, and the crest's brass reads on its navy.
+    func testCrestLookReadsInBothLooks() {
+        XCTAssertGreaterThan(white(Crest.canvas, .light), 0.9, "ivory in light")
+        XCTAssertLessThan(white(Crest.canvas, .dark), 0.15, "navy in dark")
+        for style in [UIUserInterfaceStyle.light, .dark] {
+            for ground in [Crest.canvas, Crest.card] {
+                for (name, type) in [("ink", Crest.ink), ("soft", Crest.soft), ("gold", Crest.gold)] {
+                    XCTAssertGreaterThanOrEqual(contrast(type, ground, style), 4.5, "\(name) on the sheet, \(style.rawValue)")
+                }
+            }
+            for ground in [Theme.canvas, Theme.surface] {
+                XCTAssertGreaterThanOrEqual(contrast(Crest.gold, ground, style), 4.5, "gold badge name on the page, \(style.rawValue)")
+            }
+            XCTAssertGreaterThanOrEqual(contrast(Crest.brass, Crest.navy, style), 4.5)
+        }
+        XCTAssertEqual(rgb(Crest.navy, .light), rgb(Crest.navy, .dark), "a crest is the same in both looks")
+        XCTAssertEqual(rgb(Crest.brass, .light), rgb(Crest.brass, .dark))
     }
 
     /// Type on the primary button and on the selected chip is the opposite

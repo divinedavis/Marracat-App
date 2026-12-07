@@ -537,44 +537,19 @@ struct DealBadge: View {
     }
 }
 
-/// A badge's seal on the product page (owner, 2026-10-31, from the B3
-/// preview): its name around the rim, its own symbol in a disc of its colour.
-/// Decorative; the row beside it carries the words for VoiceOver.
+/// A badge's seal on the product page: since 2026-12-06 its crest, crowned
+/// (the "Midnight Blazer" look the owner picked for every badge; it was a
+/// disc of the badge's colour with its name around the rim). Decorative; the
+/// mark around it carries the words for VoiceOver.
 struct BadgeSeal: View {
-    let color: Color
-    /// The rim text, e.g. "MARRACAT • CLEAN •".
-    let ring: String
-    let symbol: String
+    var symbol: String
+    var monogram = false
     var size: CGFloat = 56
 
     var body: some View {
-        let chars = Array(ring + " ")
-        ZStack {
-            Circle().stroke(color, lineWidth: size * 0.03).padding(size * 0.015)
-            Circle().fill(color).frame(width: size * 0.54, height: size * 0.54)
-            Image(systemName: symbol)
-                .brandFont(.system(size: size * 0.24, weight: .bold))
-                .foregroundStyle(.white)
-            // One letter per step around the circle, starting at nine o'clock.
-            // Drawn, not laid out as Text views: twenty one-letter Texts were
-            // each an element to the accessibility audit (Contrast and
-            // Dynamic Type failures on "M", "A", "•" …, 2026-11-04) even with
-            // the seal hidden, since the row around it combines its children.
-            Canvas { ctx, box in
-                ctx.translateBy(x: box.width / 2, y: box.height / 2)
-                for i in chars.indices {
-                    var c = ctx
-                    c.rotate(by: .degrees(-90 + Double(i) / Double(chars.count) * 360))
-                    let letter = c.resolve(Text(verbatim: String(chars[i]))
-                        .brandFont(.system(size: size * 0.11, weight: .bold))
-                        .foregroundStyle(Theme.ink(color)))
-                    c.draw(letter, at: CGPoint(x: 0, y: -size * 0.37))
-                }
-            }
+        CrestMark(symbol: symbol, monogram: monogram, crown: true, size: size)
+            .frame(width: size, height: size)
             .accessibilityHidden(true)
-        }
-        .frame(width: size, height: size)
-        .accessibilityHidden(true)
     }
 }
 
@@ -584,8 +559,9 @@ struct BadgeSeal: View {
 /// name, tier and one-line meaning that sat beside each seal are still what
 /// VoiceOver reads; sighted shoppers get them from the sheet the seal opens.
 struct BadgeSealMark: View {
-    let color: Color
     let symbol: String
+    /// Marracat Clean wears the house M in place of a symbol.
+    var monogram = false
     /// "Marracat Clean"; badge names stay English everywhere.
     let name: String
     var tier: String? = nil
@@ -596,7 +572,7 @@ struct BadgeSealMark: View {
 
     var body: some View {
         // Never a smaller target than 44 pt, however small the seal is drawn.
-        ZStack { BadgeSeal(color: color, ring: Self.ring(for: name), symbol: symbol, size: size) }
+        ZStack { BadgeSeal(symbol: symbol, monogram: monogram, size: size) }
             .frame(minHeight: 44)
             .contentShape(Rectangle())
             .accessibilityElement(children: .ignore)
@@ -604,55 +580,34 @@ struct BadgeSealMark: View {
             .accessibilityValue(Text(summary))
             .accessibilityHint(explains ? Text("Shows what this badge means", comment: "VoiceOver hint on a product page badge seal") : Text(verbatim: ""))
     }
-
-    /// "Marracat Pet Safe" -> "MARRACAT • PET SAFE •"; "Certified organic"
-    /// -> "CERTIFIED • ORGANIC •".
-    static func ring(for name: String) -> String {
-        let words = name.uppercased().split(separator: " ", maxSplits: 1).map(String.init)
-        return words.count == 2 ? "\(words[0]) • \(words[1]) •" : "\(name.uppercased()) •"
-    }
 }
 
-/// Green leaf for products the brand lists as certified organic
-/// (`Product.isCertifiedOrganic`).
+/// Products the brand lists as certified organic (`Product.isCertifiedOrganic`):
+/// a leaf on the crest, as every badge is drawn.
 struct OrganicBadge: View {
     var body: some View {
-        HStack(spacing: 4) {
-            Image(systemName: "leaf.fill")
-                .brandFont(.system(size: 9, weight: .bold))
-                .foregroundStyle(.white)
-                .frame(width: 16, height: 16)
-                .background(Circle().fill(Theme.organic))
-            Text("Certified organic").brandFont(.caption2.bold()).foregroundStyle(Theme.ink(Theme.organic))
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Certified organic")
-        .accessibilityIdentifier("organicBadge")
+        CrestBadgeLabel(symbol: "leaf", title: "Certified organic")
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Certified organic")
+            .accessibilityIdentifier("organicBadge")
     }
 }
 
-/// The blue "Marracat Clean" mark: the brand publishes its full ingredient
-/// list and it clears catalog/clean_standard.md. Tap opens the standard.
+/// The "Marracat Clean" mark, a crest with the house M: the brand publishes
+/// its full ingredient list and it clears catalog/clean_standard.md. Tap
+/// opens the standard.
 struct CleanBadge: View {
     var body: some View {
-        HStack(spacing: 4) {
-            Image(systemName: "checkmark.shield.fill")
-                .brandFont(.system(size: 9, weight: .bold))
-                .foregroundStyle(.white)
-                .frame(width: 16, height: 16)
-                .background(Circle().fill(Theme.clean))
-            Text("Marracat Clean").brandFont(.caption2.bold()).foregroundStyle(Theme.ink(Theme.clean))
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Marracat Clean ingredients")
-        .accessibilityIdentifier("cleanBadge")
+        CrestBadgeLabel(symbol: "checkmark.shield", monogram: true, title: "Marracat Clean")
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Marracat Clean ingredients")
+            .accessibilityIdentifier("cleanBadge")
     }
 }
 
-/// What the blue badge means, in the shopper's words. Mirrors
+/// What the Clean badge means, in the shopper's words. Mirrors
 /// catalog/clean_standard.md; keep the two in step.
 struct CleanStandardSheet: View {
-    @Environment(\.dismiss) private var dismiss
     @State private var details = false
 
     /// (icon, short title, one line, the full wording). The one-liners lead
@@ -674,79 +629,33 @@ struct CleanStandardSheet: View {
     ]
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: 22) {
-                    VStack(spacing: 12) {
-                        Image(systemName: "checkmark.shield.fill")
-                            .brandFont(.system(size: 40, weight: .semibold))
-                            .foregroundStyle(.white)
-                            .frame(width: 84, height: 84)
-                            .background(Circle().fill(Theme.clean.gradient))
-                            .shadow(color: Theme.clean.opacity(0.35), radius: 16, y: 6)
-                            .accessibilityHidden(true)
-                        Text("Marracat Clean").brandFont(.title.bold())
-                        Text("Checked against the world\u{2019}s strictest ingredient rules, then a little stricter for textured hair and Black skin.")
-                            .brandFont(.subheadline).foregroundStyle(Theme.secondary).multilineTextAlignment(.center)
-                    }
-                    .padding(.top, 8)
-
-                    VStack(spacing: 0) {
-                        ForEach(Array(rules.enumerated()), id: \.offset) { i, rule in
-                            HStack(alignment: .top, spacing: 14) {
-                                Image(systemName: rule.icon)
-                                    .brandFont(.body.weight(.semibold))
-                                    .foregroundStyle(Theme.ink(Theme.clean))
-                                    .frame(width: 36, height: 36)
-                                    .background(Circle().fill(Theme.clean.opacity(0.14)))
-                                    .accessibilityHidden(true)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(rule.title).brandFont(.headline)
-                                    Text(rule.line).brandFont(.subheadline).foregroundStyle(Theme.secondary)
-                                }
-                                Spacer(minLength: 0)
-                            }
-                            .padding(.vertical, 12)
-                            .accessibilityElement(children: .combine)
-                            if i < rules.count - 1 { Divider().padding(.leading, 50) }
+        CrestStandardSheet(title: "Marracat Clean",
+                           summary: String(localized: "Checked against the world\u{2019}s strictest ingredient rules, then a little stricter for textured hair and Black skin."),
+                           monogram: true,
+                           rules: rules.map { ($0.icon, $0.title, $0.line) },
+                           sheetID: "cleanStandardSheet", doneID: "cleanStandardDone") {
+            DisclosureGroup(isExpanded: $details) {
+                VStack(alignment: .leading, spacing: 12) {
+                    ForEach(rules, id: \.title) { rule in
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(rule.title).brandFont(.subheadline.serif().bold()).foregroundStyle(Crest.ink)
+                            Text(rule.full).brandFont(.footnote.serif()).foregroundStyle(Crest.soft)
                         }
                     }
-                    .padding(.horizontal, 16).padding(.vertical, 4)
-                    .background(RoundedRectangle(cornerRadius: 18).fill(Theme.surface))
-
-                    DisclosureGroup(isExpanded: $details) {
-                        VStack(alignment: .leading, spacing: 12) {
-                            ForEach(rules, id: \.title) { rule in
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Text(rule.title).brandFont(.subheadline.bold())
-                                    Text(rule.full).brandFont(.footnote).foregroundStyle(Theme.secondary)
-                                }
-                            }
-                            Text("Read from the brand\u{2019}s own published ingredient list at catalog build time. It is a check on the formula, not a safety certification, medical advice, or a claim that the product is registered to sell in any particular country. Petrolatum, mineral oil, linear silicones, the lye in traditional soap and paraffin candle wax are allowed.")
-                                .brandFont(.caption).foregroundStyle(Theme.secondary)
-                        }
-                        .padding(.top, 10)
-                    } label: {
-                        Text("Read the full standard").brandFont(.subheadline.weight(.semibold))
-                    }
-                    .tint(Theme.clean)
-                    .accessibilityIdentifier("cleanStandardDetails")
+                    Text("Read from the brand\u{2019}s own published ingredient list at catalog build time. It is a check on the formula, not a safety certification, medical advice, or a claim that the product is registered to sell in any particular country. Petrolatum, mineral oil, linear silicones, the lye in traditional soap and paraffin candle wax are allowed.")
+                        .brandFont(.caption).foregroundStyle(Crest.soft)
                 }
-                .padding(20)
+                .padding(.top, 10)
+            } label: {
+                Text("Read the full standard").brandFont(.subheadline.serif().weight(.semibold)).foregroundStyle(Crest.gold)
             }
-            .background(Theme.canvas)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }.accessibilityIdentifier("cleanStandardDone")
-                }
-            }
+            .tint(Crest.gold)
+            .accessibilityIdentifier("cleanStandardDetails")
         }
-        .accessibilityIdentifier("cleanStandardSheet")
     }
 }
 
-/// A quality-label mark beside the Clean shield: Marracat Clear Scent on
+/// A quality-label mark beside the Clean crest: Marracat Clear Scent on
 /// fragrance, Marracat Safer Clean on household cleaners, Marracat Clean Food
 /// on groceries, Marracat Baby Safe on baby products, Marracat Natural Fiber
 /// and Marracat Safe Fabric on clothing, Marracat Lab Verified on wellness,
@@ -785,20 +694,6 @@ struct QualityLabelBadge: View {
             case .petSafe: "pawprint.fill"
             case .trueMaterial, .trueMaterialVeg: "bag.fill"
             case .naturalHome, .naturalHomeCertified: "house.fill"
-            }
-        }
-        var color: Color {
-            switch self {
-            case .clearScent: Theme.scent
-            case .saferClean: Theme.saferClean
-            case .cleanFood: Theme.cleanFood
-            case .babySafe: Theme.babySafe
-            case .naturalFiber, .naturalFiberOrganic: Theme.naturalFiber
-            case .safeFabric: Theme.safeFabric
-            case .labVerified: Theme.labVerified
-            case .petSafe: Theme.petSafe
-            case .trueMaterial, .trueMaterialVeg: Theme.trueMaterial
-            case .naturalHome, .naturalHomeCertified: Theme.naturalHome
             }
         }
         var id: String {
@@ -859,18 +754,10 @@ struct QualityLabelBadge: View {
     let label: Label
 
     var body: some View {
-        HStack(spacing: 4) {
-            Image(systemName: label.icon)
-                .brandFont(.system(size: 9, weight: .bold))
-                .foregroundStyle(.black)
-                .frame(width: 16, height: 16)
-                .background(Circle().fill(label.color))
-            Text(label.title)
-                .brandFont(.caption2.bold()).foregroundStyle(Theme.ink(label.color)).lineLimit(1).minimumScaleFactor(0.8)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(label.title)
-        .accessibilityIdentifier("\(label.id)Badge")
+        CrestBadgeLabel(symbol: label.icon, title: label.title)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(label.title)
+            .accessibilityIdentifier("\(label.id)Badge")
     }
 }
 
@@ -880,7 +767,6 @@ struct QualityLabelBadge: View {
 /// pet_standard.md, material_standard.md, home_standard.md); keep the pairs in step.
 struct QualityLabelStandardSheet: View {
     let label: QualityLabelBadge.Label
-    @Environment(\.dismiss) private var dismiss
 
     static func rules(_ label: QualityLabelBadge.Label) -> [(icon: String, title: String, line: String)] {
         switch label {
@@ -938,86 +824,30 @@ struct QualityLabelStandardSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: 22) {
-                    VStack(spacing: 12) {
-                        Image(systemName: label.icon)
-                            .brandFont(.system(size: 38, weight: .semibold))
-                            .foregroundStyle(.black)
-                            .frame(width: 84, height: 84)
-                            .background(Circle().fill(label.color.gradient))
-                            .accessibilityHidden(true)
-                        Text(label.title).brandFont(.title.bold()).multilineTextAlignment(.center)
-                        Text(label.summary)
-                            .brandFont(.subheadline).foregroundStyle(Theme.secondary).multilineTextAlignment(.center)
-                    }
-                    .padding(.top, 8)
-                    VStack(spacing: 0) {
-                        let rules = Self.rules(label)
-                        ForEach(Array(rules.enumerated()), id: \.offset) { i, rule in
-                            HStack(alignment: .top, spacing: 14) {
-                                Image(systemName: rule.icon)
-                                    .brandFont(.body.weight(.semibold))
-                                    .foregroundStyle(Theme.ink(label.color))
-                                    .frame(width: 36, height: 36)
-                                    .background(Circle().fill(label.color.opacity(0.14)))
-                                    .accessibilityHidden(true)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(rule.title).brandFont(.headline)
-                                    Text(rule.line).brandFont(.subheadline).foregroundStyle(Theme.secondary)
-                                }
-                                Spacer(minLength: 0)
-                            }
-                            .padding(.vertical, 12)
-                            .accessibilityElement(children: .combine)
-                            if i < rules.count - 1 { Divider().padding(.leading, 50) }
-                        }
-                    }
-                    .padding(.horizontal, 16).padding(.vertical, 4)
-                    .background(RoundedRectangle(cornerRadius: 18).fill(Theme.surface))
-                    Text("Read from the ingredient list the brand publishes, at catalog build time. A product without a published list isn\u{2019}t badged. It is a check on the list, not a lab test.")
-                        .brandFont(.caption).foregroundStyle(Theme.secondary)
-                }
-                .padding(20)
-            }
-            .background(Theme.canvas)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }.accessibilityIdentifier("\(label.id)StandardDone")
-                }
-            }
+        CrestStandardSheet(title: label.title, summary: label.summary, symbol: label.icon, rules: Self.rules(label),
+                           sheetID: "\(label.id)StandardSheet", doneID: "\(label.id)StandardDone") {
+            Text("Read from the ingredient list the brand publishes, at catalog build time. A product without a published list isn\u{2019}t badged. It is a check on the list, not a lab test.")
+                .brandFont(.caption).foregroundStyle(Crest.soft)
         }
-        .accessibilityIdentifier("\(label.id)StandardSheet")
     }
 }
 
-/// The gold "Marracat True Metal" mark on jewelry: every metal the listing
+/// The "Marracat True Metal" crest on jewelry: every metal the listing
 /// names is real and solid (catalog/metal_standard.md). With `ethical`, the
 /// Ethically Sourced tier.
 struct TrueMetalBadge: View {
     var ethical = false
 
     var body: some View {
-        HStack(spacing: 4) {
-            Image(systemName: "seal.fill")
-                .brandFont(.system(size: 9, weight: .bold))
-                .foregroundStyle(.black)
-                .frame(width: 16, height: 16)
-                .background(Circle().fill(Theme.metal))
-            Text(ethical ? "Marracat True Metal · Ethically Sourced" : "Marracat True Metal")
-                .brandFont(.caption2.bold()).foregroundStyle(Theme.ink(Theme.metal)).lineLimit(1).minimumScaleFactor(0.8)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(ethical ? "Marracat True Metal, ethically sourced" : "Marracat True Metal")
-        .accessibilityIdentifier("trueMetalBadge")
+        CrestBadgeLabel(symbol: "seal", title: ethical ? "Marracat True Metal · Ethically Sourced" : "Marracat True Metal")
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(ethical ? "Marracat True Metal, ethically sourced" : "Marracat True Metal")
+            .accessibilityIdentifier("trueMetalBadge")
     }
 }
 
-/// What the gold badge means. Mirrors catalog/metal_standard.md; keep the two in step.
+/// What the True Metal badge means. Mirrors catalog/metal_standard.md; keep the two in step.
 struct TrueMetalStandardSheet: View {
-    @Environment(\.dismiss) private var dismiss
 
     static let rules: [(icon: String, title: String, line: String)] = [
         ("seal", String(localized: "Solid, real metal", comment: "True Metal badge standard sheet: a rule (short title or one line)"), String(localized: "10k+ gold, sterling silver, platinum, 316L steel, titanium or niobium.", comment: "True Metal badge standard sheet: a rule (short title or one line)")),
@@ -1027,57 +857,13 @@ struct TrueMetalStandardSheet: View {
     ]
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: 22) {
-                    VStack(spacing: 12) {
-                        Image(systemName: "seal.fill")
-                            .brandFont(.system(size: 40, weight: .semibold))
-                            .foregroundStyle(.black)
-                            .frame(width: 84, height: 84)
-                            .background(Circle().fill(Theme.metal.gradient))
-                            .accessibilityHidden(true)
-                        Text("Marracat True Metal").brandFont(.title.bold())
-                        Text("Every metal the brand names is the real thing, and it\u{2019}s safe on skin.")
-                            .brandFont(.subheadline).foregroundStyle(Theme.secondary).multilineTextAlignment(.center)
-                    }
-                    .padding(.top, 8)
-                    VStack(spacing: 0) {
-                        ForEach(Array(Self.rules.enumerated()), id: \.offset) { i, rule in
-                            HStack(alignment: .top, spacing: 14) {
-                                Image(systemName: rule.icon)
-                                    .brandFont(.body.weight(.semibold))
-                                    .foregroundStyle(Theme.ink(Theme.metal))
-                                    .frame(width: 36, height: 36)
-                                    .background(Circle().fill(Theme.metal.opacity(0.14)))
-                                    .accessibilityHidden(true)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(rule.title).brandFont(.headline)
-                                    Text(rule.line).brandFont(.subheadline).foregroundStyle(Theme.secondary)
-                                }
-                                Spacer(minLength: 0)
-                            }
-                            .padding(.vertical, 12)
-                            .accessibilityElement(children: .combine)
-                            if i < Self.rules.count - 1 { Divider().padding(.leading, 50) }
-                        }
-                    }
-                    .padding(.horizontal, 16).padding(.vertical, 4)
-                    .background(RoundedRectangle(cornerRadius: 18).fill(Theme.surface))
-                    Text("Read from what the brand publishes about the piece at catalog build time. A listing that doesn\u{2019}t name its metal isn\u{2019}t badged. It is a check on the listing, not an assay or a certification.")
-                        .brandFont(.caption).foregroundStyle(Theme.secondary)
-                }
-                .padding(20)
-            }
-            .background(Theme.canvas)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }.accessibilityIdentifier("trueMetalStandardDone")
-                }
-            }
+        CrestStandardSheet(title: "Marracat True Metal",
+                           summary: String(localized: "Every metal the brand names is the real thing, and it\u{2019}s safe on skin."),
+                           symbol: "seal", rules: Self.rules,
+                           sheetID: "trueMetalStandardSheet", doneID: "trueMetalStandardDone") {
+            Text("Read from what the brand publishes about the piece at catalog build time. A listing that doesn\u{2019}t name its metal isn\u{2019}t badged. It is a check on the listing, not an assay or a certification.")
+                .brandFont(.caption).foregroundStyle(Crest.soft)
         }
-        .accessibilityIdentifier("trueMetalStandardSheet")
     }
 }
 
@@ -1089,7 +875,8 @@ struct BadgeIconRow: View {
     let product: Product
 
     fileprivate struct Mark: Identifiable {
-        let id: String, symbol: String, color: Color, ink: Color, name: String
+        let id: String, symbol: String, name: String
+        var monogram = false
     }
 
     private var marks: [Mark] { Self.marks(for: product) }
@@ -1102,14 +889,14 @@ struct BadgeIconRow: View {
 
     fileprivate static func marks(for product: Product) -> [Mark] {
         var out: [Mark] = []
-        if product.isCertifiedOrganic { out.append(.init(id: "organicBadge", symbol: "leaf.fill", color: Theme.organic, ink: .white, name: "Certified organic")) }
-        if product.isMarracatClean { out.append(.init(id: "cleanBadge", symbol: "checkmark.shield.fill", color: Theme.clean, ink: .white, name: "Marracat Clean ingredients")) }
+        if product.isCertifiedOrganic { out.append(.init(id: "organicBadge", symbol: "leaf.fill", name: "Certified organic")) }
+        if product.isMarracatClean { out.append(.init(id: "cleanBadge", symbol: "checkmark.shield.fill", name: "Marracat Clean ingredients", monogram: true)) }
         if product.isMarracatTrueMetal {
-            out.append(.init(id: "trueMetalBadge", symbol: "seal.fill", color: Theme.metal, ink: .black,
+            out.append(.init(id: "trueMetalBadge", symbol: "seal.fill",
                              name: product.isEthicallySourced ? "Marracat True Metal, ethically sourced" : "Marracat True Metal"))
         }
         for label in QualityLabelBadge.Label.all(for: product) {
-            out.append(.init(id: "\(label.id)Badge", symbol: label.icon, color: label.color, ink: .black, name: label.title))
+            out.append(.init(id: "\(label.id)Badge", symbol: label.icon, name: label.title))
         }
         return out
     }
@@ -1117,13 +904,10 @@ struct BadgeIconRow: View {
     var body: some View {
         let marks = marks
         if !marks.isEmpty {
-            HStack(spacing: 5) {
+            HStack(spacing: 4) {
                 ForEach(marks) { m in
-                    Image(systemName: m.symbol)
-                        .brandFont(.system(size: 10, weight: .bold))
-                        .foregroundStyle(m.ink)
-                        .frame(width: 20, height: 20)
-                        .background(Circle().fill(m.color))
+                    CrestMark(symbol: m.symbol, monogram: m.monogram, size: 22)
+                        .shadow(color: .black.opacity(0.3), radius: 1.5, y: 1)
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(m.name)
                         .accessibilityIdentifier(m.id)
@@ -1136,10 +920,11 @@ struct BadgeIconRow: View {
 }
 
 /// A product's badges on a grid tile: a tab hanging from the photo's top
-/// right corner, one coloured segment per badge (owner, 2026-11-20, picked
+/// right corner, one segment per badge (navy, its symbol in gold, since the
+/// crest look of 2026-12-06) (owner, 2026-11-20, picked
 /// "5 · Corner tab" from five previews; the grid tiles showed no badge at
 /// all, so a list narrowed to Safe Fabric looked like any other). The same
-/// icons, colours and names as `BadgeIconRow` on the row cards.
+/// symbols and names as `BadgeIconRow` on the row cards.
 struct BadgeCornerTab: View {
     let product: Product
 
@@ -1150,19 +935,28 @@ struct BadgeCornerTab: View {
         if !marks.isEmpty {
             VStack(spacing: 0) {
                 ForEach(marks) { m in
-                    Image(systemName: m.symbol)
-                        .brandFont(.system(size: 12, weight: .bold))
-                        .foregroundStyle(m.ink)
-                        // The first hangs from the photo's edge: a little taller.
-                        .padding(.top, m.id == marks.first?.id ? 3 : 0)
-                        .frame(width: Self.width, height: m.id == marks.first?.id ? 30 : 27)
-                        .background(m.color)
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(m.name)
-                        .accessibilityIdentifier(m.id)
+                    Group {
+                        if m.monogram {
+                            CrestMonogram(size: 15)
+                        } else {
+                            Image(systemName: m.symbol).brandFont(.system(size: 12, weight: .medium))
+                        }
+                    }
+                    .foregroundStyle(Crest.brass)
+                    // The first hangs from the photo's edge: a little taller.
+                    .padding(.top, m.id == marks.first?.id ? 3 : 0)
+                    .frame(width: Self.width, height: m.id == marks.first?.id ? 30 : 27)
+                    .overlay(alignment: .bottom) {
+                        if m.id != marks.last?.id { Rectangle().fill(Crest.brass.opacity(0.45)).frame(width: 14, height: 0.5) }
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(m.name)
+                    .accessibilityIdentifier(m.id)
                 }
             }
+            .background(Crest.navy)
             .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: 8, bottomTrailingRadius: 8))
+            .overlay(UnevenRoundedRectangle(bottomLeadingRadius: 8, bottomTrailingRadius: 8).strokeBorder(Crest.brass.opacity(0.8), lineWidth: 0.75))
             .shadow(color: .black.opacity(0.25), radius: 3, y: 2)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("badgeCornerTab")

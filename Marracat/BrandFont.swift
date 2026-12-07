@@ -19,6 +19,9 @@ struct BrandFont: Equatable {
     var weight: Font.Weight = .regular
     var isItalic = false
     var isMonospaced = false
+    /// The system serif (New York): the badge sheets' crest look only
+    /// (owner, 2026-12-06, "heritage old money"). Same weight cap.
+    var isSerif = false
 
     /// The heaviest weight the app draws.
     static let heaviest = Font.Weight.medium
@@ -46,6 +49,7 @@ struct BrandFont: Equatable {
     func weight(_ weight: Font.Weight) -> BrandFont { var f = self; f.weight = weight; return f }
     func italic() -> BrandFont { var f = self; f.isItalic = true; return f }
     func monospaced() -> BrandFont { var f = self; f.isMonospaced = true; return f }
+    func serif() -> BrandFont { var f = self; f.isSerif = true; return f }
 
     /// Asked for as semibold or heavier: emphasis, drawn at `heaviest`.
     var isHeavy: Bool { [Font.Weight.semibold, .bold, .heavy, .black].contains(weight) }
@@ -54,7 +58,7 @@ struct BrandFont: Equatable {
     var shownWeight: Font.Weight { isHeavy ? Self.heaviest : weight }
 
     var font: Font {
-        let design: Font.Design = isMonospaced ? .monospaced : .default
+        let design: Font.Design = isMonospaced ? .monospaced : isSerif ? .serif : .default
         let font: Font = switch size {
         case .style(let style): .system(style, design: design, weight: shownWeight)
         case .fixed(let points): .system(size: points, weight: shownWeight, design: design)

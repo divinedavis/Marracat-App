@@ -22,6 +22,14 @@ final class BrandFontTests: XCTestCase {
         XCTAssertEqual(BrandFont.body.weight(.medium).shownWeight, .medium)
     }
 
+    /// The badge sheets set type in the system serif (New York, the crest
+    /// look of 2026-12-06), under the same weight cap.
+    func testSerifIsTheSystemSerifAndStillNeverBold() {
+        XCTAssertEqual(BrandFont.title.serif().font, Font.system(.title, design: .serif, weight: .regular))
+        XCTAssertEqual(BrandFont.headline.serif().font, Font.system(.headline, design: .serif, weight: .medium))
+        XCTAssertEqual(BrandFont.subheadline.serif().bold().shownWeight, .medium)
+    }
+
     /// The face is the system's: the same font `Font` itself would give.
     func testTheFaceIsTheSystems() {
         XCTAssertEqual(BrandFont.subheadline.font, Font.system(.subheadline, design: .default, weight: .regular))

@@ -60,35 +60,13 @@ enum Theme {
     static let inverse = grey(light: 0.09, dark: 1)
     /// The Filters and Sort pill that floats over a grid.
     static let floating = grey(light: 0.09, dark: 0.95)
-    /// The one colour outside the greys: the certified-organic leaf.
-    static let organic = Color(red: 0.30, green: 0.69, blue: 0.31)
-    /// And the second: the Marracat Clean ingredient badge, blue.
+    /// The one colour outside the greys besides Delivered: links on the
+    /// Orders page. It was the Marracat Clean badge's blue until the badges
+    /// became gold crests on navy (`Crest`, 2026-12-06).
     static let clean = Color(red: 0.25, green: 0.56, blue: 0.96)
     /// Order progress: the filled steps of an order and its Delivered badge
     /// (owner, 2026-11-10, "The product, big"). iOS's own system green.
     static let delivered = Color(red: 0.19, green: 0.82, blue: 0.35)
-    /// And the third: the Marracat True Metal jewelry badge, warm gold.
-    static let metal = Color(red: 0.86, green: 0.68, blue: 0.30)
-    /// The Marracat Clear Scent fragrance badge, soft violet.
-    static let scent = Color(red: 0.66, green: 0.55, blue: 0.95)
-    /// The Marracat Safer Clean household badge, fresh green.
-    static let saferClean = Color(red: 0.36, green: 0.78, blue: 0.52)
-    /// The Marracat Clean Food grocery badge, warm orange.
-    static let cleanFood = Color(red: 0.96, green: 0.58, blue: 0.24)
-    /// The Marracat Baby Safe badge, soft sky blue.
-    static let babySafe = Color(red: 0.45, green: 0.72, blue: 0.96)
-    /// The Marracat Natural Fiber clothing badge, flax tan.
-    static let naturalFiber = Color(red: 0.84, green: 0.72, blue: 0.52)
-    /// The Marracat Safe Fabric clothing badge, teal.
-    static let safeFabric = Color(red: 0.30, green: 0.76, blue: 0.74)
-    /// The Marracat Lab Verified wellness badge, lab violet.
-    static let labVerified = Color(red: 0.64, green: 0.56, blue: 0.98)
-    /// The Marracat Pet Safe badge, paw coral.
-    static let petSafe = Color(red: 0.98, green: 0.52, blue: 0.48)
-    /// The Marracat True Material bag badge, saddle brown.
-    static let trueMaterial = Color(red: 0.78, green: 0.55, blue: 0.36)
-    /// The Marracat Natural Home badge, sage green.
-    static let naturalHome = Color(red: 0.60, green: 0.78, blue: 0.56)
 
     static let chipColors: [Color] = [
         grey(light: 0.92, dark: 0.20), grey(light: 0.90, dark: 0.24), grey(light: 0.93, dark: 0.17), grey(light: 0.88, dark: 0.28),

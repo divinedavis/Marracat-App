@@ -1477,7 +1477,7 @@ final class MarracatUITests2: MarracatUITestCase {
         snap("organic")
     }
 
-    func testMarracatCleanHairItemsShowBlueBadgeAndExplainIt() {
+    func testMarracatCleanHairItemsShowCleanCrestAndExplainIt() {
         let field = app.storeSearchField()
         XCTAssertTrue(field.appears(timeout: 10))
         field.tap()
@@ -1490,7 +1490,7 @@ final class MarracatUITests2: MarracatUITestCase {
         let title = any("resultTitle")
         XCTAssertTrue(title.appears(timeout: 5))
         XCTAssertTrue(any("cleanBadge").appears(timeout: 5),
-                      "a product that clears the clean standard should carry the blue badge in results")
+                      "a product that clears the clean standard should carry the Clean crest in results")
         snap("clean-results")
 
         title.tap()

@@ -502,13 +502,13 @@ struct ProductDetailView: View {
             || !QualityLabelBadge.Label.all(for: p).isEmpty {
             HStack(spacing: size * 0.18) {
                 if p.isCertifiedOrganic {
-                    BadgeSealMark(color: Theme.organic, symbol: "leaf.fill", name: "Certified organic",
+                    BadgeSealMark(symbol: "leaf.fill", name: "Certified organic",
                                   summary: "Certified organic by the brand\u{2019}s certifier.", explains: false, size: size)
                         .accessibilityIdentifier("organicSeal")
                 }
                 if p.isMarracatClean {
                     Button { showCleanStandard = true } label: {
-                        BadgeSealMark(color: Theme.clean, symbol: "checkmark.shield.fill", name: "Marracat Clean",
+                        BadgeSealMark(symbol: "checkmark.shield.fill", monogram: true, name: "Marracat Clean",
                                       summary: "Its ingredient list is published, with nothing on it banned in any major market.", size: size)
                     }
                     .buttonStyle(.plain)
@@ -516,7 +516,7 @@ struct ProductDetailView: View {
                 }
                 if p.isMarracatTrueMetal {
                     Button { showTrueMetalStandard = true } label: {
-                        BadgeSealMark(color: Theme.metal, symbol: "checkmark.seal.fill", name: "Marracat True Metal",
+                        BadgeSealMark(symbol: "checkmark.seal.fill", name: "Marracat True Metal",
                                       tier: p.isEthicallySourced ? "Ethically Sourced" : nil,
                                       summary: String(localized: "Every metal the brand names is the real thing, and it\u{2019}s safe on skin."), size: size)
                     }
@@ -526,7 +526,7 @@ struct ProductDetailView: View {
                 ForEach(QualityLabelBadge.Label.all(for: p), id: \.self) { label in
                     let parts = label.title.components(separatedBy: " · ")
                     Button { labelStandard = label } label: {
-                        BadgeSealMark(color: label.color, symbol: label.icon, name: parts[0],
+                        BadgeSealMark(symbol: label.icon, name: parts[0],
                                       tier: parts.count > 1 ? parts[1] : nil, summary: label.summary, size: size)
                     }
                     .buttonStyle(.plain)

@@ -66,26 +66,26 @@ struct ProductFilters: Hashable {
         }
 
         /// The Type-led tile (owner, 2026-11-11, picked "4. Type-led" of five
-        /// previews): the badge colour, its product-card symbol, and the
-        /// words set big. Colours and symbols as BadgeIconRow draws them.
-        var tile: (color: Color, symbol: String, kicker: String, word: String)? {
+        /// previews) in the crest look since 2026-12-06: the badge's crest,
+        /// a kicker, and the words set big. Symbols as BadgeIconRow draws them.
+        var tile: (symbol: String, kicker: String, word: String)? {
             let word = shortTitle.uppercased()
             switch self {
             case .inStock, .onSale: return nil
-            case .organic: return (Theme.organic, "leaf.fill", "CERTIFIED", "ORGANIC")
-            case .clean: return (Theme.clean, "checkmark.shield.fill", "MARRACAT", word)
-            case .trueMetal: return (Theme.metal, "seal.fill", "MARRACAT", word)
-            case .ethicallySourced: return (Theme.metal, "globe.europe.africa.fill", "MARRACAT", word)
-            case .clearScent: return (Theme.scent, "drop.fill", "MARRACAT", word)
-            case .saferClean: return (Theme.saferClean, "leaf.fill", "MARRACAT", word)
-            case .cleanFood: return (Theme.cleanFood, "carrot.fill", "MARRACAT", word)
-            case .babySafe: return (Theme.babySafe, "heart.fill", "MARRACAT", word)
-            case .naturalFiber: return (Theme.naturalFiber, "tshirt.fill", "MARRACAT", word)
-            case .safeFabric: return (Theme.safeFabric, "checkmark.shield.fill", "MARRACAT", word)
-            case .labVerified: return (Theme.labVerified, "flask.fill", "MARRACAT", word)
-            case .petSafe: return (Theme.petSafe, "pawprint.fill", "MARRACAT", word)
-            case .trueMaterial: return (Theme.trueMaterial, "bag.fill", "MARRACAT", word)
-            case .naturalHome: return (Theme.naturalHome, "house.fill", "MARRACAT", word)
+            case .organic: return ("leaf.fill", "CERTIFIED", "ORGANIC")
+            case .clean: return ("checkmark.shield.fill", "MARRACAT", word)
+            case .trueMetal: return ("seal.fill", "MARRACAT", word)
+            case .ethicallySourced: return ("globe.europe.africa.fill", "MARRACAT", word)
+            case .clearScent: return ("drop.fill", "MARRACAT", word)
+            case .saferClean: return ("leaf.fill", "MARRACAT", word)
+            case .cleanFood: return ("carrot.fill", "MARRACAT", word)
+            case .babySafe: return ("heart.fill", "MARRACAT", word)
+            case .naturalFiber: return ("tshirt.fill", "MARRACAT", word)
+            case .safeFabric: return ("checkmark.shield.fill", "MARRACAT", word)
+            case .labVerified: return ("flask.fill", "MARRACAT", word)
+            case .petSafe: return ("pawprint.fill", "MARRACAT", word)
+            case .trueMaterial: return ("bag.fill", "MARRACAT", word)
+            case .naturalHome: return ("house.fill", "MARRACAT", word)
             }
         }
 
@@ -878,7 +878,7 @@ struct FilterSheet: View {
             VStack(spacing: 5) {
                 Group {
                     if let look = badge?.tile {
-                        BadgeTypeTile(color: look.color, symbol: look.symbol, kicker: look.kicker, word: look.word)
+                        BadgeTypeTile(symbol: look.symbol, monogram: badge == .clean, kicker: look.kicker, word: look.word)
                     } else if group == .country, let flag = BrandCountry.flag(option.id) {
                         FlagTile(flag: flag)
                     } else if option.image == nil, let swatch {
@@ -1048,7 +1048,7 @@ struct CleanEmptyState: View {
 
     var body: some View {
         VStack(spacing: 10) {
-            Image(systemName: "checkmark.shield").brandFont(.largeTitle).foregroundStyle(Theme.ink(Theme.clean))
+            CrestMark(monogram: true, crown: true, size: 52)
             Text("No Marracat Clean products here yet").brandFont(.headline)
             Text("The badge covers hair care, skincare, makeup, face and body washes, and candles whose brands publish what's in them.")
                 .brandFont(.subheadline).foregroundStyle(Theme.secondary).multilineTextAlignment(.center)
@@ -1204,41 +1204,41 @@ struct FilterBar: View {
                 }
                 // The same for jewelry: only where something listed is True Metal.
                 if filters.offers.contains(.trueMetal) || products.contains(where: \.isMarracatTrueMetal) {
-                    labelToggle(.trueMetal, icon: "seal.fill", color: Theme.metal, id: "trueMetalToggle")
+                    labelToggle(.trueMetal, icon: "seal.fill", id: "trueMetalToggle")
                 }
                 // …for fragrance (Clear Scent) and household cleaners (Safer Clean).
                 if filters.offers.contains(.clearScent) || products.contains(where: \.isMarracatClearScent) {
-                    labelToggle(.clearScent, icon: "drop.fill", color: Theme.scent, id: "clearScentToggle")
+                    labelToggle(.clearScent, icon: "drop.fill", id: "clearScentToggle")
                 }
                 if filters.offers.contains(.saferClean) || products.contains(where: \.isMarracatSaferClean) {
-                    labelToggle(.saferClean, icon: "leaf.fill", color: Theme.saferClean, id: "saferCleanToggle")
+                    labelToggle(.saferClean, icon: "leaf.fill", id: "saferCleanToggle")
                 }
                 // …for groceries (Clean Food) and baby products (Baby Safe).
                 if filters.offers.contains(.cleanFood) || products.contains(where: \.isMarracatCleanFood) {
-                    labelToggle(.cleanFood, icon: "carrot.fill", color: Theme.cleanFood, id: "cleanFoodToggle")
+                    labelToggle(.cleanFood, icon: "carrot.fill", id: "cleanFoodToggle")
                 }
                 if filters.offers.contains(.babySafe) || products.contains(where: \.isMarracatBabySafe) {
-                    labelToggle(.babySafe, icon: "heart.fill", color: Theme.babySafe, id: "babySafeToggle")
+                    labelToggle(.babySafe, icon: "heart.fill", id: "babySafeToggle")
                 }
                 // …and for clothing (Natural Fiber, Safe Fabric).
                 if filters.offers.contains(.naturalFiber) || products.contains(where: \.isMarracatNaturalFiber) {
-                    labelToggle(.naturalFiber, icon: "tshirt.fill", color: Theme.naturalFiber, id: "naturalFiberToggle")
+                    labelToggle(.naturalFiber, icon: "tshirt.fill", id: "naturalFiberToggle")
                 }
                 if filters.offers.contains(.safeFabric) || products.contains(where: \.isMarracatSafeFabric) {
-                    labelToggle(.safeFabric, icon: "checkmark.shield.fill", color: Theme.safeFabric, id: "safeFabricToggle")
+                    labelToggle(.safeFabric, icon: "checkmark.shield.fill", id: "safeFabricToggle")
                 }
                 // …and for wellness, pets, bags and home.
                 if filters.offers.contains(.labVerified) || products.contains(where: \.isMarracatLabVerified) {
-                    labelToggle(.labVerified, icon: "flask.fill", color: Theme.labVerified, id: "labVerifiedToggle")
+                    labelToggle(.labVerified, icon: "flask.fill", id: "labVerifiedToggle")
                 }
                 if filters.offers.contains(.petSafe) || products.contains(where: \.isMarracatPetSafe) {
-                    labelToggle(.petSafe, icon: "pawprint.fill", color: Theme.petSafe, id: "petSafeToggle")
+                    labelToggle(.petSafe, icon: "pawprint.fill", id: "petSafeToggle")
                 }
                 if filters.offers.contains(.trueMaterial) || products.contains(where: \.isMarracatTrueMaterial) {
-                    labelToggle(.trueMaterial, icon: "bag.fill", color: Theme.trueMaterial, id: "trueMaterialToggle")
+                    labelToggle(.trueMaterial, icon: "bag.fill", id: "trueMaterialToggle")
                 }
                 if filters.offers.contains(.naturalHome) || products.contains(where: \.isMarracatNaturalHome) {
-                    labelToggle(.naturalHome, icon: "house.fill", color: Theme.naturalHome, id: "naturalHomeToggle")
+                    labelToggle(.naturalHome, icon: "house.fill", id: "naturalHomeToggle")
                 }
             }
             .padding(.horizontal, 12)
@@ -1277,15 +1277,9 @@ struct FilterBar: View {
         return Button {
             if on { filters.offers.remove(.clean) } else { filters.offers.insert(.clean) }
         } label: {
-            // Just the shield, the same mark the badge carries; VoiceOver
+            // Just the crest, the same mark the badge carries; VoiceOver
             // still hears "Marracat Clean only".
-            Image(systemName: "checkmark.shield.fill")
-                .brandFont(.subheadline.weight(.semibold))
-                .foregroundStyle(on ? Color.white : Theme.ink(Theme.clean))
-                .padding(.horizontal, 12).padding(.vertical, 8)
-            .background(Capsule().fill(on ? Theme.clean : Theme.field))
-            .foregroundStyle(on ? Color.white : Color.primary)
-            .overlay(Capsule().stroke(on ? Theme.clean : Theme.hairline, lineWidth: 1))
+            crestPill(symbol: "checkmark.shield.fill", monogram: true, on: on)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Marracat Clean only")
@@ -1296,25 +1290,29 @@ struct FilterBar: View {
 
     /// One tap to see only products carrying one of the quality labels (True
     /// Metal, Clear Scent, Safer Clean, Clean Food, Baby Safe, Natural Fiber, Safe Fabric, Lab Verified,
-    /// Pet Safe, True Material, Natural Home), beside the Clean shield: the badge's
-    /// own mark, filled when on.
-    private func labelToggle(_ offer: ProductFilters.Offer, icon: String, color: Color, id: String) -> some View {
+    /// Pet Safe, True Material, Natural Home), beside the Clean crest: the
+    /// badge's own crest, on navy edged in gold when on.
+    private func labelToggle(_ offer: ProductFilters.Offer, icon: String, id: String) -> some View {
         let on = filters.offers.contains(offer)
         return Button {
             if on { filters.offers.remove(offer) } else { filters.offers.insert(offer) }
         } label: {
-            Image(systemName: icon)
-                .brandFont(.subheadline.weight(.semibold))
-                .foregroundStyle(on ? Color.black : Theme.ink(color))
-                .padding(.horizontal, 12).padding(.vertical, 8)
-                .background(Capsule().fill(on ? color : Theme.field))
-                .overlay(Capsule().stroke(on ? color : Theme.hairline, lineWidth: 1))
+            crestPill(symbol: icon, on: on)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(offer.title) only")
         .accessibilityValue(on ? "On" : "Off")
         .accessibilityAddTraits(on ? .isSelected : [])
         .accessibilityIdentifier(id)
+    }
+
+    /// A badge toggle's pill: the badge's crest on the field grey when off,
+    /// on navy with a gold edge when on (the crest look, 2026-12-06).
+    private func crestPill(symbol: String, monogram: Bool = false, on: Bool) -> some View {
+        CrestMark(symbol: symbol, monogram: monogram, size: 20)
+            .padding(.horizontal, 12).padding(.vertical, 6)
+            .background(Capsule().fill(on ? Crest.navy : Theme.field))
+            .overlay(Capsule().stroke(on ? Crest.brass : Theme.hairline, lineWidth: on ? 1.5 : 1))
     }
 
     private var activeChips: [(label: String, remove: () -> Void)] {
@@ -1365,39 +1363,34 @@ struct FilterBar: View {
 }
 
 /// A badge as a filter tile, the "Type-led" look (owner, 2026-11-11, picked
-/// from five previews): a soft block of the badge colour, "MARRACAT" and the
-/// badge's symbol along the top, and its name set big and heavy beneath, in
-/// a deep shade of the same colour.
+/// from five previews), in the crest look since 2026-12-06: a gold-edged
+/// card, the kicker in gold and the badge's crest along the top, and its
+/// name set big beneath in serif. Ivory in light, navy in dark.
 struct BadgeTypeTile: View {
-    let color: Color
     let symbol: String
+    var monogram = false
     let kicker: String
     let word: String
 
     var body: some View {
-        let ground = Self.mix(color, toward: .white, 0.72)
-        let ink = Self.mix(color, toward: .black, 0.55)
         let lines = word.split(separator: " ").map(String.init)
         let longest = lines.map(\.count).max() ?? 0
         GeometryReader { box in
             let w = box.size.width
             VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 2) {
+                HStack(alignment: .top, spacing: 2) {
                     Text(verbatim: kicker)
-                        .brandFont(.system(size: w * 0.085, weight: .bold))
+                        .brandFont(.system(size: w * 0.08, weight: .medium))
                         .tracking(w * 0.016)
-                        .foregroundStyle(ink.opacity(0.75))
+                        .foregroundStyle(Crest.gold)
                         .lineLimit(1).minimumScaleFactor(0.6)
                     Spacer(minLength: 0)
-                    Image(systemName: symbol)
-                        .brandFont(.system(size: w * 0.15, weight: .semibold))
-                        .foregroundStyle(ink)
+                    CrestMark(symbol: symbol, monogram: monogram, size: w * 0.26)
                 }
                 Spacer(minLength: 0)
                 Text(verbatim: lines.joined(separator: "\n"))
-                    .brandFont(.system(size: w * (longest <= 7 ? 0.19 : longest <= 9 ? 0.155 : 0.135), weight: .black))
-                    .foregroundStyle(ink)
-                    .lineSpacing(-w * 0.02)
+                    .brandFont(.system(size: w * (longest <= 7 ? 0.17 : longest <= 9 ? 0.145 : 0.125)).serif())
+                    .foregroundStyle(Crest.ink)
                     .lineLimit(lines.count)
                     .minimumScaleFactor(0.5)
             }
@@ -1405,17 +1398,9 @@ struct BadgeTypeTile: View {
             .frame(width: w, height: w, alignment: .topLeading)
         }
         .aspectRatio(1, contentMode: .fit)
-        .background(ground)
+        .background(Crest.card)
+        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Crest.gold.opacity(0.7), lineWidth: 1))
         .clipShape(RoundedRectangle(cornerRadius: 6))
         .accessibilityHidden(true)
-    }
-
-    /// `color` moved `amount` of the way to `target` (0 = unchanged).
-    static func mix(_ color: Color, toward target: UIColor, _ amount: CGFloat) -> Color {
-        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
-        var tr: CGFloat = 0, tg: CGFloat = 0, tb: CGFloat = 0, ta: CGFloat = 0
-        UIColor(color).getRed(&r, green: &g, blue: &b, alpha: &a)
-        target.getRed(&tr, green: &tg, blue: &tb, alpha: &ta)
-        return Color(red: r + (tr - r) * amount, green: g + (tg - g) * amount, blue: b + (tb - b) * amount)
     }
 }
