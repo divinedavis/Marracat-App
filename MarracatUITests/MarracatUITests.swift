@@ -488,6 +488,40 @@ final class MarracatUITests: MarracatUITestCase {
         to.press(forDuration: 0.1, thenDragTo: from)
     }
 
+    /// The delivery timeline (owner, 2026-12-08): past, now and what's to
+    /// come in one card that scrolls in place and never opens on its own; it
+    /// goes back to now when the shopper leaves the page.
+    func testDeliveryTimelineMovesThroughTheTripAndResetsToNow() {
+        placeABuyNowOrder(["-TRACKING_SHIPPED"])
+        tapTab("You")
+        any("tileOrders").tap()
+        XCTAssertTrue(any("orderRow").appears(timeout: 5))
+        any("orderRow").tap()
+        let card = any("deliveryTimeline"), clock = any("deliveryTimelineClock")
+        XCTAssertTrue(card.appears(timeout: 5))
+        for _ in 0..<3 where !any("deliveryTimelineRow3").isHittable { app.swipeUp() }
+        XCTAssertTrue(clock.label.hasPrefix("Now"), clock.label)
+        XCTAssertTrue(any("deliveryTimelineRow1").label.hasPrefix("Latest: Shipped"), any("deliveryTimelineRow1").label)
+        XCTAssertFalse(any("deliveryTimelineNow").exists, "no Now button while on now")
+        let size = card.frame.size
+
+        // A step to come: the header follows it, and a Now button appears.
+        any("deliveryTimelineRow3").tap()
+        XCTAssertTrue(waitUntil(timeout: 3) { clock.label.hasPrefix("Coming up") }, clock.label)
+        XCTAssertTrue(any("deliveryTimelineNow").appears(timeout: 3))
+        XCTAssertEqual(card.frame.size, size, "the card keeps its size: nothing pops out")
+        XCTAssertTrue(any("deliveryTimeline").exists && any("orderViewStore").exists, "still on Order details")
+        snap("delivery-timeline-coming-up")
+
+        // Leave for the brand's store and come back: on now again.
+        any("orderViewStore").tap()
+        XCTAssertTrue(card.disappears(timeout: 5), "the store should open")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(card.appears(timeout: 5))
+        XCTAssertTrue(waitUntil(timeout: 3) { clock.label.hasPrefix("Now") }, "back on now after leaving: \(clock.label)")
+        XCTAssertFalse(any("deliveryTimelineNow").exists)
+    }
+
     /// Once it's delivered the actions are Track, Product and Store, still on
     /// one line; Late shipment has moved down under Help (owner, 2026-11-13).
     /// And Buy it again hides on the way down the page (owner, 2026-11-14).
@@ -497,7 +531,7 @@ final class MarracatUITests: MarracatUITestCase {
         any("tileOrders").tap()
         XCTAssertTrue(any("orderRow").appears(timeout: 5))
         any("orderRow").tap()
-        XCTAssertTrue(any("orderTracker").appears(timeout: 5))
+        XCTAssertTrue(any("deliveryTimeline").appears(timeout: 5))
         XCTAssertTrue(any("orderStatus").label.localizedCaseInsensitiveContains("delivered"), any("orderStatus").label)
         let actions = ["orderTrackPackage", "orderViewProduct", "orderViewStore"].map { any($0) }
         XCTAssertTrue(actions.allSatisfy(\.exists), "a delivered order offers Track, Product and Store")
@@ -561,7 +595,7 @@ final class MarracatUITests: MarracatUITestCase {
         app.buttons["Clear search"].tap()
         XCTAssertTrue(any("orderRow").appears(timeout: 5))
         any("orderRow").tap()
-        XCTAssertTrue(any("orderTracker").appears(timeout: 5))
+        XCTAssertTrue(any("deliveryTimeline").appears(timeout: 5))
         XCTAssertTrue(any("orderStatus").label.localizedCaseInsensitiveContains("shipped"), any("orderStatus").label)
         XCTAssertTrue(any("orderTracking").exists, "the tracking number should show")
         XCTAssertTrue(any("orderTrackPackage").exists, "Track package should open the brand's status page")
@@ -598,6 +632,15 @@ final class MarracatUITests: MarracatUITestCase {
         XCTAssertEqual(late.value as? String, "Not reported")
         // A finger on the photo itself lands on the product page (owner,
         // 2026-11-20: the link was there in build 194 and the tap did nothing).
+        // The delivery timeline (2026-12-08) makes the page tall enough that
+        // reaching Late scrolls the photo away: drag the page back down from
+        // below the card, where a drag moves the page, not the timeline.
+        let screen = app.windows.firstMatch.frame
+        for _ in 0..<4 where photo.frame.minY < 100 {
+            let start = app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: screen.midX, dy: min(late.frame.maxY + 40, screen.maxY - 160)))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 450)), withVelocity: .default, thenHoldForDuration: 0.2)
+        }
         photo.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)).tap()
         XCTAssertTrue(any("buyNow").appears(timeout: 5), "tapping the order's photo should open the product")
     }
@@ -2097,9 +2140,13 @@ final class MarracatUITests2: MarracatUITestCase {
         XCTAssertTrue(row.appears(timeout: 5))
         XCTAssertTrue(row.label.contains("Shipped"), "the list row should say Shipped: \(row.label)")
         row.tap()
-        XCTAssertTrue(any("orderTracker").appears(timeout: 5))
+        XCTAssertTrue(any("deliveryTimeline").appears(timeout: 5))
         XCTAssertTrue(any("orderStatus").label.hasPrefix("Shipped"), any("orderStatus").label)
-        XCTAssertEqual(any("orderTracker").value as? String, "1", "the tracker should fill Ordered and Shipped")
+        // The delivery timeline (owner, 2026-12-08): Ordered, Confirmed, then
+        // Shipped as the latest step, with the steps to come after it.
+        XCTAssertTrue(any("deliveryTimelineRow2").label.hasPrefix("Latest: Shipped"), any("deliveryTimelineRow2").label)
+        XCTAssertTrue(any("deliveryTimelineRow0").label.hasPrefix("Ordered"), any("deliveryTimelineRow0").label)
+        XCTAssertTrue(any("deliveryTimelineRow3").label.hasPrefix("Out for delivery"), any("deliveryTimelineRow3").label)
         XCTAssertTrue(any("orderTracking").label.contains("9400111899223197428490"), any("orderTracking").label)
         XCTAssertEqual(any("orderName").label, "Order #1042")
         XCTAssertTrue(any("orderEmail").label.contains("@orders.marracat.com"), any("orderEmail").label)
@@ -2919,7 +2966,7 @@ final class MarracatUITests3: MarracatUITestCase {
         // Amazon-style details: status, tracker, the order number (never the
         // raw gid), a summary, and the actions.
         any("orderRow").tap()
-        XCTAssertTrue(any("orderTracker").appears(timeout: 5), "order details didn't open")
+        XCTAssertTrue(any("deliveryTimeline").appears(timeout: 5), "order details didn't open")
         // One back button and one title, the navigation bar's (owner, 2026-10-26).
         // The bar's title element holds a view in the app's typeface
         // (`barTitle`), so the words are in the bar twice over for XCUITest;

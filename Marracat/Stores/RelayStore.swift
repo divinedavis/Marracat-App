@@ -333,6 +333,8 @@ struct RelayEvent: Codable, Equatable, Identifiable {
     var trackingDetail: String?
     /// The carrier's expected delivery day ("2026-10-09").
     var estDelivery: String?
+    /// When the carrier's status last changed (ms), for the delivery timeline.
+    var trackingUpdated: Double?
 
     var date: Date { Date(timeIntervalSince1970: received / 1000) }
 }

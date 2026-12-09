@@ -8,13 +8,29 @@
       "back" : "A NSF-registered factory inspection is carried out by a GMP organization, not by the product itself.",
       "src" : "7ca14ed26dafc310"
     },
+    "%@ · arriving today" : {
+      "back" : "%@ · arrives today",
+      "src" : "bc5299b76e077ba3"
+    },
     "%@ · because you shop %@" : {
       "back" : "%1$@ · because you are buying %2$@",
       "src" : "299e6865837da485"
     },
+    "%@ · on the delivery day" : {
+      "back" : "%@ · on the delivery day",
+      "src" : "3aa7532839e64f47"
+    },
+    "%@ · order %@" : {
+      "back" : "%1$@ · order %2$@",
+      "src" : "bc98850ebe39060c"
+    },
     "%@ · order email %@" : {
       "back" : "%1$@ · order email %2$@",
       "src" : "ac42d73bf9a931d6"
+    },
+    "%@ · tracking …%@" : {
+      "back" : "%@ · tracking ...%@",
+      "src" : "79f1100ce3c08ee6"
     },
     "%@ at %@" : {
       "back" : "%1$@ at %2$@",
@@ -24,6 +40,10 @@
       "back" : "%1$@ at %2$@ is back in stock.",
       "src" : "e3323f499599dd4c"
     },
+    "%@ emailed the confirmation" : {
+      "back" : "%@ has sent the confirmation via email.",
+      "src" : "f30e3b8149ba8c6a"
+    },
     "%@ emails shipping updates to %@" : {
       "back" : "%1$@ emails with updates on the shipment to %2$@.",
       "src" : "85c7599398e99af0"
@@ -31,6 +51,10 @@
     "%@ emails shipping updates." : {
       "back" : "%@ emails with updates on the shipment.",
       "src" : "2ab2a1ceb6b21e4f"
+    },
+    "%@ emails when it ships" : {
+      "error" : "placeholders or terms lost: 0 e-mails, når det sendes.",
+      "src" : "2079b89b408b4cbe"
     },
     "%@ first, then %lld more" : {
       "back" : "First %1$@, then %2$lld more.",
@@ -64,9 +88,17 @@
       "back" : "%@ is sold on its own website.",
       "src" : "c33e8c0ffa7c9907"
     },
+    "%@ sent it" : {
+      "back" : "%@ sent it.",
+      "src" : "21f9e3538ddf0faa"
+    },
     "%@ tracking %@" : {
       "back" : "%1$@ Tracking %2$@",
       "src" : "c83bf5330cfd950c"
+    },
+    "%@, %@ at %@. %@" : {
+      "back" : "%1$@, %2$@ at %3$@. %4$@",
+      "src" : "c2f80bfa876f0865"
     },
     "%@, %@. %@ items, from %@." : {
       "back" : "%1$@, %2$@. %3$@ elements, from %4$@.",
@@ -76,9 +108,17 @@
       "back" : "%1$@, %2$@. Up to %3$lld% discount, from %4$@.",
       "src" : "5decf8eeb03bcd4d"
     },
+    "%@, expected %@. %@" : {
+      "back" : "%1$@, expected %2$@. %3$@",
+      "src" : "c542dbd0fec8efc7"
+    },
     "%@, in stock" : {
       "back" : "%@, in stock",
       "src" : "504885b7edeff7bd"
+    },
+    "%@, not yet. %@" : {
+      "back" : "%1$@, not yet. %2$@",
+      "src" : "09d324c19218cc0d"
     },
     "%@, sold out" : {
       "back" : "%@, sold out",
@@ -431,6 +471,10 @@
     "Back in your recommendations" : {
       "back" : "Back to your recommendations",
       "src" : "8b23dae91e08d2a5"
+    },
+    "Back to the latest update" : {
+      "back" : "Back to the latest update",
+      "src" : "86019081208f904b"
     },
     "Back-in-stock alerts always come right away. Turn any of these off here at any time." : {
       "back" : "Warnings about restocking always come immediately. Turn off all these at any time.",
@@ -796,6 +840,10 @@
       "back" : "combination",
       "src" : "14a20e3f3eb0d741"
     },
+    "Coming up" : {
+      "back" : "Coming soon",
+      "src" : "783f1ca3424e5037"
+    },
     "comment" : {
       "back" : "comment",
       "src" : "eb90b528f2f17a3a"
@@ -823,6 +871,10 @@
     "Confirm you manage a brand" : {
       "back" : "Confirm that you are managing a brand.",
       "src" : "cd8d2e6fddb54c0a"
+    },
+    "Confirmed" : {
+      "back" : "certified",
+      "src" : "a35bb322159d5db7"
     },
     "Connect" : {
       "back" : "bandage",
@@ -1080,6 +1132,10 @@
       "back" : "e.g., gold jewelry for a summer wedding",
       "src" : "f1303e0ee0533769"
     },
+    "Earlier" : {
+      "back" : "too early",
+      "src" : "c0f65d9d3f51cf0b"
+    },
     "Eczema" : {
       "back" : "eczema",
       "src" : "402ad5eca83c4700"
@@ -1135,6 +1191,14 @@
     "Everything new" : {
       "back" : "All new",
       "src" : "9bb40eaef81b6a57"
+    },
+    "expected" : {
+      "back" : "anticipated",
+      "src" : "9a12509ac2da80ed"
+    },
+    "Expected by the end of the day" : {
+      "back" : "Expected to arrive by the end of the day.",
+      "src" : "0569eeeae6198b02"
     },
     "Explore more for you" : {
       "back" : "Explore more for you",
@@ -1644,6 +1708,14 @@
       "back" : "later",
       "src" : "8a019c69dd5dabb5"
     },
+    "Latest" : {
+      "back" : "the last one",
+      "src" : "1f75b57164a6dda4"
+    },
+    "Latest: %@" : {
+      "back" : "Latest: %@",
+      "src" : "0f949449a2d9e7ab"
+    },
     "Lead-free ceramics" : {
       "back" : "Lead-free ceramics",
       "src" : "042d762ec6fb1607"
@@ -2144,6 +2216,10 @@
       "back" : "Not saved",
       "src" : "fce13814d0aaa9f2"
     },
+    "Not yet" : {
+      "back" : "Not yet",
+      "src" : "e62029aa0c56d480"
+    },
     "Noted, not failed" : {
       "back" : "Noted, not failed.",
       "src" : "f742d1c0a041f22f"
@@ -2208,6 +2284,10 @@
       "back" : "now",
       "src" : "66ba40299dd3b0a2"
     },
+    "Now" : {
+      "back" : "now",
+      "src" : "3db977c4c3227fb0"
+    },
     "NSF Certified for Sport, USP Verified, Informed Sport, BSCG or Clean Label Project." : {
       "back" : "NSF certified for sports, USP certified, Informed Sport, BSCG, or Clean Label Project.",
       "src" : "59abb3cd783a8577"
@@ -2215,10 +2295,6 @@
     "OEKO-TEX, bluesign or GOTS test for banned dyes and chemicals a label can’t show." : {
       "back" : "OEKO-TEX, bluesign, or GOTS test for prohibited dyes and chemicals that a brand cannot display.",
       "src" : "ff99ad2ce9b8a241"
-    },
-    "off" : {
-      "back" : "out of",
-      "src" : "96ad5316185e22b8"
     },
     "Off" : {
       "back" : "out of",
@@ -2256,9 +2332,17 @@
       "back" : "If the item is sold out, click \"Notify me when it's back\" and we'll email you, and we'll also notify this iPhone when the brand restocks.",
       "src" : "b2c40be35320b9d1"
     },
+    "On its way" : {
+      "back" : "On the way",
+      "src" : "47f94c138dbc0e1e"
+    },
     "On sale" : {
       "back" : "For sale",
       "src" : "c162b27c706f8dbc"
+    },
+    "Once it's close" : {
+      "back" : "When it's close",
+      "src" : "ca1ed339f416c4c8"
     },
     "One brand a week, only in departments you shop" : {
       "back" : "One brand per week, only in the departments you shop in.",
@@ -2400,10 +2484,6 @@
       "back" : "Ordered %@",
       "src" : "2b1842c128591c4d"
     },
-    "Ordered. Shipping updates come from the brand." : {
-      "back" : "Ordered. Shipping updates will come from the brand.",
-      "src" : "e528cd47ae85def6"
-    },
     "Orders" : {
       "back" : "Orders",
       "src" : "440bb5dc8816e2b0"
@@ -2439,10 +2519,6 @@
     "Out" : {
       "back" : "outward",
       "src" : "74455f137db75496"
-    },
-    "Out for\ndelivery" : {
-      "back" : "On the way to delivery",
-      "src" : "f9cdb4e2221c80b2"
     },
     "Out for delivery" : {
       "back" : "On the way to delivery",
@@ -3760,6 +3836,10 @@
       "back" : "The carrier stopped tracking it.",
       "src" : "0c4d6ac78036cf9a"
     },
+    "The carrier will give a day" : {
+      "back" : "The carrier will provide one day.",
+      "src" : "3dfa905f4516053a"
+    },
     "The carrier's tracking ended without a delivery. The package may still be moving, or it may be lost." : {
       "back" : "The carrier's tracking system ended without delivery. The package may still be in transit or may have been lost.",
       "src" : "d43d646786c37334"
@@ -3775,6 +3855,10 @@
     "The main material is stated: wood, linen, wool, stone, glass, rattan and more." : {
       "back" : "The main materials are specified: wood, linen, wool, stone, glass, rattan, and more.",
       "src" : "596750d5f8e7f398"
+    },
+    "THE MARRACAT STANDARD" : {
+      "back" : "THE MARRACAT STANDARD",
+      "src" : "3faf753b821f62c2"
     },
     "The store answered HTTP %lld." : {
       "back" : "The store responded with HTTP %lld.",
@@ -4342,13 +4426,29 @@
       "back" : "A GMP or NSF registered facility tests the factory, not the product.",
       "src" : "7ca14ed26dafc310"
     },
+    "%@ · arriving today" : {
+      "back" : "%@ · arrive today",
+      "src" : "bc5299b76e077ba3"
+    },
     "%@ · because you shop %@" : {
       "back" : "%1$@ · because you buy %2$@",
       "src" : "299e6865837da485"
     },
+    "%@ · on the delivery day" : {
+      "back" : "%@ · on the delivery day",
+      "src" : "3aa7532839e64f47"
+    },
+    "%@ · order %@" : {
+      "back" : "%1$@ · Order %2$@",
+      "src" : "bc98850ebe39060c"
+    },
     "%@ · order email %@" : {
       "back" : "%1$@ · Order email %2$@",
       "src" : "ac42d73bf9a931d6"
+    },
+    "%@ · tracking …%@" : {
+      "back" : "%@ · Tracking ... %@",
+      "src" : "79f1100ce3c08ee6"
     },
     "%@ at %@" : {
       "back" : "%1$@ at %2$@",
@@ -4358,6 +4458,10 @@
       "back" : "%1$@ at %2$@ is back in stock",
       "src" : "e3323f499599dd4c"
     },
+    "%@ emailed the confirmation" : {
+      "back" : "%@ has sent the confirmation by e-mail",
+      "src" : "f30e3b8149ba8c6a"
+    },
     "%@ emails shipping updates to %@" : {
       "back" : "%1$@ emails with shipping updates to %2$@",
       "src" : "85c7599398e99af0"
@@ -4365,6 +4469,10 @@
     "%@ emails shipping updates." : {
       "back" : "%@ emails with shipping updates.",
       "src" : "2ab2a1ceb6b21e4f"
+    },
+    "%@ emails when it ships" : {
+      "back" : "%@ emails when it is shipped",
+      "src" : "2079b89b408b4cbe"
     },
     "%@ first, then %lld more" : {
       "back" : "First %1$@, then %2$lld more",
@@ -4398,9 +4506,17 @@
       "back" : "%@ is sold on its own website",
       "src" : "c33e8c0ffa7c9907"
     },
+    "%@ sent it" : {
+      "back" : "%@ sent it",
+      "src" : "21f9e3538ddf0faa"
+    },
     "%@ tracking %@" : {
       "back" : "%1$@-tracking %2$@",
       "src" : "c83bf5330cfd950c"
+    },
+    "%@, %@ at %@. %@" : {
+      "back" : "%1$@, %2$@ at %3$@. %4$@",
+      "src" : "c2f80bfa876f0865"
     },
     "%@, %@. %@ items, from %@." : {
       "back" : "%1$@, %2$@. %3$@ items, from %4$@.",
@@ -4410,9 +4526,17 @@
       "back" : "%1$@, %2$@. Up to %3$lld percent discount, from %4$@.",
       "src" : "5decf8eeb03bcd4d"
     },
+    "%@, expected %@. %@" : {
+      "back" : "%1$@, expected %2$@. %3$@",
+      "src" : "c542dbd0fec8efc7"
+    },
     "%@, in stock" : {
       "back" : "%@, in stock",
       "src" : "504885b7edeff7bd"
+    },
+    "%@, not yet. %@" : {
+      "back" : "%1$@, not yet. %2$@",
+      "src" : "09d324c19218cc0d"
     },
     "%@, sold out" : {
       "back" : "%@, sold out",
@@ -4765,6 +4889,10 @@
     "Back in your recommendations" : {
       "back" : "Back to your recommendations",
       "src" : "8b23dae91e08d2a5"
+    },
+    "Back to the latest update" : {
+      "back" : "Back to the latest update",
+      "src" : "86019081208f904b"
     },
     "Back-in-stock alerts always come right away. Turn any of these off here at any time." : {
       "back" : "Warning messages about restocking are always displayed immediately. You can disable one of these functions at any time here.",
@@ -5130,6 +5258,10 @@
       "back" : "Sorting",
       "src" : "14a20e3f3eb0d741"
     },
+    "Coming up" : {
+      "back" : "Coming soon",
+      "src" : "783f1ca3424e5037"
+    },
     "comment" : {
       "back" : "comment",
       "src" : "eb90b528f2f17a3a"
@@ -5157,6 +5289,10 @@
     "Confirm you manage a brand" : {
       "back" : "Confirm that you manage a brand",
       "src" : "cd8d2e6fddb54c0a"
+    },
+    "Confirmed" : {
+      "back" : "Confirmed",
+      "src" : "a35bb322159d5db7"
     },
     "Connect" : {
       "back" : "connect",
@@ -5414,6 +5550,10 @@
       "back" : "For example, gold jewelry for a summer wedding",
       "src" : "f1303e0ee0533769"
     },
+    "Earlier" : {
+      "back" : "earlier",
+      "src" : "c0f65d9d3f51cf0b"
+    },
     "Eczema" : {
       "back" : "eczema",
       "src" : "402ad5eca83c4700"
@@ -5469,6 +5609,14 @@
     "Everything new" : {
       "back" : "All new",
       "src" : "9bb40eaef81b6a57"
+    },
+    "expected" : {
+      "back" : "Expected",
+      "src" : "9a12509ac2da80ed"
+    },
+    "Expected by the end of the day" : {
+      "back" : "Expected until the end of the day",
+      "src" : "0569eeeae6198b02"
     },
     "Explore more for you" : {
       "back" : "Discover more for you",
@@ -5978,6 +6126,14 @@
       "back" : "later",
       "src" : "8a019c69dd5dabb5"
     },
+    "Latest" : {
+      "back" : "last",
+      "src" : "1f75b57164a6dda4"
+    },
+    "Latest: %@" : {
+      "back" : "Latest: %@",
+      "src" : "0f949449a2d9e7ab"
+    },
     "Lead-free ceramics" : {
       "back" : "Lead-free ceramic",
       "src" : "042d762ec6fb1607"
@@ -6478,6 +6634,10 @@
       "back" : "Not saved",
       "src" : "fce13814d0aaa9f2"
     },
+    "Not yet" : {
+      "back" : "not yet",
+      "src" : "e62029aa0c56d480"
+    },
     "Noted, not failed" : {
       "back" : "Noted, not rejected",
       "src" : "f742d1c0a041f22f"
@@ -6542,6 +6702,10 @@
       "back" : "now",
       "src" : "66ba40299dd3b0a2"
     },
+    "Now" : {
+      "back" : "now",
+      "src" : "3db977c4c3227fb0"
+    },
     "NSF Certified for Sport, USP Verified, Informed Sport, BSCG or Clean Label Project." : {
       "back" : "NSF Certified for sports, USP Verified, Informed Sport, BSCG or Clean Label Project.",
       "src" : "59abb3cd783a8577"
@@ -6549,10 +6713,6 @@
     "OEKO-TEX, bluesign or GOTS test for banned dyes and chemicals a label can’t show." : {
       "back" : "OEKO-TEX, bluesign or GOTS test for prohibited dyes and chemicals that a label cannot display.",
       "src" : "ff99ad2ce9b8a241"
-    },
-    "off" : {
-      "back" : "free",
-      "src" : "96ad5316185e22b8"
     },
     "Off" : {
       "back" : "free",
@@ -6590,9 +6750,17 @@
       "back" : "Tap \"Notify me when it's back in stock\" if an item is sold out, and we'll send you an email and notify this iPhone when the brand has it back in stock.",
       "src" : "b2c40be35320b9d1"
     },
+    "On its way" : {
+      "back" : "On the way",
+      "src" : "47f94c138dbc0e1e"
+    },
     "On sale" : {
       "back" : "On offer",
       "src" : "c162b27c706f8dbc"
+    },
+    "Once it's close" : {
+      "back" : "As soon as it closes",
+      "src" : "ca1ed339f416c4c8"
     },
     "One brand a week, only in departments you shop" : {
       "back" : "One brand per week, only in the departments where you shop.",
@@ -6734,10 +6902,6 @@
       "back" : "Ordered %@",
       "src" : "2b1842c128591c4d"
     },
-    "Ordered. Shipping updates come from the brand." : {
-      "back" : "Ordered. Shipping updates come from the brand.",
-      "src" : "e528cd47ae85def6"
-    },
     "Orders" : {
       "back" : "Orders",
       "src" : "440bb5dc8816e2b0"
@@ -6773,10 +6937,6 @@
     "Out" : {
       "back" : "from",
       "src" : "74455f137db75496"
-    },
-    "Out for\ndelivery" : {
-      "back" : "On the way to delivery",
-      "src" : "f9cdb4e2221c80b2"
     },
     "Out for delivery" : {
       "back" : "On the way to delivery",
@@ -8094,6 +8254,10 @@
       "back" : "The carrier has stopped tracking it",
       "src" : "0c4d6ac78036cf9a"
     },
+    "The carrier will give a day" : {
+      "back" : "The carrier will give one day",
+      "src" : "3dfa905f4516053a"
+    },
     "The carrier's tracking ended without a delivery. The package may still be moving, or it may be lost." : {
       "back" : "The courier's tracking ended without delivery. The package may still be moving or it has been lost.",
       "src" : "d43d646786c37334"
@@ -8109,6 +8273,10 @@
     "The main material is stated: wood, linen, wool, stone, glass, rattan and more." : {
       "back" : "The main material is indicated: wood, linen, wool, stone, glass, rattan and more.",
       "src" : "596750d5f8e7f398"
+    },
+    "THE MARRACAT STANDARD" : {
+      "back" : "THE MARRACAT STANDARD",
+      "src" : "3faf753b821f62c2"
     },
     "The store answered HTTP %lld." : {
       "back" : "The store responded with HTTP %lld.",
@@ -8676,13 +8844,29 @@
       "back" : "\"GMP\" or a plant audit registered in NSF reviews the factory, not the product.",
       "src" : "7ca14ed26dafc310"
     },
+    "%@ · arriving today" : {
+      "back" : "%@ · arriving today",
+      "src" : "bc5299b76e077ba3"
+    },
     "%@ · because you shop %@" : {
       "back" : "%1$@ · why do you buy %2$@?",
       "src" : "299e6865837da485"
     },
+    "%@ · on the delivery day" : {
+      "back" : "%@ · the day of delivery",
+      "src" : "3aa7532839e64f47"
+    },
+    "%@ · order %@" : {
+      "back" : "%1$@ · order %2$@",
+      "src" : "bc98850ebe39060c"
+    },
     "%@ · order email %@" : {
       "back" : "%1$@ · email order %2$@",
       "src" : "ac42d73bf9a931d6"
+    },
+    "%@ · tracking …%@" : {
+      "back" : "%@ · follow-up ...%@",
+      "src" : "79f1100ce3c08ee6"
     },
     "%@ at %@" : {
       "back" : "%1$@ in %2$@",
@@ -8692,6 +8876,10 @@
       "back" : "%1$@ in %2$@ is back in stock",
       "src" : "e3323f499599dd4c"
     },
+    "%@ emailed the confirmation" : {
+      "back" : "%@ sent the confirmation email",
+      "src" : "f30e3b8149ba8c6a"
+    },
     "%@ emails shipping updates to %@" : {
       "back" : "%1$@ emails with shipping updates to %2$@",
       "src" : "85c7599398e99af0"
@@ -8699,6 +8887,10 @@
     "%@ emails shipping updates." : {
       "back" : "%@ emails with shipping updates.",
       "src" : "2ab2a1ceb6b21e4f"
+    },
+    "%@ emails when it ships" : {
+      "back" : "%@ emails when sent",
+      "src" : "2079b89b408b4cbe"
     },
     "%@ first, then %lld more" : {
       "back" : "%1$@ first, then %2$lld more",
@@ -8732,9 +8924,17 @@
       "back" : "%@ is sold on its own website",
       "src" : "c33e8c0ffa7c9907"
     },
+    "%@ sent it" : {
+      "back" : "%@ sent it",
+      "src" : "21f9e3538ddf0faa"
+    },
     "%@ tracking %@" : {
       "back" : "%1$@ tracking %2$@",
       "src" : "c83bf5330cfd950c"
+    },
+    "%@, %@ at %@. %@" : {
+      "back" : "%1$@, %2$@ in %3$@. %4$@",
+      "src" : "c2f80bfa876f0865"
     },
     "%@, %@. %@ items, from %@." : {
       "back" : "%1$@, %2$@. Articles %3$@, of %4$@.",
@@ -8744,9 +8944,17 @@
       "error" : "placeholders or terms lost: T0, T1. Hasta un 2 % de descuento, a partir de T3.",
       "src" : "5decf8eeb03bcd4d"
     },
+    "%@, expected %@. %@" : {
+      "back" : "%1$@, %2$@ expected. %3$@",
+      "src" : "c542dbd0fec8efc7"
+    },
     "%@, in stock" : {
       "back" : "%@, in stock",
       "src" : "504885b7edeff7bd"
+    },
+    "%@, not yet. %@" : {
+      "back" : "%1$@, not yet. %2$@",
+      "src" : "09d324c19218cc0d"
     },
     "%@, sold out" : {
       "back" : "%@, sold out",
@@ -9099,6 +9307,10 @@
     "Back in your recommendations" : {
       "back" : "Back to your recommendations",
       "src" : "8b23dae91e08d2a5"
+    },
+    "Back to the latest update" : {
+      "back" : "Return to the last update",
+      "src" : "86019081208f904b"
     },
     "Back-in-stock alerts always come right away. Turn any of these off here at any time." : {
       "back" : "Stock return alerts always arrive immediately. Deactivate any of these here at any time.",
@@ -9464,6 +9676,10 @@
       "back" : "combination",
       "src" : "14a20e3f3eb0d741"
     },
+    "Coming up" : {
+      "back" : "Arriving",
+      "src" : "783f1ca3424e5037"
+    },
     "comment" : {
       "back" : "comment",
       "src" : "eb90b528f2f17a3a"
@@ -9491,6 +9707,10 @@
     "Confirm you manage a brand" : {
       "back" : "Confirm that you manage a brand",
       "src" : "cd8d2e6fddb54c0a"
+    },
+    "Confirmed" : {
+      "back" : "Confirmed",
+      "src" : "a35bb322159d5db7"
     },
     "Connect" : {
       "back" : "to connect",
@@ -9748,6 +9968,10 @@
       "back" : "For example, gold jewelry for a summer wedding",
       "src" : "f1303e0ee0533769"
     },
+    "Earlier" : {
+      "back" : "before",
+      "src" : "c0f65d9d3f51cf0b"
+    },
     "Eczema" : {
       "back" : "eczema",
       "src" : "402ad5eca83c4700"
@@ -9803,6 +10027,14 @@
     "Everything new" : {
       "back" : "All new",
       "src" : "9bb40eaef81b6a57"
+    },
+    "expected" : {
+      "back" : "eagerly awaited",
+      "src" : "9a12509ac2da80ed"
+    },
+    "Expected by the end of the day" : {
+      "back" : "Expected for the end of the day",
+      "src" : "0569eeeae6198b02"
     },
     "Explore more for you" : {
       "back" : "Explore more for you",
@@ -10312,6 +10544,14 @@
       "back" : "later",
       "src" : "8a019c69dd5dabb5"
     },
+    "Latest" : {
+      "back" : "last",
+      "src" : "1f75b57164a6dda4"
+    },
+    "Latest: %@" : {
+      "back" : "Last: %@",
+      "src" : "0f949449a2d9e7ab"
+    },
     "Lead-free ceramics" : {
       "back" : "Lead-free ceramics",
       "src" : "042d762ec6fb1607"
@@ -10812,6 +11052,10 @@
       "back" : "Not saved",
       "src" : "fce13814d0aaa9f2"
     },
+    "Not yet" : {
+      "back" : "Not yet",
+      "src" : "e62029aa0c56d480"
+    },
     "Noted, not failed" : {
       "back" : "Noted, not approved",
       "src" : "f742d1c0a041f22f"
@@ -10876,6 +11120,10 @@
       "back" : "now",
       "src" : "66ba40299dd3b0a2"
     },
+    "Now" : {
+      "back" : "now",
+      "src" : "3db977c4c3227fb0"
+    },
     "NSF Certified for Sport, USP Verified, Informed Sport, BSCG or Clean Label Project." : {
       "back" : "NSF Certificate for Sports, USP Verified, Informed Sport, BSCG or Clean Label Project.",
       "src" : "59abb3cd783a8577"
@@ -10883,10 +11131,6 @@
     "OEKO-TEX, bluesign or GOTS test for banned dyes and chemicals a label can’t show." : {
       "back" : "OEKO-TEX, bluesign or GOTS test for colorants and prohibited chemicals detectors that a label cannot show.",
       "src" : "ff99ad2ce9b8a241"
-    },
-    "off" : {
-      "back" : "of",
-      "src" : "96ad5316185e22b8"
     },
     "Off" : {
       "back" : "of",
@@ -10924,9 +11168,17 @@
       "back" : "In an out-of-stock article, click \"Notify me when it is back in stock\" and we will send you an email and notify you at this iPhone when the brand has it back in stock.",
       "src" : "b2c40be35320b9d1"
     },
+    "On its way" : {
+      "back" : "On the way",
+      "src" : "47f94c138dbc0e1e"
+    },
     "On sale" : {
       "back" : "On sale",
       "src" : "c162b27c706f8dbc"
+    },
+    "Once it's close" : {
+      "back" : "Once I'm close",
+      "src" : "ca1ed339f416c4c8"
     },
     "One brand a week, only in departments you shop" : {
       "back" : "One brand a week, only in the departments where you shop",
@@ -11068,10 +11320,6 @@
       "back" : "Order %@",
       "src" : "2b1842c128591c4d"
     },
-    "Ordered. Shipping updates come from the brand." : {
-      "back" : "Order. Shipping updates come from the brand.",
-      "src" : "e528cd47ae85def6"
-    },
     "Orders" : {
       "back" : "Orders",
       "src" : "440bb5dc8816e2b0"
@@ -11107,10 +11355,6 @@
     "Out" : {
       "back" : "outside",
       "src" : "74455f137db75496"
-    },
-    "Out for\ndelivery" : {
-      "back" : "On the way for delivery",
-      "src" : "f9cdb4e2221c80b2"
     },
     "Out for delivery" : {
       "back" : "On the way for delivery",
@@ -12428,6 +12672,10 @@
       "back" : "The carrier stopped tracking it",
       "src" : "0c4d6ac78036cf9a"
     },
+    "The carrier will give a day" : {
+      "back" : "The carrier will give one day",
+      "src" : "3dfa905f4516053a"
+    },
     "The carrier's tracking ended without a delivery. The package may still be moving, or it may be lost." : {
       "back" : "The carrier's tracking ended without delivery. The package may still be in transit or may have been lost.",
       "src" : "d43d646786c37334"
@@ -12443,6 +12691,10 @@
     "The main material is stated: wood, linen, wool, stone, glass, rattan and more." : {
       "back" : "The main material is indicated: wood, linen, wool, stone, glass, rattan and more.",
       "src" : "596750d5f8e7f398"
+    },
+    "THE MARRACAT STANDARD" : {
+      "back" : "THE MARRACAT STANDARD",
+      "src" : "3faf753b821f62c2"
     },
     "The store answered HTTP %lld." : {
       "back" : "The store responded HTTP %lld.",
@@ -13010,13 +13262,29 @@
       "back" : "An audit of the factory by an GMP or a registered factory NSF examines the factory, and not the product.",
       "src" : "7ca14ed26dafc310"
     },
+    "%@ · arriving today" : {
+      "back" : "%@ · arriving today",
+      "src" : "bc5299b76e077ba3"
+    },
     "%@ · because you shop %@" : {
       "back" : "%1$@ · because you do your shopping %2$@",
       "src" : "299e6865837da485"
     },
+    "%@ · on the delivery day" : {
+      "back" : "%@ · on the day of delivery",
+      "src" : "3aa7532839e64f47"
+    },
+    "%@ · order %@" : {
+      "back" : "%1$@ · order %2$@",
+      "src" : "bc98850ebe39060c"
+    },
     "%@ · order email %@" : {
       "back" : "%1$@ · order by email %2$@",
       "src" : "ac42d73bf9a931d6"
+    },
+    "%@ · tracking …%@" : {
+      "back" : "%@ · follow-up ...%@",
+      "src" : "79f1100ce3c08ee6"
     },
     "%@ at %@" : {
       "back" : "%1$@ to %2$@",
@@ -13026,6 +13294,10 @@
       "back" : "%1$@ to %2$@ is back in stock.",
       "src" : "e3323f499599dd4c"
     },
+    "%@ emailed the confirmation" : {
+      "back" : "%@ sent the confirmation by email",
+      "src" : "f30e3b8149ba8c6a"
+    },
     "%@ emails shipping updates to %@" : {
       "back" : "%1$@ news emails about shipping to %2$@",
       "src" : "85c7599398e99af0"
@@ -13033,6 +13305,10 @@
     "%@ emails shipping updates." : {
       "back" : "%@ news emails on shipments.",
       "src" : "2ab2a1ceb6b21e4f"
+    },
+    "%@ emails when it ships" : {
+      "back" : "%@ emails when the item is shipped.",
+      "src" : "2079b89b408b4cbe"
     },
     "%@ first, then %lld more" : {
       "back" : "%1$@ first, then %2$lld plus",
@@ -13066,9 +13342,17 @@
       "back" : "%@ is sold on its own website",
       "src" : "c33e8c0ffa7c9907"
     },
+    "%@ sent it" : {
+      "back" : "%@ sent it",
+      "src" : "21f9e3538ddf0faa"
+    },
     "%@ tracking %@" : {
       "back" : "%1$@ follow-up %2$@",
       "src" : "c83bf5330cfd950c"
+    },
+    "%@, %@ at %@. %@" : {
+      "back" : "%1$@, %2$@ to %3$@. %4$@",
+      "src" : "c2f80bfa876f0865"
     },
     "%@, %@. %@ items, from %@." : {
       "back" : "%1$@, %2$@. The elements %3$@, from %4$@ onwards.",
@@ -13078,9 +13362,17 @@
       "error" : "placeholders or terms lost: T0, T1. Jusqu'à 2 % de réduction, à partir de T3.",
       "src" : "5decf8eeb03bcd4d"
     },
+    "%@, expected %@. %@" : {
+      "back" : "%1$@, %2$@ expected. %3$@",
+      "src" : "c542dbd0fec8efc7"
+    },
     "%@, in stock" : {
       "back" : "%@, in stock",
       "src" : "504885b7edeff7bd"
+    },
+    "%@, not yet. %@" : {
+      "back" : "%1$@, not yet. %2$@",
+      "src" : "09d324c19218cc0d"
     },
     "%@, sold out" : {
       "back" : "%@, exhausted",
@@ -13433,6 +13725,10 @@
     "Back in your recommendations" : {
       "back" : "Return to your recommendations",
       "src" : "8b23dae91e08d2a5"
+    },
+    "Back to the latest update" : {
+      "back" : "Return to the last update",
+      "src" : "86019081208f904b"
     },
     "Back-in-stock alerts always come right away. Turn any of these off here at any time." : {
       "back" : "Stock return alerts always arrive immediately. Disable one of these items here at any time.",
@@ -13798,6 +14094,10 @@
       "back" : "combination",
       "src" : "14a20e3f3eb0d741"
     },
+    "Coming up" : {
+      "back" : "Coming soon",
+      "src" : "783f1ca3424e5037"
+    },
     "comment" : {
       "back" : "comment",
       "src" : "eb90b528f2f17a3a"
@@ -13825,6 +14125,10 @@
     "Confirm you manage a brand" : {
       "back" : "Confirm that you manage a brand",
       "src" : "cd8d2e6fddb54c0a"
+    },
+    "Confirmed" : {
+      "back" : "unconditional",
+      "src" : "a35bb322159d5db7"
     },
     "Connect" : {
       "back" : "Ensure correspondence",
@@ -14082,6 +14386,10 @@
       "back" : "For example, gold jewelry for a summer wedding.",
       "src" : "f1303e0ee0533769"
     },
+    "Earlier" : {
+      "back" : "Earlier",
+      "src" : "c0f65d9d3f51cf0b"
+    },
     "Eczema" : {
       "back" : "eczema",
       "src" : "402ad5eca83c4700"
@@ -14137,6 +14445,14 @@
     "Everything new" : {
       "back" : "All new",
       "src" : "9bb40eaef81b6a57"
+    },
+    "expected" : {
+      "back" : "expected",
+      "src" : "9a12509ac2da80ed"
+    },
+    "Expected by the end of the day" : {
+      "back" : "Expected by the end of the day",
+      "src" : "0569eeeae6198b02"
     },
     "Explore more for you" : {
       "back" : "Explore more for yourself",
@@ -14646,6 +14962,14 @@
       "back" : "see you later",
       "src" : "8a019c69dd5dabb5"
     },
+    "Latest" : {
+      "back" : "last",
+      "src" : "1f75b57164a6dda4"
+    },
+    "Latest: %@" : {
+      "back" : "Last: %@",
+      "src" : "0f949449a2d9e7ab"
+    },
     "Lead-free ceramics" : {
       "back" : "Lead-free ceramics",
       "src" : "042d762ec6fb1607"
@@ -15146,6 +15470,10 @@
       "back" : "Not saved",
       "src" : "fce13814d0aaa9f2"
     },
+    "Not yet" : {
+      "back" : "Not yet",
+      "src" : "e62029aa0c56d480"
+    },
     "Noted, not failed" : {
       "back" : "Noted, not failed",
       "src" : "f742d1c0a041f22f"
@@ -15210,6 +15538,10 @@
       "back" : "today",
       "src" : "66ba40299dd3b0a2"
     },
+    "Now" : {
+      "back" : "today",
+      "src" : "3db977c4c3227fb0"
+    },
     "NSF Certified for Sport, USP Verified, Informed Sport, BSCG or Clean Label Project." : {
       "back" : "NSF Certified for sports, USP Verified, Informed Sport, BSCG or Clean Label Project.",
       "src" : "59abb3cd783a8577"
@@ -15217,10 +15549,6 @@
     "OEKO-TEX, bluesign or GOTS test for banned dyes and chemicals a label can’t show." : {
       "back" : "Test OEKO-TEX, bluesign or GOTS for prohibited dyes and chemicals that the label cannot indicate.",
       "src" : "ff99ad2ce9b8a241"
-    },
-    "off" : {
-      "back" : "Just next to",
-      "src" : "96ad5316185e22b8"
     },
     "Off" : {
       "back" : "Just next to",
@@ -15258,9 +15586,17 @@
       "back" : "On an out-of-stock item, press \"Notify me when it's back\" and we will send you an email and notify this iPhone when the brand restocks it.",
       "src" : "b2c40be35320b9d1"
     },
+    "On its way" : {
+      "back" : "On the road",
+      "src" : "47f94c138dbc0e1e"
+    },
     "On sale" : {
       "back" : "For sale",
       "src" : "c162b27c706f8dbc"
+    },
+    "Once it's close" : {
+      "back" : "Once he is close",
+      "src" : "ca1ed339f416c4c8"
     },
     "One brand a week, only in departments you shop" : {
       "back" : "One brand per week, only in the departments where you shop.",
@@ -15402,10 +15738,6 @@
       "back" : "Ordered %@",
       "src" : "2b1842c128591c4d"
     },
-    "Ordered. Shipping updates come from the brand." : {
-      "back" : "Ordered. Shipping updates come from the brand.",
-      "src" : "e528cd47ae85def6"
-    },
     "Orders" : {
       "back" : "Orders",
       "src" : "440bb5dc8816e2b0"
@@ -15441,10 +15773,6 @@
     "Out" : {
       "back" : "Outside",
       "src" : "74455f137db75496"
-    },
-    "Out for\ndelivery" : {
-      "back" : "In transit",
-      "src" : "f9cdb4e2221c80b2"
     },
     "Out for delivery" : {
       "back" : "In transit",
@@ -16762,6 +17090,10 @@
       "back" : "The carrier has stopped following him.",
       "src" : "0c4d6ac78036cf9a"
     },
+    "The carrier will give a day" : {
+      "back" : "The carrier will give one day",
+      "src" : "3dfa905f4516053a"
+    },
     "The carrier's tracking ended without a delivery. The package may still be moving, or it may be lost." : {
       "back" : "The tracking of the carrier ended without delivery. The package may still be in transit or it may have been lost.",
       "src" : "d43d646786c37334"
@@ -16777,6 +17109,10 @@
     "The main material is stated: wood, linen, wool, stone, glass, rattan and more." : {
       "back" : "The main material is indicated: wood, linen, wool, stone, glass, rattan and more.",
       "src" : "596750d5f8e7f398"
+    },
+    "THE MARRACAT STANDARD" : {
+      "back" : "THE STANDARD OF THE MARRACAT",
+      "src" : "3faf753b821f62c2"
     },
     "The store answered HTTP %lld." : {
       "back" : "The store replied HTTP %lld.",
@@ -17344,13 +17680,29 @@
       "back" : "\"GMP\" or a registered NSF plant auditor evaluates the factory, not the product.",
       "src" : "7ca14ed26dafc310"
     },
+    "%@ · arriving today" : {
+      "back" : "%@ · arriving today",
+      "src" : "bc5299b76e077ba3"
+    },
     "%@ · because you shop %@" : {
       "back" : "%1$@ · why do you shop %2$@",
       "src" : "299e6865837da485"
     },
+    "%@ · on the delivery day" : {
+      "back" : "%@ · on the day of delivery",
+      "src" : "3aa7532839e64f47"
+    },
+    "%@ · order %@" : {
+      "back" : "%1$@ · order %2$@",
+      "src" : "bc98850ebe39060c"
+    },
     "%@ · order email %@" : {
       "back" : "%1$@ · email order %2$@",
       "src" : "ac42d73bf9a931d6"
+    },
+    "%@ · tracking …%@" : {
+      "back" : "%@ · tracking ...%@",
+      "src" : "79f1100ce3c08ee6"
     },
     "%@ at %@" : {
       "back" : "%1$@ to %2$@",
@@ -17360,6 +17712,10 @@
       "back" : "%1$@ to %2$@ is again available",
       "src" : "e3323f499599dd4c"
     },
+    "%@ emailed the confirmation" : {
+      "back" : "%@ has sent the confirmation by email",
+      "src" : "f30e3b8149ba8c6a"
+    },
     "%@ emails shipping updates to %@" : {
       "back" : "%1$@ email updates on shipping to %2$@",
       "src" : "85c7599398e99af0"
@@ -17367,6 +17723,10 @@
     "%@ emails shipping updates." : {
       "back" : "%@ email updates on the shipment.",
       "src" : "2ab2a1ceb6b21e4f"
+    },
+    "%@ emails when it ships" : {
+      "back" : "%@ email when shipped",
+      "src" : "2079b89b408b4cbe"
     },
     "%@ first, then %lld more" : {
       "back" : "%1$@ first, then %2$lld more",
@@ -17400,9 +17760,17 @@
       "back" : "%@ is sold on its own website",
       "src" : "c33e8c0ffa7c9907"
     },
+    "%@ sent it" : {
+      "back" : "%@ sent it",
+      "src" : "21f9e3538ddf0faa"
+    },
     "%@ tracking %@" : {
       "back" : "%1$@ tracking %2$@",
       "src" : "c83bf5330cfd950c"
+    },
+    "%@, %@ at %@. %@" : {
+      "back" : "%1$@, %2$@ to %3$@. %4$@",
+      "src" : "c2f80bfa876f0865"
     },
     "%@, %@. %@ items, from %@." : {
       "back" : "%1$@, %2$@. Elements %3$@, from %4$@.",
@@ -17412,9 +17780,17 @@
       "error" : "placeholders or terms lost: T0, T1. Fino al 2% di sconto, a partire da T3.",
       "src" : "5decf8eeb03bcd4d"
     },
+    "%@, expected %@. %@" : {
+      "back" : "%1$@, %2$@ planned. %3$@",
+      "src" : "c542dbd0fec8efc7"
+    },
     "%@, in stock" : {
       "back" : "%@, available",
       "src" : "504885b7edeff7bd"
+    },
+    "%@, not yet. %@" : {
+      "back" : "%1$@, not yet. %2$@",
+      "src" : "09d324c19218cc0d"
     },
     "%@, sold out" : {
       "back" : "%@, sold out",
@@ -17767,6 +18143,10 @@
     "Back in your recommendations" : {
       "back" : "Going back to your recommendations",
       "src" : "8b23dae91e08d2a5"
+    },
+    "Back to the latest update" : {
+      "back" : "Return to the last update",
+      "src" : "86019081208f904b"
     },
     "Back-in-stock alerts always come right away. Turn any of these off here at any time." : {
       "back" : "Return to warehouse alerts always arrive immediately. Deactivate one of these here at any time.",
@@ -18132,6 +18512,10 @@
       "back" : "combination",
       "src" : "14a20e3f3eb0d741"
     },
+    "Coming up" : {
+      "back" : "Arriving soon",
+      "src" : "783f1ca3424e5037"
+    },
     "comment" : {
       "back" : "comment",
       "src" : "eb90b528f2f17a3a"
@@ -18159,6 +18543,10 @@
     "Confirm you manage a brand" : {
       "back" : "Confirmation of managing a brand",
       "src" : "cd8d2e6fddb54c0a"
+    },
+    "Confirmed" : {
+      "back" : "passionate",
+      "src" : "a35bb322159d5db7"
     },
     "Connect" : {
       "back" : "to connect",
@@ -18416,6 +18804,10 @@
       "back" : "For example, gold jewelry for a summer wedding",
       "src" : "f1303e0ee0533769"
     },
+    "Earlier" : {
+      "back" : "first",
+      "src" : "c0f65d9d3f51cf0b"
+    },
     "Eczema" : {
       "back" : "eczema",
       "src" : "402ad5eca83c4700"
@@ -18471,6 +18863,14 @@
     "Everything new" : {
       "back" : "All new",
       "src" : "9bb40eaef81b6a57"
+    },
+    "expected" : {
+      "back" : "expected",
+      "src" : "9a12509ac2da80ed"
+    },
+    "Expected by the end of the day" : {
+      "back" : "Scheduled to be ready by the end of the day",
+      "src" : "0569eeeae6198b02"
     },
     "Explore more for you" : {
       "back" : "Explore more for you",
@@ -18980,6 +19380,14 @@
       "back" : "Later on",
       "src" : "8a019c69dd5dabb5"
     },
+    "Latest" : {
+      "back" : "last",
+      "src" : "1f75b57164a6dda4"
+    },
+    "Latest: %@" : {
+      "back" : "Last: %@",
+      "src" : "0f949449a2d9e7ab"
+    },
     "Lead-free ceramics" : {
       "back" : "Lead-free ceramics",
       "src" : "042d762ec6fb1607"
@@ -19480,6 +19888,10 @@
       "back" : "Not saved",
       "src" : "fce13814d0aaa9f2"
     },
+    "Not yet" : {
+      "back" : "Not yet",
+      "src" : "e62029aa0c56d480"
+    },
     "Noted, not failed" : {
       "back" : "Noted, not failed",
       "src" : "f742d1c0a041f22f"
@@ -19544,6 +19956,10 @@
       "back" : "now",
       "src" : "66ba40299dd3b0a2"
     },
+    "Now" : {
+      "back" : "now",
+      "src" : "3db977c4c3227fb0"
+    },
     "NSF Certified for Sport, USP Verified, Informed Sport, BSCG or Clean Label Project." : {
       "back" : "NSF Certificate for Sports, USP Verified, Informed Sport, BSCG or Clean Label Project.",
       "src" : "59abb3cd783a8577"
@@ -19551,10 +19967,6 @@
     "OEKO-TEX, bluesign or GOTS test for banned dyes and chemicals a label can’t show." : {
       "back" : "Test OEKO-TEX, bluesign or GOTS for prohibited dyes and chemicals that a label cannot show.",
       "src" : "ff99ad2ce9b8a241"
-    },
-    "off" : {
-      "back" : "off",
-      "src" : "96ad5316185e22b8"
     },
     "Off" : {
       "back" : "off",
@@ -19592,9 +20004,17 @@
       "back" : "On an out-of-stock item, click \"Notify me when it's back in stock\" and we will send you an email and inform you of this iPhone, when the brand restocks it.",
       "src" : "b2c40be35320b9d1"
     },
+    "On its way" : {
+      "back" : "On the road",
+      "src" : "47f94c138dbc0e1e"
+    },
     "On sale" : {
       "back" : "For sale",
       "src" : "c162b27c706f8dbc"
+    },
+    "Once it's close" : {
+      "back" : "Once it is close",
+      "src" : "ca1ed339f416c4c8"
     },
     "One brand a week, only in departments you shop" : {
       "back" : "One brand a week, only in the departments where you shop",
@@ -19736,10 +20156,6 @@
       "back" : "Ordered %@",
       "src" : "2b1842c128591c4d"
     },
-    "Ordered. Shipping updates come from the brand." : {
-      "back" : "Ordered. Shipping updates come from the brand.",
-      "src" : "e528cd47ae85def6"
-    },
     "Orders" : {
       "back" : "Orders",
       "src" : "440bb5dc8816e2b0"
@@ -19775,10 +20191,6 @@
     "Out" : {
       "back" : "outside",
       "src" : "74455f137db75496"
-    },
-    "Out for\ndelivery" : {
-      "back" : "Out for delivery",
-      "src" : "f9cdb4e2221c80b2"
     },
     "Out for delivery" : {
       "back" : "Out for delivery",
@@ -21096,6 +21508,10 @@
       "back" : "The carrier stopped tracking him",
       "src" : "0c4d6ac78036cf9a"
     },
+    "The carrier will give a day" : {
+      "back" : "The carrier will give a day",
+      "src" : "3dfa905f4516053a"
+    },
     "The carrier's tracking ended without a delivery. The package may still be moving, or it may be lost." : {
       "back" : "The courier tracking has ended without delivery. The package may still be in motion or may have been lost.",
       "src" : "d43d646786c37334"
@@ -21111,6 +21527,10 @@
     "The main material is stated: wood, linen, wool, stone, glass, rattan and more." : {
       "back" : "The main material is indicated: wood, linen, wool, stone, glass, rattan and more.",
       "src" : "596750d5f8e7f398"
+    },
+    "THE MARRACAT STANDARD" : {
+      "back" : "THE STANDARD OF MARRACATTO",
+      "src" : "3faf753b821f62c2"
     },
     "The store answered HTTP %lld." : {
       "back" : "The store responded HTTP %lld.",
@@ -21678,13 +22098,29 @@
       "back" : "GMP\" or NSF registered factories audit the factory, not the product.",
       "src" : "7ca14ed26dafc310"
     },
+    "%@ · arriving today" : {
+      "back" : "%@ · Arrived today",
+      "src" : "bc5299b76e077ba3"
+    },
     "%@ · because you shop %@" : {
       "back" : "%1$@ · Because you buy %2$@ for shopping",
       "src" : "299e6865837da485"
     },
+    "%@ · on the delivery day" : {
+      "back" : "%@ · Delivery date",
+      "src" : "3aa7532839e64f47"
+    },
+    "%@ · order %@" : {
+      "back" : "%1$@ · Order %2$@",
+      "src" : "bc98850ebe39060c"
+    },
     "%@ · order email %@" : {
       "back" : "%1$@ · Order email %2$@",
       "src" : "ac42d73bf9a931d6"
+    },
+    "%@ · tracking …%@" : {
+      "back" : "%@ · Tracking ...%@",
+      "src" : "79f1100ce3c08ee6"
     },
     "%@ at %@" : {
       "back" : "%1$@ at %2$@",
@@ -21694,6 +22130,10 @@
       "back" : "%1$@ of %2$@ has returned to stock",
       "src" : "e3323f499599dd4c"
     },
+    "%@ emailed the confirmation" : {
+      "back" : "%@ has sent a confirmation email.",
+      "src" : "f30e3b8149ba8c6a"
+    },
     "%@ emails shipping updates to %@" : {
       "error" : "placeholders or terms lost: T0からT1への配送更新のメールはT0のみ",
       "src" : "85c7599398e99af0"
@@ -21701,6 +22141,10 @@
     "%@ emails shipping updates." : {
       "back" : "You will receive an email from %@ to update the delivery.",
       "src" : "2ab2a1ceb6b21e4f"
+    },
+    "%@ emails when it ships" : {
+      "back" : "%@ email at the time of shipment",
+      "src" : "2079b89b408b4cbe"
     },
     "%@ first, then %lld more" : {
       "back" : "First increase %1$@, then increase %2$lld.",
@@ -21734,9 +22178,17 @@
       "back" : "%@ is sold on its own website.",
       "src" : "c33e8c0ffa7c9907"
     },
+    "%@ sent it" : {
+      "back" : "%@ sent it",
+      "src" : "21f9e3538ddf0faa"
+    },
     "%@ tracking %@" : {
       "back" : "%1$@ tracking %2$@",
       "src" : "c83bf5330cfd950c"
+    },
+    "%@, %@ at %@. %@" : {
+      "back" : "%1$@ and %2$@ are in %3$@. %4$@",
+      "src" : "c2f80bfa876f0865"
     },
     "%@, %@. %@ items, from %@." : {
       "back" : "%1$@, %2$@. The %3$@ item is from %4$@.",
@@ -21746,9 +22198,17 @@
       "back" : "%1$@, %2$@. Up to 2% off %3$lld, starting from %4$@.",
       "src" : "5decf8eeb03bcd4d"
     },
+    "%@, expected %@. %@" : {
+      "back" : "%1$@, expected %2$@. %3$@",
+      "src" : "c542dbd0fec8efc7"
+    },
     "%@, in stock" : {
       "back" : "%@, in stock",
       "src" : "504885b7edeff7bd"
+    },
+    "%@, not yet. %@" : {
+      "back" : "%1$@, not yet. %2$@",
+      "src" : "09d324c19218cc0d"
     },
     "%@, sold out" : {
       "back" : "%@, sold out",
@@ -22101,6 +22561,10 @@
     "Back in your recommendations" : {
       "back" : "I will return to your recommendations",
       "src" : "8b23dae91e08d2a5"
+    },
+    "Back to the latest update" : {
+      "back" : "I will return to the latest update",
+      "src" : "86019081208f904b"
     },
     "Back-in-stock alerts always come right away. Turn any of these off here at any time." : {
       "back" : "Stock replenishment alerts will always arrive immediately. You can turn these off here at any time.",
@@ -22466,6 +22930,10 @@
       "back" : "Combination",
       "src" : "14a20e3f3eb0d741"
     },
+    "Coming up" : {
+      "back" : "from now on",
+      "src" : "783f1ca3424e5037"
+    },
     "comment" : {
       "back" : "comment",
       "src" : "eb90b528f2f17a3a"
@@ -22493,6 +22961,10 @@
     "Confirm you manage a brand" : {
       "back" : "Confirm that you are managing the brand.",
       "src" : "cd8d2e6fddb54c0a"
+    },
+    "Confirmed" : {
+      "back" : "Confirmed",
+      "src" : "a35bb322159d5db7"
     },
     "Connect" : {
       "back" : "connect",
@@ -22750,6 +23222,10 @@
       "back" : "For example, golden jewelry for summer weddings",
       "src" : "f1303e0ee0533769"
     },
+    "Earlier" : {
+      "back" : "In advance",
+      "src" : "c0f65d9d3f51cf0b"
+    },
     "Eczema" : {
       "back" : "eczema",
       "src" : "402ad5eca83c4700"
@@ -22805,6 +23281,14 @@
     "Everything new" : {
       "back" : "Everything will be new",
       "src" : "9bb40eaef81b6a57"
+    },
+    "expected" : {
+      "back" : "Expected",
+      "src" : "9a12509ac2da80ed"
+    },
+    "Expected by the end of the day" : {
+      "back" : "Expected to arrive on the same day",
+      "src" : "0569eeeae6198b02"
     },
     "Explore more for you" : {
       "back" : "Please explore more for your own sake",
@@ -23314,6 +23798,14 @@
       "back" : "Afterwards,",
       "src" : "8a019c69dd5dabb5"
     },
+    "Latest" : {
+      "back" : "the latest",
+      "src" : "1f75b57164a6dda4"
+    },
+    "Latest: %@" : {
+      "back" : "Latest: %@",
+      "src" : "0f949449a2d9e7ab"
+    },
     "Lead-free ceramics" : {
       "back" : "Lead-free ceramics",
       "src" : "042d762ec6fb1607"
@@ -23814,6 +24306,10 @@
       "back" : "Not saved",
       "src" : "fce13814d0aaa9f2"
     },
+    "Not yet" : {
+      "back" : "Not yet",
+      "src" : "e62029aa0c56d480"
+    },
     "Noted, not failed" : {
       "back" : "Precautions, no failure",
       "src" : "f742d1c0a041f22f"
@@ -23878,6 +24374,10 @@
       "back" : "now",
       "src" : "66ba40299dd3b0a2"
     },
+    "Now" : {
+      "back" : "now",
+      "src" : "3db977c4c3227fb0"
+    },
     "NSF Certified for Sport, USP Verified, Informed Sport, BSCG or Clean Label Project." : {
       "back" : "NSF sports certification, USP verification, Informed Sport, BSCG or Clean Label Project.",
       "src" : "59abb3cd783a8577"
@@ -23885,10 +24385,6 @@
     "OEKO-TEX, bluesign or GOTS test for banned dyes and chemicals a label can’t show." : {
       "back" : "OEKO-TEX, bluesign, or GOTS tests to detect substances that cannot be labeled with prohibited pigments and chemicals.",
       "src" : "ff99ad2ce9b8a241"
-    },
-    "off" : {
-      "back" : "Off",
-      "src" : "96ad5316185e22b8"
     },
     "Off" : {
       "back" : "Off",
@@ -23926,9 +24422,17 @@
       "back" : "In the case of out-of-stock products, if you tap \"Restock Notification\", we will notify you by email and also notify you of this iPhone when the brand is restocked.",
       "src" : "b2c40be35320b9d1"
     },
+    "On its way" : {
+      "back" : "I'm on my way",
+      "src" : "47f94c138dbc0e1e"
+    },
     "On sale" : {
       "back" : "Sold",
       "src" : "c162b27c706f8dbc"
+    },
+    "Once it's close" : {
+      "back" : "Once it closes",
+      "src" : "ca1ed339f416c4c8"
     },
     "One brand a week, only in departments you shop" : {
       "back" : "Only one brand every week, in the department where you shop",
@@ -24070,10 +24574,6 @@
       "back" : "Ordered %@",
       "src" : "2b1842c128591c4d"
     },
-    "Ordered. Shipping updates come from the brand." : {
-      "back" : "Ordered. The latest delivery information will be sent to you by the brand.",
-      "src" : "e528cd47ae85def6"
-    },
     "Orders" : {
       "back" : "Order",
       "src" : "440bb5dc8816e2b0"
@@ -24109,10 +24609,6 @@
     "Out" : {
       "back" : "an out",
       "src" : "74455f137db75496"
-    },
-    "Out for\ndelivery" : {
-      "back" : "In delivery",
-      "src" : "f9cdb4e2221c80b2"
     },
     "Out for delivery" : {
       "back" : "In delivery",
@@ -25430,6 +25926,10 @@
       "back" : "The transportation company stopped tracking it.",
       "src" : "0c4d6ac78036cf9a"
     },
+    "The carrier will give a day" : {
+      "back" : "The transportation company will give you one day.",
+      "src" : "3dfa905f4516053a"
+    },
     "The carrier's tracking ended without a delivery. The package may still be moving, or it may be lost." : {
       "back" : "The tracking of the delivery company has been completed, but the delivery has not been made. The package may still be in transit or may have been lost.",
       "src" : "d43d646786c37334"
@@ -25445,6 +25945,10 @@
     "The main material is stated: wood, linen, wool, stone, glass, rattan and more." : {
       "back" : "The main materials are wood, linen, wool, stone, glass, rattan, etc.",
       "src" : "596750d5f8e7f398"
+    },
+    "THE MARRACAT STANDARD" : {
+      "back" : "Malacca's standard",
+      "src" : "3faf753b821f62c2"
     },
     "The store answered HTTP %lld." : {
       "back" : "The store has supported HTTP %lld.",
@@ -26012,13 +26516,29 @@
       "back" : "\"GMP\" or NSF registered factory is not a product, but a factory. Thank you.",
       "src" : "7ca14ed26dafc310"
     },
+    "%@ · arriving today" : {
+      "back" : "%@ · Scheduled to arrive today",
+      "src" : "bc5299b76e077ba3"
+    },
     "%@ · because you shop %@" : {
       "back" : "%1$@ · Because you are shopping for %2$@.",
       "src" : "299e6865837da485"
     },
+    "%@ · on the delivery day" : {
+      "back" : "%@ · On the delivery date",
+      "src" : "3aa7532839e64f47"
+    },
+    "%@ · order %@" : {
+      "back" : "%1$@ · Order %2$@",
+      "src" : "bc98850ebe39060c"
+    },
     "%@ · order email %@" : {
       "back" : "%1$@ · Order email %2$@",
       "src" : "ac42d73bf9a931d6"
+    },
+    "%@ · tracking …%@" : {
+      "back" : "%@ · Tracking ...%@",
+      "src" : "79f1100ce3c08ee6"
     },
     "%@ at %@" : {
       "back" : "From %2$@ to %1$@",
@@ -26028,6 +26548,10 @@
       "back" : "%2$@'s %1$@ has been restocked.",
       "src" : "e3323f499599dd4c"
     },
+    "%@ emailed the confirmation" : {
+      "back" : "%@ sent me a confirmation email.",
+      "src" : "f30e3b8149ba8c6a"
+    },
     "%@ emails shipping updates to %@" : {
       "back" : "We will send you a delivery update email from %1$@ to %2$@.",
       "src" : "85c7599398e99af0"
@@ -26035,6 +26559,10 @@
     "%@ emails shipping updates." : {
       "back" : "%@ email for delivery update.",
       "src" : "2ab2a1ceb6b21e4f"
+    },
+    "%@ emails when it ships" : {
+      "error" : "placeholders or terms lost: 배송 시 0개의 이메일",
+      "src" : "2079b89b408b4cbe"
     },
     "%@ first, then %lld more" : {
       "back" : "First %1$@, then %2$lld more",
@@ -26068,9 +26596,17 @@
       "back" : "%@ is sold on its own website.",
       "src" : "c33e8c0ffa7c9907"
     },
+    "%@ sent it" : {
+      "back" : "%@ sent it.",
+      "src" : "21f9e3538ddf0faa"
+    },
     "%@ tracking %@" : {
       "back" : "%1$@ tracking %2$@",
       "src" : "c83bf5330cfd950c"
+    },
+    "%@, %@ at %@. %@" : {
+      "back" : "%1$@ and %2$@ are in %3$@. %4$@",
+      "src" : "c2f80bfa876f0865"
     },
     "%@, %@. %@ items, from %@." : {
       "back" : "In %1$@, %2$@. %3$@ items, %4$@.",
@@ -26080,9 +26616,17 @@
       "back" : "T0, T1. Up to 2% discount, applicable from T3.",
       "src" : "5decf8eeb03bcd4d"
     },
+    "%@, expected %@. %@" : {
+      "back" : "%1$@, expected %2$@. %3$@",
+      "src" : "c542dbd0fec8efc7"
+    },
     "%@, in stock" : {
       "back" : "%@, in stock",
       "src" : "504885b7edeff7bd"
+    },
+    "%@, not yet. %@" : {
+      "back" : "%1$@, not yet. %2$@ line.",
+      "src" : "09d324c19218cc0d"
     },
     "%@, sold out" : {
       "back" : "%@, sold out",
@@ -26435,6 +26979,10 @@
     "Back in your recommendations" : {
       "back" : "Return to your recommendation list",
       "src" : "8b23dae91e08d2a5"
+    },
+    "Back to the latest update" : {
+      "back" : "Go back to the latest update",
+      "src" : "86019081208f904b"
     },
     "Back-in-stock alerts always come right away. Turn any of these off here at any time." : {
       "back" : "Restock notifications always come immediately. You can turn one of these off here at any time.",
@@ -26800,6 +27348,10 @@
       "back" : "Something with complex functions",
       "src" : "14a20e3f3eb0d741"
     },
+    "Coming up" : {
+      "back" : "It will come soon.",
+      "src" : "783f1ca3424e5037"
+    },
     "comment" : {
       "back" : "a comment",
       "src" : "eb90b528f2f17a3a"
@@ -26827,6 +27379,10 @@
     "Confirm you manage a brand" : {
       "back" : "Check if the brand is being managed.",
       "src" : "cd8d2e6fddb54c0a"
+    },
+    "Confirmed" : {
+      "back" : "Confirmed",
+      "src" : "a35bb322159d5db7"
     },
     "Connect" : {
       "back" : "couple",
@@ -27084,6 +27640,10 @@
       "back" : "Example: Gold jewelry that suits summer weddings",
       "src" : "f1303e0ee0533769"
     },
+    "Earlier" : {
+      "back" : "The comparative grade of",
+      "src" : "c0f65d9d3f51cf0b"
+    },
     "Eczema" : {
       "back" : "eczema",
       "src" : "402ad5eca83c4700"
@@ -27139,6 +27699,14 @@
     "Everything new" : {
       "back" : "Everything is new.",
       "src" : "9bb40eaef81b6a57"
+    },
+    "expected" : {
+      "back" : "Expected",
+      "src" : "9a12509ac2da80ed"
+    },
+    "Expected by the end of the day" : {
+      "back" : "It is expected until the end of today.",
+      "src" : "0569eeeae6198b02"
     },
     "Explore more for you" : {
       "back" : "Explore more for you.",
@@ -27648,6 +28216,14 @@
       "back" : "later",
       "src" : "8a019c69dd5dabb5"
     },
+    "Latest" : {
+      "back" : "The latest",
+      "src" : "1f75b57164a6dda4"
+    },
+    "Latest: %@" : {
+      "back" : "Latest: %@",
+      "src" : "0f949449a2d9e7ab"
+    },
     "Lead-free ceramics" : {
       "back" : "Lead-free ceramic",
       "src" : "042d762ec6fb1607"
@@ -28148,6 +28724,10 @@
       "back" : "Not saved",
       "src" : "fce13814d0aaa9f2"
     },
+    "Not yet" : {
+      "back" : "Not yet.",
+      "src" : "e62029aa0c56d480"
+    },
     "Noted, not failed" : {
       "back" : "Note, did not fail.",
       "src" : "f742d1c0a041f22f"
@@ -28212,6 +28792,10 @@
       "back" : "the present",
       "src" : "66ba40299dd3b0a2"
     },
+    "Now" : {
+      "back" : "the present",
+      "src" : "3db977c4c3227fb0"
+    },
     "NSF Certified for Sport, USP Verified, Informed Sport, BSCG or Clean Label Project." : {
       "back" : "NSF sports certification, USP verification, Informed Sport, BSCG or Clean Label Project.",
       "src" : "59abb3cd783a8577"
@@ -28219,10 +28803,6 @@
     "OEKO-TEX, bluesign or GOTS test for banned dyes and chemicals a label can’t show." : {
       "back" : "OEKO-TEX, Blue Sign, or GOTS testing tests for prohibited dyes and chemicals that cannot be shown on the label.",
       "src" : "ff99ad2ce9b8a241"
-    },
-    "off" : {
-      "back" : "Get out",
-      "src" : "96ad5316185e22b8"
     },
     "Off" : {
       "back" : "Get out",
@@ -28260,9 +28840,17 @@
       "back" : "If you tap \"Please let me know when it's back in stock\" for items that have been sold out, we will send you an email and notify this iPhone when the brand restocks.",
       "src" : "b2c40be35320b9d1"
     },
+    "On its way" : {
+      "back" : "I'm on my way.",
+      "src" : "47f94c138dbc0e1e"
+    },
     "On sale" : {
       "back" : "On sale",
       "src" : "c162b27c706f8dbc"
+    },
+    "Once it's close" : {
+      "back" : "Once it closes",
+      "src" : "ca1ed339f416c4c8"
     },
     "One brand a week, only in departments you shop" : {
       "back" : "We introduce one brand every weekend. It can only be purchased at the store.",
@@ -28404,10 +28992,6 @@
       "back" : "Ordered %@",
       "src" : "2b1842c128591c4d"
     },
-    "Ordered. Shipping updates come from the brand." : {
-      "back" : "Your order has been placed. Delivery updates will be provided by the brand.",
-      "src" : "e528cd47ae85def6"
-    },
     "Orders" : {
       "back" : "the main clause",
       "src" : "440bb5dc8816e2b0"
@@ -28443,10 +29027,6 @@
     "Out" : {
       "back" : "go out",
       "src" : "74455f137db75496"
-    },
-    "Out for\ndelivery" : {
-      "back" : "It is being delivered.",
-      "src" : "f9cdb4e2221c80b2"
     },
     "Out for delivery" : {
       "back" : "It is being delivered.",
@@ -29764,6 +30344,10 @@
       "back" : "The transportation company stopped tracking it.",
       "src" : "0c4d6ac78036cf9a"
     },
+    "The carrier will give a day" : {
+      "back" : "The transportation company will reduce the day.",
+      "src" : "3dfa905f4516053a"
+    },
     "The carrier's tracking ended without a delivery. The package may still be moving, or it may be lost." : {
       "back" : "The tracking of the carrier has ended without delivery. The package may still be in transit or lost.",
       "src" : "d43d646786c37334"
@@ -29779,6 +30363,10 @@
     "The main material is stated: wood, linen, wool, stone, glass, rattan and more." : {
       "back" : "The main materials are specified as follows: wood, linen, wool, stone, glass, bamboo, etc.",
       "src" : "596750d5f8e7f398"
+    },
+    "THE MARRACAT STANDARD" : {
+      "back" : "Marakat standard",
+      "src" : "3faf753b821f62c2"
     },
     "The store answered HTTP %lld." : {
       "back" : "The store responded with HTTP %lld.",
@@ -30346,13 +30934,29 @@
       "back" : "A NSF-registered factory inspection is carried out by a GMP organization, not by the product itself.",
       "src" : "7ca14ed26dafc310"
     },
+    "%@ · arriving today" : {
+      "back" : "%@ · arrives today",
+      "src" : "bc5299b76e077ba3"
+    },
     "%@ · because you shop %@" : {
       "back" : "%1$@ · because you buy %2$@",
       "src" : "299e6865837da485"
     },
+    "%@ · on the delivery day" : {
+      "back" : "%@ · on the delivery day",
+      "src" : "3aa7532839e64f47"
+    },
+    "%@ · order %@" : {
+      "back" : "%1$@ · order %2$@",
+      "src" : "bc98850ebe39060c"
+    },
     "%@ · order email %@" : {
       "back" : "%1$@ · order email %2$@",
       "src" : "ac42d73bf9a931d6"
+    },
+    "%@ · tracking …%@" : {
+      "back" : "%@ · Tracking ...%@",
+      "src" : "79f1100ce3c08ee6"
     },
     "%@ at %@" : {
       "back" : "%1$@ at %2$@",
@@ -30362,6 +30966,10 @@
       "back" : "%1$@ at %2$@ is back in stock.",
       "src" : "e3323f499599dd4c"
     },
+    "%@ emailed the confirmation" : {
+      "back" : "%@ has sent the confirmation email.",
+      "src" : "f30e3b8149ba8c6a"
+    },
     "%@ emails shipping updates to %@" : {
       "back" : "%1$@ emails with shipment updates to %2$@.",
       "src" : "85c7599398e99af0"
@@ -30369,6 +30977,10 @@
     "%@ emails shipping updates." : {
       "back" : "%@ emails with shipment updates.",
       "src" : "2ab2a1ceb6b21e4f"
+    },
+    "%@ emails when it ships" : {
+      "error" : "placeholders or terms lost: 0 e-poster når den sendes.",
+      "src" : "2079b89b408b4cbe"
     },
     "%@ first, then %lld more" : {
       "back" : "%1$@ first, then %2$lld more.",
@@ -30402,9 +31014,17 @@
       "back" : "%@ is sold on its own website.",
       "src" : "c33e8c0ffa7c9907"
     },
+    "%@ sent it" : {
+      "back" : "%@ sent it.",
+      "src" : "21f9e3538ddf0faa"
+    },
     "%@ tracking %@" : {
       "back" : "%1$@ tracking %2$@",
       "src" : "c83bf5330cfd950c"
+    },
+    "%@, %@ at %@. %@" : {
+      "back" : "%1$@, %2$@ at %3$@. %4$@",
+      "src" : "c2f80bfa876f0865"
     },
     "%@, %@. %@ items, from %@." : {
       "back" : "%1$@, %2$@. %3$@ elements, from %4$@.",
@@ -30414,9 +31034,17 @@
       "back" : "T0: Up to T2% discount, from T3 onwards.",
       "src" : "5decf8eeb03bcd4d"
     },
+    "%@, expected %@. %@" : {
+      "back" : "%1$@, expected %2$@. %3$@",
+      "src" : "c542dbd0fec8efc7"
+    },
     "%@, in stock" : {
       "back" : "%@, in stock",
       "src" : "504885b7edeff7bd"
+    },
+    "%@, not yet. %@" : {
+      "back" : "%1$@, not yet. %2$@",
+      "src" : "09d324c19218cc0d"
     },
     "%@, sold out" : {
       "back" : "%@, sold out",
@@ -30769,6 +31397,10 @@
     "Back in your recommendations" : {
       "back" : "Back to your recommendations.",
       "src" : "8b23dae91e08d2a5"
+    },
+    "Back to the latest update" : {
+      "back" : "Back to the last update",
+      "src" : "86019081208f904b"
     },
     "Back-in-stock alerts always come right away. Turn any of these off here at any time." : {
       "back" : "Restock notifications will always be sent immediately. You can turn off all of these here at any time.",
@@ -31134,6 +31766,10 @@
       "back" : "combination",
       "src" : "14a20e3f3eb0d741"
     },
+    "Coming up" : {
+      "back" : "Coming soon",
+      "src" : "783f1ca3424e5037"
+    },
     "comment" : {
       "back" : "remark",
       "src" : "eb90b528f2f17a3a"
@@ -31161,6 +31797,10 @@
     "Confirm you manage a brand" : {
       "back" : "Please confirm that you are managing a brand.",
       "src" : "cd8d2e6fddb54c0a"
+    },
+    "Confirmed" : {
+      "back" : "confirmed",
+      "src" : "a35bb322159d5db7"
     },
     "Connect" : {
       "back" : "bandage",
@@ -31418,6 +32058,10 @@
       "back" : "e.g., gold jewelry for a summer wedding",
       "src" : "f1303e0ee0533769"
     },
+    "Earlier" : {
+      "back" : "earlier",
+      "src" : "c0f65d9d3f51cf0b"
+    },
     "Eczema" : {
       "back" : "eczema",
       "src" : "402ad5eca83c4700"
@@ -31473,6 +32117,14 @@
     "Everything new" : {
       "back" : "All new",
       "src" : "9bb40eaef81b6a57"
+    },
+    "expected" : {
+      "back" : "expected",
+      "src" : "9a12509ac2da80ed"
+    },
+    "Expected by the end of the day" : {
+      "back" : "Expected by the end of today.",
+      "src" : "0569eeeae6198b02"
     },
     "Explore more for you" : {
       "back" : "Explore more for you",
@@ -31982,6 +32634,14 @@
       "back" : "later",
       "src" : "8a019c69dd5dabb5"
     },
+    "Latest" : {
+      "back" : "latest",
+      "src" : "1f75b57164a6dda4"
+    },
+    "Latest: %@" : {
+      "back" : "Last: %@",
+      "src" : "0f949449a2d9e7ab"
+    },
     "Lead-free ceramics" : {
       "back" : "Lead-free ceramics",
       "src" : "042d762ec6fb1607"
@@ -32482,6 +33142,10 @@
       "back" : "Not saved",
       "src" : "fce13814d0aaa9f2"
     },
+    "Not yet" : {
+      "back" : "Not yet",
+      "src" : "e62029aa0c56d480"
+    },
     "Noted, not failed" : {
       "back" : "Noted, not failed.",
       "src" : "f742d1c0a041f22f"
@@ -32546,6 +33210,10 @@
       "back" : "reach",
       "src" : "66ba40299dd3b0a2"
     },
+    "Now" : {
+      "back" : "reach",
+      "src" : "3db977c4c3227fb0"
+    },
     "NSF Certified for Sport, USP Verified, Informed Sport, BSCG or Clean Label Project." : {
       "back" : "NSF certified for sports, USP verified, Informed Sport, BSCG, or Clean Label Project.",
       "src" : "59abb3cd783a8577"
@@ -32553,10 +33221,6 @@
     "OEKO-TEX, bluesign or GOTS test for banned dyes and chemicals a label can’t show." : {
       "back" : "OEKO-TEX, Bluesign, or GOTS test for prohibited dyes and chemicals that cannot be displayed on a product label.",
       "src" : "ff99ad2ce9b8a241"
-    },
-    "off" : {
-      "back" : "cancel",
-      "src" : "96ad5316185e22b8"
     },
     "Off" : {
       "back" : "cancel",
@@ -32594,9 +33258,17 @@
       "back" : "When an item is sold out, you click on \"Notify me when it's back in stock\", and we'll email you and notify this iPhone when the brand restocks it.",
       "src" : "b2c40be35320b9d1"
     },
+    "On its way" : {
+      "back" : "On the way",
+      "src" : "47f94c138dbc0e1e"
+    },
     "On sale" : {
       "back" : "for sale",
       "src" : "c162b27c706f8dbc"
+    },
+    "Once it's close" : {
+      "back" : "When it's close enough.",
+      "src" : "ca1ed339f416c4c8"
     },
     "One brand a week, only in departments you shop" : {
       "back" : "A brand of the week, only available in the departments you shop in.",
@@ -32738,10 +33410,6 @@
       "back" : "Ordered %@",
       "src" : "2b1842c128591c4d"
     },
-    "Ordered. Shipping updates come from the brand." : {
-      "back" : "Ordered. Shipping updates will be provided by the carrier.",
-      "src" : "e528cd47ae85def6"
-    },
     "Orders" : {
       "back" : "Orders",
       "src" : "440bb5dc8816e2b0"
@@ -32777,10 +33445,6 @@
     "Out" : {
       "back" : "way out",
       "src" : "74455f137db75496"
-    },
-    "Out for\ndelivery" : {
-      "back" : "On its way to delivery",
-      "src" : "f9cdb4e2221c80b2"
     },
     "Out for delivery" : {
       "back" : "On its way to delivery",
@@ -34098,6 +34762,10 @@
       "back" : "The airline stopped tracking it.",
       "src" : "0c4d6ac78036cf9a"
     },
+    "The carrier will give a day" : {
+      "back" : "The airline will provide one day.",
+      "src" : "3dfa905f4516053a"
+    },
     "The carrier's tracking ended without a delivery. The package may still be moving, or it may be lost." : {
       "back" : "The carrier's tracking system has ended without delivery. The package may still be in transit or may have been lost.",
       "src" : "d43d646786c37334"
@@ -34113,6 +34781,10 @@
     "The main material is stated: wood, linen, wool, stone, glass, rattan and more." : {
       "back" : "The main materials are specified: wood, linen, wool, stone, glass, rattan, and more.",
       "src" : "596750d5f8e7f398"
+    },
+    "THE MARRACAT STANDARD" : {
+      "back" : "THE MARRACAT STANDARD",
+      "src" : "3faf753b821f62c2"
     },
     "The store answered HTTP %lld." : {
       "back" : "The store responded with HTTP %lld.",
@@ -34680,13 +35352,29 @@
       "back" : "\"GMP\" or a NSF registered factory controls the factory, not the product.",
       "src" : "7ca14ed26dafc310"
     },
+    "%@ · arriving today" : {
+      "back" : "%@ · arriving today",
+      "src" : "bc5299b76e077ba3"
+    },
     "%@ · because you shop %@" : {
       "back" : "%1$@ · because you shop %2$@",
       "src" : "299e6865837da485"
     },
+    "%@ · on the delivery day" : {
+      "back" : "%@ · on the delivery day",
+      "src" : "3aa7532839e64f47"
+    },
+    "%@ · order %@" : {
+      "back" : "%1$@ · order %2$@",
+      "src" : "bc98850ebe39060c"
+    },
     "%@ · order email %@" : {
       "back" : "%1$@ · order email %2$@",
       "src" : "ac42d73bf9a931d6"
+    },
+    "%@ · tracking …%@" : {
+      "back" : "%@ · tracking …%@",
+      "src" : "79f1100ce3c08ee6"
     },
     "%@ at %@" : {
       "back" : "%1$@ at %2$@",
@@ -34696,6 +35384,10 @@
       "back" : "%1$@ at %2$@ is back in stock",
       "src" : "e3323f499599dd4c"
     },
+    "%@ emailed the confirmation" : {
+      "back" : "%@ has sent the confirmation by email",
+      "src" : "f30e3b8149ba8c6a"
+    },
     "%@ emails shipping updates to %@" : {
       "back" : "%1$@ emails send updates to %2$@",
       "src" : "85c7599398e99af0"
@@ -34703,6 +35395,10 @@
     "%@ emails shipping updates." : {
       "back" : "%@ emails with shipping updates.",
       "src" : "2ab2a1ceb6b21e4f"
+    },
+    "%@ emails when it ships" : {
+      "back" : "%@ emails when it is sent",
+      "src" : "2079b89b408b4cbe"
     },
     "%@ first, then %lld more" : {
       "back" : "%1$@ first, then %2$lld more",
@@ -34736,9 +35432,17 @@
       "back" : "%@ is sold on its own website",
       "src" : "c33e8c0ffa7c9907"
     },
+    "%@ sent it" : {
+      "back" : "%@ has sent it",
+      "src" : "21f9e3538ddf0faa"
+    },
     "%@ tracking %@" : {
       "back" : "%1$@ tracking %2$@",
       "src" : "c83bf5330cfd950c"
+    },
+    "%@, %@ at %@. %@" : {
+      "back" : "%1$@, %2$@ at %3$@. %4$@",
+      "src" : "c2f80bfa876f0865"
     },
     "%@, %@. %@ items, from %@." : {
       "back" : "%1$@, %2$@. %3$@ items, from %4$@.",
@@ -34748,9 +35452,17 @@
       "back" : "%1$@, %2$@. Up to %3$lld percent discount, from %4$@.",
       "src" : "5decf8eeb03bcd4d"
     },
+    "%@, expected %@. %@" : {
+      "back" : "%1$@, expected %2$@. %3$@",
+      "src" : "c542dbd0fec8efc7"
+    },
     "%@, in stock" : {
       "back" : "%@, in stock",
       "src" : "504885b7edeff7bd"
+    },
+    "%@, not yet. %@" : {
+      "back" : "%1$@, not yet. %2$@",
+      "src" : "09d324c19218cc0d"
     },
     "%@, sold out" : {
       "back" : "%@, sold out",
@@ -35103,6 +35815,10 @@
     "Back in your recommendations" : {
       "back" : "Back to your recommendations",
       "src" : "8b23dae91e08d2a5"
+    },
+    "Back to the latest update" : {
+      "back" : "Back to the last update",
+      "src" : "86019081208f904b"
     },
     "Back-in-stock alerts always come right away. Turn any of these off here at any time." : {
       "back" : "Warnings for back in stock always come directly. Turn one of these off at any time here.",
@@ -35468,6 +36184,10 @@
       "back" : "combination",
       "src" : "14a20e3f3eb0d741"
     },
+    "Coming up" : {
+      "back" : "Upcoming",
+      "src" : "783f1ca3424e5037"
+    },
     "comment" : {
       "back" : "comment",
       "src" : "eb90b528f2f17a3a"
@@ -35495,6 +36215,10 @@
     "Confirm you manage a brand" : {
       "back" : "Confirm that you manage a brand",
       "src" : "cd8d2e6fddb54c0a"
+    },
+    "Confirmed" : {
+      "back" : "determined",
+      "src" : "a35bb322159d5db7"
     },
     "Connect" : {
       "back" : "connect",
@@ -35752,6 +36476,10 @@
       "back" : "e.g. gold jewelry for a summer service",
       "src" : "f1303e0ee0533769"
     },
+    "Earlier" : {
+      "back" : "earlier",
+      "src" : "c0f65d9d3f51cf0b"
+    },
     "Eczema" : {
       "back" : "eczema",
       "src" : "402ad5eca83c4700"
@@ -35807,6 +36535,14 @@
     "Everything new" : {
       "back" : "Everything new",
       "src" : "9bb40eaef81b6a57"
+    },
+    "expected" : {
+      "back" : "expects",
+      "src" : "9a12509ac2da80ed"
+    },
+    "Expected by the end of the day" : {
+      "back" : "Expected by the end of the day",
+      "src" : "0569eeeae6198b02"
     },
     "Explore more for you" : {
       "back" : "Explore more for you",
@@ -36316,6 +37052,14 @@
       "back" : "later",
       "src" : "8a019c69dd5dabb5"
     },
+    "Latest" : {
+      "back" : "last",
+      "src" : "1f75b57164a6dda4"
+    },
+    "Latest: %@" : {
+      "back" : "Last: %@",
+      "src" : "0f949449a2d9e7ab"
+    },
     "Lead-free ceramics" : {
       "back" : "Lead-free ceramics",
       "src" : "042d762ec6fb1607"
@@ -36816,6 +37560,10 @@
       "back" : "Not saved",
       "src" : "fce13814d0aaa9f2"
     },
+    "Not yet" : {
+      "back" : "Not yet",
+      "src" : "e62029aa0c56d480"
+    },
     "Noted, not failed" : {
       "back" : "Noted, did not fail",
       "src" : "f742d1c0a041f22f"
@@ -36880,6 +37628,10 @@
       "back" : "now",
       "src" : "66ba40299dd3b0a2"
     },
+    "Now" : {
+      "back" : "now",
+      "src" : "3db977c4c3227fb0"
+    },
     "NSF Certified for Sport, USP Verified, Informed Sport, BSCG or Clean Label Project." : {
       "back" : "NSF Certified for Sports, USP Verified, Informed Sport, BSCG or Clean Label Project.",
       "src" : "59abb3cd783a8577"
@@ -36887,10 +37639,6 @@
     "OEKO-TEX, bluesign or GOTS test for banned dyes and chemicals a label can’t show." : {
       "back" : "OEKO-TEX, bluesign or GOTS test for prohibited dyes and chemicals that a label cannot display.",
       "src" : "ff99ad2ce9b8a241"
-    },
-    "off" : {
-      "back" : "out",
-      "src" : "96ad5316185e22b8"
     },
     "Off" : {
       "back" : "out",
@@ -36928,9 +37676,17 @@
       "back" : "On an out-of-stock item, tap \"Let me know when it's back in stock\" and we will send you an email and notify iPhone when the brand has it back in stock again.",
       "src" : "b2c40be35320b9d1"
     },
+    "On its way" : {
+      "back" : "in transit",
+      "src" : "47f94c138dbc0e1e"
+    },
     "On sale" : {
       "back" : "On sale",
       "src" : "c162b27c706f8dbc"
+    },
+    "Once it's close" : {
+      "back" : "As soon as it closes",
+      "src" : "ca1ed339f416c4c8"
     },
     "One brand a week, only in departments you shop" : {
       "back" : "One brand per week, only in departments where you shop",
@@ -37072,10 +37828,6 @@
       "back" : "Ordered %@",
       "src" : "2b1842c128591c4d"
     },
-    "Ordered. Shipping updates come from the brand." : {
-      "back" : "Ordered. Shipping updates come from the brand.",
-      "src" : "e528cd47ae85def6"
-    },
     "Orders" : {
       "back" : "Orders",
       "src" : "440bb5dc8816e2b0"
@@ -37111,10 +37863,6 @@
     "Out" : {
       "back" : "out",
       "src" : "74455f137db75496"
-    },
-    "Out for\ndelivery" : {
-      "back" : "Out for delivery",
-      "src" : "f9cdb4e2221c80b2"
     },
     "Out for delivery" : {
       "back" : "Out for delivery",
@@ -38432,6 +39180,10 @@
       "back" : "The carrier stopped tracking it",
       "src" : "0c4d6ac78036cf9a"
     },
+    "The carrier will give a day" : {
+      "back" : "The carrier will give a day",
+      "src" : "3dfa905f4516053a"
+    },
     "The carrier's tracking ended without a delivery. The package may still be moving, or it may be lost." : {
       "back" : "The tracking of the carrier ended without delivery. The package may still be moving or it may have been lost.",
       "src" : "d43d646786c37334"
@@ -38447,6 +39199,10 @@
     "The main material is stated: wood, linen, wool, stone, glass, rattan and more." : {
       "back" : "The most important materials are listed: wood, linen, wool, stone, glass, rattan and more.",
       "src" : "596750d5f8e7f398"
+    },
+    "THE MARRACAT STANDARD" : {
+      "back" : "THE MARRACAT STANDARD",
+      "src" : "3faf753b821f62c2"
     },
     "The store answered HTTP %lld." : {
       "back" : "The store responded to HTTP %lld.",
@@ -39014,13 +39770,29 @@
       "back" : "\"GMP\" or plant registered in NSF controls the factory, not the product.",
       "src" : "7ca14ed26dafc310"
     },
+    "%@ · arriving today" : {
+      "back" : "%@ · arrives today",
+      "src" : "bc5299b76e077ba3"
+    },
     "%@ · because you shop %@" : {
       "back" : "%1$@ · because you are shopping %2$@",
       "src" : "299e6865837da485"
     },
+    "%@ · on the delivery day" : {
+      "back" : "%@ · on the day of delivery",
+      "src" : "3aa7532839e64f47"
+    },
+    "%@ · order %@" : {
+      "back" : "%1$@ · order %2$@",
+      "src" : "bc98850ebe39060c"
+    },
     "%@ · order email %@" : {
       "back" : "%1$@ · %2$@ order email",
       "src" : "ac42d73bf9a931d6"
+    },
+    "%@ · tracking …%@" : {
+      "back" : "%@ · tracking ... %@",
+      "src" : "79f1100ce3c08ee6"
     },
     "%@ at %@" : {
       "back" : "%1$@ in %2$@",
@@ -39030,6 +39802,10 @@
       "back" : "%1$@ in %2$@ is back in stock",
       "src" : "e3323f499599dd4c"
     },
+    "%@ emailed the confirmation" : {
+      "back" : "%@ sent an email confirmation",
+      "src" : "f30e3b8149ba8c6a"
+    },
     "%@ emails shipping updates to %@" : {
       "back" : "%1$@ sends emails with updates to %2$@",
       "src" : "85c7599398e99af0"
@@ -39037,6 +39813,10 @@
     "%@ emails shipping updates." : {
       "back" : "%@ sends emails with shipping updates.",
       "src" : "2ab2a1ceb6b21e4f"
+    },
+    "%@ emails when it ships" : {
+      "back" : "%@ emails after sending",
+      "src" : "2079b89b408b4cbe"
     },
     "%@ first, then %lld more" : {
       "back" : "First %1$@, then %2$lld more",
@@ -39070,9 +39850,17 @@
       "back" : "%@ sells on its own website",
       "src" : "c33e8c0ffa7c9907"
     },
+    "%@ sent it" : {
+      "back" : "%@ sent it",
+      "src" : "21f9e3538ddf0faa"
+    },
     "%@ tracking %@" : {
       "back" : "Tracking %1$@ %2$@",
       "src" : "c83bf5330cfd950c"
+    },
+    "%@, %@ at %@. %@" : {
+      "back" : "%1$@, %2$@ in %3$@. %4$@",
+      "src" : "c2f80bfa876f0865"
     },
     "%@, %@. %@ items, from %@." : {
       "back" : "%1$@, %2$@. Subjects %3$@, with %4$@.",
@@ -39082,9 +39870,17 @@
       "back" : "%1$@, %2$@. Up to %3$lld percent discount, from %4$@.",
       "src" : "5decf8eeb03bcd4d"
     },
+    "%@, expected %@. %@" : {
+      "back" : "%1$@, expected %2$@. %3$@",
+      "src" : "c542dbd0fec8efc7"
+    },
     "%@, in stock" : {
       "back" : "%@, in stock",
       "src" : "504885b7edeff7bd"
+    },
+    "%@, not yet. %@" : {
+      "back" : "%1$@, not yet. %2$@",
+      "src" : "09d324c19218cc0d"
     },
     "%@, sold out" : {
       "back" : "%@, sold out",
@@ -39437,6 +40233,10 @@
     "Back in your recommendations" : {
       "back" : "Go back to your recommendations",
       "src" : "8b23dae91e08d2a5"
+    },
+    "Back to the latest update" : {
+      "back" : "Back to the latest update",
+      "src" : "86019081208f904b"
     },
     "Back-in-stock alerts always come right away. Turn any of these off here at any time." : {
       "back" : "Notifications of return to the warehouse always come immediately. Disable any of these here at any time.",
@@ -39802,6 +40602,10 @@
       "back" : "Combination",
       "src" : "14a20e3f3eb0d741"
     },
+    "Coming up" : {
+      "back" : "It's coming",
+      "src" : "783f1ca3424e5037"
+    },
     "comment" : {
       "back" : "Commentary",
       "src" : "eb90b528f2f17a3a"
@@ -39829,6 +40633,10 @@
     "Confirm you manage a brand" : {
       "back" : "Confirm that you manage the brand",
       "src" : "cd8d2e6fddb54c0a"
+    },
+    "Confirmed" : {
+      "back" : "Unmoved",
+      "src" : "a35bb322159d5db7"
     },
     "Connect" : {
       "back" : "Connect",
@@ -40086,6 +40894,10 @@
       "back" : "For example, gold jewelry for a summer wedding",
       "src" : "f1303e0ee0533769"
     },
+    "Earlier" : {
+      "back" : "Earlier",
+      "src" : "c0f65d9d3f51cf0b"
+    },
     "Eczema" : {
       "back" : "Eczema",
       "src" : "402ad5eca83c4700"
@@ -40141,6 +40953,14 @@
     "Everything new" : {
       "back" : "Everything new",
       "src" : "9bb40eaef81b6a57"
+    },
+    "expected" : {
+      "back" : "Expected",
+      "src" : "9a12509ac2da80ed"
+    },
+    "Expected by the end of the day" : {
+      "back" : "Expected by the end of the day",
+      "src" : "0569eeeae6198b02"
     },
     "Explore more for you" : {
       "back" : "Discover more for yourself",
@@ -40650,6 +41470,14 @@
       "back" : "Later",
       "src" : "8a019c69dd5dabb5"
     },
+    "Latest" : {
+      "back" : "The newest",
+      "src" : "1f75b57164a6dda4"
+    },
+    "Latest: %@" : {
+      "back" : "Latest: %@",
+      "src" : "0f949449a2d9e7ab"
+    },
     "Lead-free ceramics" : {
       "back" : "Lead-free ceramics",
       "src" : "042d762ec6fb1607"
@@ -41150,6 +41978,10 @@
       "back" : "Not saved",
       "src" : "fce13814d0aaa9f2"
     },
+    "Not yet" : {
+      "back" : "Not yet",
+      "src" : "e62029aa0c56d480"
+    },
     "Noted, not failed" : {
       "back" : "Noticed, not unsuccessful",
       "src" : "f742d1c0a041f22f"
@@ -41214,6 +42046,10 @@
       "back" : "At present",
       "src" : "66ba40299dd3b0a2"
     },
+    "Now" : {
+      "back" : "At present",
+      "src" : "3db977c4c3227fb0"
+    },
     "NSF Certified for Sport, USP Verified, Informed Sport, BSCG or Clean Label Project." : {
       "back" : "NSF Certified for Sport, USP Verified, Informed Sport, BSCG or Clean Label Project.",
       "src" : "59abb3cd783a8577"
@@ -41221,10 +42057,6 @@
     "OEKO-TEX, bluesign or GOTS test for banned dyes and chemicals a label can’t show." : {
       "back" : "Test OEKO-TEX, bluesign or GOTS for prohibited dyes and chemicals that the label cannot show.",
       "src" : "ff99ad2ce9b8a241"
-    },
-    "off" : {
-      "back" : "From time to time",
-      "src" : "96ad5316185e22b8"
     },
     "Off" : {
       "back" : "From time to time",
@@ -41262,9 +42094,17 @@
       "back" : "For a sold-out item, tap \"Notify me when it comes back\" and we will send you an email and notify you of the iPhone when the brand replenishes it.",
       "src" : "b2c40be35320b9d1"
     },
+    "On its way" : {
+      "back" : "On the way",
+      "src" : "47f94c138dbc0e1e"
+    },
     "On sale" : {
       "back" : "On sale",
       "src" : "c162b27c706f8dbc"
+    },
+    "Once it's close" : {
+      "back" : "When it's close",
+      "src" : "ca1ed339f416c4c8"
     },
     "One brand a week, only in departments you shop" : {
       "back" : "One brand per week, only in the departments where you shop",
@@ -41406,10 +42246,6 @@
       "back" : "Ordered %@",
       "src" : "2b1842c128591c4d"
     },
-    "Ordered. Shipping updates come from the brand." : {
-      "back" : "Ordered. Shipping updates come from the brand.",
-      "src" : "e528cd47ae85def6"
-    },
     "Orders" : {
       "back" : "Orders",
       "src" : "440bb5dc8816e2b0"
@@ -41445,10 +42281,6 @@
     "Out" : {
       "back" : "Outside",
       "src" : "74455f137db75496"
-    },
-    "Out for\ndelivery" : {
-      "back" : "For delivery",
-      "src" : "f9cdb4e2221c80b2"
     },
     "Out for delivery" : {
       "back" : "For delivery",
@@ -42766,6 +43598,10 @@
       "back" : "The carrier stopped tracking it",
       "src" : "0c4d6ac78036cf9a"
     },
+    "The carrier will give a day" : {
+      "back" : "The carrier will give a day",
+      "src" : "3dfa905f4516053a"
+    },
     "The carrier's tracking ended without a delivery. The package may still be moving, or it may be lost." : {
       "back" : "Carrier tracking ended without delivery. The package may still be moving or it may be lost.",
       "src" : "d43d646786c37334"
@@ -42781,6 +43617,10 @@
     "The main material is stated: wood, linen, wool, stone, glass, rattan and more." : {
       "back" : "The main material is specified: wood, linen, wool, stone, glass, rattan and others.",
       "src" : "596750d5f8e7f398"
+    },
+    "THE MARRACAT STANDARD" : {
+      "back" : "MARRACAT STANDARD",
+      "src" : "3faf753b821f62c2"
     },
     "The store answered HTTP %lld." : {
       "back" : "The store replied to HTTP %lld.",
@@ -43348,13 +44188,29 @@
       "back" : "\"GMP\" or a factory audit registered as NSF verifies the factory, not the product.",
       "src" : "7ca14ed26dafc310"
     },
+    "%@ · arriving today" : {
+      "back" : "%@ · arriving today",
+      "src" : "bc5299b76e077ba3"
+    },
     "%@ · because you shop %@" : {
       "back" : "%1$@ · why do you buy %2$@",
       "src" : "299e6865837da485"
     },
+    "%@ · on the delivery day" : {
+      "back" : "%@ · on the day of delivery",
+      "src" : "3aa7532839e64f47"
+    },
+    "%@ · order %@" : {
+      "back" : "%1$@ · order %2$@",
+      "src" : "bc98850ebe39060c"
+    },
     "%@ · order email %@" : {
       "back" : "%1$@ · email request %2$@",
       "src" : "ac42d73bf9a931d6"
+    },
+    "%@ · tracking …%@" : {
+      "back" : "%@ · tracking ...%@",
+      "src" : "79f1100ce3c08ee6"
     },
     "%@ at %@" : {
       "back" : "%1$@ in %2$@",
@@ -43364,6 +44220,10 @@
       "back" : "%1$@ in %2$@ is back in stock",
       "src" : "e3323f499599dd4c"
     },
+    "%@ emailed the confirmation" : {
+      "back" : "%@ sent the confirmation email",
+      "src" : "f30e3b8149ba8c6a"
+    },
     "%@ emails shipping updates to %@" : {
       "back" : "%1$@ emails of shipment updates to %2$@",
       "src" : "85c7599398e99af0"
@@ -43371,6 +44231,10 @@
     "%@ emails shipping updates." : {
       "back" : "%@ emails with shipping updates.",
       "src" : "2ab2a1ceb6b21e4f"
+    },
+    "%@ emails when it ships" : {
+      "back" : "%@ emails when sent",
+      "src" : "2079b89b408b4cbe"
     },
     "%@ first, then %lld more" : {
       "back" : "%1$@ first, then %2$lld more",
@@ -43404,9 +44268,17 @@
       "back" : "%@ sells on its own website",
       "src" : "c33e8c0ffa7c9907"
     },
+    "%@ sent it" : {
+      "back" : "%@ sent this",
+      "src" : "21f9e3538ddf0faa"
+    },
     "%@ tracking %@" : {
       "back" : "Tracking %1$@ %2$@",
       "src" : "c83bf5330cfd950c"
+    },
+    "%@, %@ at %@. %@" : {
+      "back" : "%1$@, %2$@ in %3$@. %4$@",
+      "src" : "c2f80bfa876f0865"
     },
     "%@, %@. %@ items, from %@." : {
       "back" : "%1$@, %2$@. Items %3$@, of %4$@.",
@@ -43416,9 +44288,17 @@
       "back" : "%1$@, %2$@. Up to %3$lld discount, from %4$@ onwards.",
       "src" : "5decf8eeb03bcd4d"
     },
+    "%@, expected %@. %@" : {
+      "back" : "%1$@, expected %2$@. %3$@",
+      "src" : "c542dbd0fec8efc7"
+    },
     "%@, in stock" : {
       "back" : "%@, in stock",
       "src" : "504885b7edeff7bd"
+    },
+    "%@, not yet. %@" : {
+      "back" : "%1$@, not yet. %2$@",
+      "src" : "09d324c19218cc0d"
     },
     "%@, sold out" : {
       "back" : "%@, sold out",
@@ -43771,6 +44651,10 @@
     "Back in your recommendations" : {
       "back" : "Back to your recommendations",
       "src" : "8b23dae91e08d2a5"
+    },
+    "Back to the latest update" : {
+      "back" : "Return to the last update",
+      "src" : "86019081208f904b"
     },
     "Back-in-stock alerts always come right away. Turn any of these off here at any time." : {
       "back" : "The restock alerts always come immediately. Disable any of these here at any time.",
@@ -44136,6 +45020,10 @@
       "back" : "combination",
       "src" : "14a20e3f3eb0d741"
     },
+    "Coming up" : {
+      "back" : "Advancing",
+      "src" : "783f1ca3424e5037"
+    },
     "comment" : {
       "back" : "comment",
       "src" : "eb90b528f2f17a3a"
@@ -44163,6 +45051,10 @@
     "Confirm you manage a brand" : {
       "back" : "Confirm that you manage a brand",
       "src" : "cd8d2e6fddb54c0a"
+    },
+    "Confirmed" : {
+      "back" : "unconditional",
+      "src" : "a35bb322159d5db7"
     },
     "Connect" : {
       "back" : "to connect",
@@ -44420,6 +45312,10 @@
       "back" : "For example, gold jewelry for a summer wedding",
       "src" : "f1303e0ee0533769"
     },
+    "Earlier" : {
+      "back" : "previously",
+      "src" : "c0f65d9d3f51cf0b"
+    },
     "Eczema" : {
       "back" : "eczema",
       "src" : "402ad5eca83c4700"
@@ -44475,6 +45371,14 @@
     "Everything new" : {
       "back" : "All new",
       "src" : "9bb40eaef81b6a57"
+    },
+    "expected" : {
+      "back" : "Expected",
+      "src" : "9a12509ac2da80ed"
+    },
+    "Expected by the end of the day" : {
+      "back" : "Expected until the end of the day",
+      "src" : "0569eeeae6198b02"
     },
     "Explore more for you" : {
       "back" : "Explore more for you",
@@ -44984,6 +45888,14 @@
       "back" : "Later",
       "src" : "8a019c69dd5dabb5"
     },
+    "Latest" : {
+      "back" : "at the latest",
+      "src" : "1f75b57164a6dda4"
+    },
+    "Latest: %@" : {
+      "back" : "Last: %@",
+      "src" : "0f949449a2d9e7ab"
+    },
     "Lead-free ceramics" : {
       "back" : "Lead-free ceramics",
       "src" : "042d762ec6fb1607"
@@ -45484,6 +46396,10 @@
       "back" : "I don't save",
       "src" : "fce13814d0aaa9f2"
     },
+    "Not yet" : {
+      "back" : "Not yet",
+      "src" : "e62029aa0c56d480"
+    },
     "Noted, not failed" : {
       "back" : "Observed, did not fail",
       "src" : "f742d1c0a041f22f"
@@ -45548,6 +46464,10 @@
       "back" : "now",
       "src" : "66ba40299dd3b0a2"
     },
+    "Now" : {
+      "back" : "now",
+      "src" : "3db977c4c3227fb0"
+    },
     "NSF Certified for Sport, USP Verified, Informed Sport, BSCG or Clean Label Project." : {
       "back" : "NSF Certificate for Sports, USP Verified, Informed Sport, BSCG or Clean Label Project.",
       "src" : "59abb3cd783a8577"
@@ -45555,10 +46475,6 @@
     "OEKO-TEX, bluesign or GOTS test for banned dyes and chemicals a label can’t show." : {
       "back" : "Test OEKO-TEX, bluesign or GOTS for prohibited dyes and chemicals that a label cannot show.",
       "src" : "ff99ad2ce9b8a241"
-    },
-    "off" : {
-      "back" : "switched off",
-      "src" : "96ad5316185e22b8"
     },
     "Off" : {
       "back" : "switched off",
@@ -45596,9 +46512,17 @@
       "back" : "In an out-of-stock item, tap \"Notify me when back in stock\" and we will send you an email and notify this iPhone when the brand restocks.",
       "src" : "b2c40be35320b9d1"
     },
+    "On its way" : {
+      "back" : "On the way",
+      "src" : "47f94c138dbc0e1e"
+    },
     "On sale" : {
       "back" : "On sale",
       "src" : "c162b27c706f8dbc"
+    },
+    "Once it's close" : {
+      "back" : "As soon as I'm close",
+      "src" : "ca1ed339f416c4c8"
     },
     "One brand a week, only in departments you shop" : {
       "back" : "One brand per week, only in the departments where you shop",
@@ -45740,10 +46664,6 @@
       "back" : "Ordered %@",
       "src" : "2b1842c128591c4d"
     },
-    "Ordered. Shipping updates come from the brand." : {
-      "back" : "Ordered. The shipping updates come from the brand.",
-      "src" : "e528cd47ae85def6"
-    },
     "Orders" : {
       "back" : "Orders",
       "src" : "440bb5dc8816e2b0"
@@ -45779,10 +46699,6 @@
     "Out" : {
       "back" : "outside",
       "src" : "74455f137db75496"
-    },
-    "Out for\ndelivery" : {
-      "back" : "Out for delivery",
-      "src" : "f9cdb4e2221c80b2"
     },
     "Out for delivery" : {
       "back" : "Out for delivery",
@@ -47100,6 +48016,10 @@
       "back" : "The carrier stopped tracking him",
       "src" : "0c4d6ac78036cf9a"
     },
+    "The carrier will give a day" : {
+      "back" : "The carrier will give one day",
+      "src" : "3dfa905f4516053a"
+    },
     "The carrier's tracking ended without a delivery. The package may still be moving, or it may be lost." : {
       "back" : "The carrier tracking ended without delivery. The package may still be in transit or may be lost.",
       "src" : "d43d646786c37334"
@@ -47115,6 +48035,10 @@
     "The main material is stated: wood, linen, wool, stone, glass, rattan and more." : {
       "back" : "The main material is declared: wood, linen, wool, stone, glass, rattan and much more.",
       "src" : "596750d5f8e7f398"
+    },
+    "THE MARRACAT STANDARD" : {
+      "back" : "THE MARRACAT PATTERN",
+      "src" : "3faf753b821f62c2"
     },
     "The store answered HTTP %lld." : {
       "back" : "The store replied HTTP %lld.",
@@ -47682,13 +48606,29 @@
       "back" : "\"GMP\" or a factory registered as NSF audits the factory, not the product.",
       "src" : "7ca14ed26dafc310"
     },
+    "%@ · arriving today" : {
+      "back" : "%@ · arriving today",
+      "src" : "bc5299b76e077ba3"
+    },
     "%@ · because you shop %@" : {
       "back" : "%1$@ · because you buy %2$@",
       "src" : "299e6865837da485"
     },
+    "%@ · on the delivery day" : {
+      "back" : "%@ · on the day of delivery",
+      "src" : "3aa7532839e64f47"
+    },
+    "%@ · order %@" : {
+      "back" : "%1$@ · order %2$@",
+      "src" : "bc98850ebe39060c"
+    },
     "%@ · order email %@" : {
       "back" : "%1$@ · email request %2$@",
       "src" : "ac42d73bf9a931d6"
+    },
+    "%@ · tracking …%@" : {
+      "back" : "%@ · tracking …%@",
+      "src" : "79f1100ce3c08ee6"
     },
     "%@ at %@" : {
       "back" : "%1$@ in %2$@",
@@ -47698,6 +48638,10 @@
       "back" : "%1$@ in %2$@ is back in stock",
       "src" : "e3323f499599dd4c"
     },
+    "%@ emailed the confirmation" : {
+      "back" : "%@ has sent the confirmation email.",
+      "src" : "f30e3b8149ba8c6a"
+    },
     "%@ emails shipping updates to %@" : {
       "back" : "%1$@ emails with send updates to %2$@",
       "src" : "85c7599398e99af0"
@@ -47705,6 +48649,10 @@
     "%@ emails shipping updates." : {
       "back" : "%@ emails with updates on the shipment.",
       "src" : "2ab2a1ceb6b21e4f"
+    },
+    "%@ emails when it ships" : {
+      "error" : "placeholders or terms lost: 0 emails quando for enviado",
+      "src" : "2079b89b408b4cbe"
     },
     "%@ first, then %lld more" : {
       "back" : "%1$@ first, then %2$lld more",
@@ -47738,9 +48686,17 @@
       "back" : "%@ sells on its own website",
       "src" : "c33e8c0ffa7c9907"
     },
+    "%@ sent it" : {
+      "back" : "%@ sent it",
+      "src" : "21f9e3538ddf0faa"
+    },
     "%@ tracking %@" : {
       "back" : "Tracking %1$@ %2$@",
       "src" : "c83bf5330cfd950c"
+    },
+    "%@, %@ at %@. %@" : {
+      "back" : "%1$@, %2$@ in %3$@. %4$@",
+      "src" : "c2f80bfa876f0865"
     },
     "%@, %@. %@ items, from %@." : {
       "back" : "%1$@, %2$@. Items %3$@, from %4$@.",
@@ -47750,9 +48706,17 @@
       "back" : "%1$@, %2$@. Up to %3$lld% discount, from %4$@ onwards.",
       "src" : "5decf8eeb03bcd4d"
     },
+    "%@, expected %@. %@" : {
+      "back" : "%1$@, expected %2$@. %3$@",
+      "src" : "c542dbd0fec8efc7"
+    },
     "%@, in stock" : {
       "back" : "%@, in stock",
       "src" : "504885b7edeff7bd"
+    },
+    "%@, not yet. %@" : {
+      "back" : "%1$@, not yet. %2$@",
+      "src" : "09d324c19218cc0d"
     },
     "%@, sold out" : {
       "back" : "%@, sold out",
@@ -48105,6 +49069,10 @@
     "Back in your recommendations" : {
       "back" : "Back to your recommendations",
       "src" : "8b23dae91e08d2a5"
+    },
+    "Back to the latest update" : {
+      "back" : "Return to the last update",
+      "src" : "86019081208f904b"
     },
     "Back-in-stock alerts always come right away. Turn any of these off here at any time." : {
       "back" : "Stock replenishment alerts always arrive immediately. Disable any of these here at any time.",
@@ -48470,6 +49438,10 @@
       "back" : "combination",
       "src" : "14a20e3f3eb0d741"
     },
+    "Coming up" : {
+      "back" : "Arriving",
+      "src" : "783f1ca3424e5037"
+    },
     "comment" : {
       "back" : "comment",
       "src" : "eb90b528f2f17a3a"
@@ -48497,6 +49469,10 @@
     "Confirm you manage a brand" : {
       "back" : "Confirm that you manage a brand",
       "src" : "cd8d2e6fddb54c0a"
+    },
+    "Confirmed" : {
+      "back" : "unconditional",
+      "src" : "a35bb322159d5db7"
     },
     "Connect" : {
       "back" : "to connect",
@@ -48754,6 +49730,10 @@
       "back" : "for example, gold jewelry for a summer wedding",
       "src" : "f1303e0ee0533769"
     },
+    "Earlier" : {
+      "back" : "previously",
+      "src" : "c0f65d9d3f51cf0b"
+    },
     "Eczema" : {
       "back" : "eczema",
       "src" : "402ad5eca83c4700"
@@ -48809,6 +49789,14 @@
     "Everything new" : {
       "back" : "All new",
       "src" : "9bb40eaef81b6a57"
+    },
+    "expected" : {
+      "back" : "expected",
+      "src" : "9a12509ac2da80ed"
+    },
+    "Expected by the end of the day" : {
+      "back" : "Expected until the end of the day",
+      "src" : "0569eeeae6198b02"
     },
     "Explore more for you" : {
       "back" : "Explore more for you",
@@ -49318,6 +50306,14 @@
       "back" : "Later",
       "src" : "8a019c69dd5dabb5"
     },
+    "Latest" : {
+      "back" : "no later than",
+      "src" : "1f75b57164a6dda4"
+    },
+    "Latest: %@" : {
+      "back" : "Last: %@",
+      "src" : "0f949449a2d9e7ab"
+    },
     "Lead-free ceramics" : {
       "back" : "Lead-free ceramics",
       "src" : "042d762ec6fb1607"
@@ -49818,6 +50814,10 @@
       "back" : "Not saved",
       "src" : "fce13814d0aaa9f2"
     },
+    "Not yet" : {
+      "back" : "Not yet",
+      "src" : "e62029aa0c56d480"
+    },
     "Noted, not failed" : {
       "back" : "Observed, not failed",
       "src" : "f742d1c0a041f22f"
@@ -49882,6 +50882,10 @@
       "back" : "now",
       "src" : "66ba40299dd3b0a2"
     },
+    "Now" : {
+      "back" : "now",
+      "src" : "3db977c4c3227fb0"
+    },
     "NSF Certified for Sport, USP Verified, Informed Sport, BSCG or Clean Label Project." : {
       "back" : "NSF Certificate for Sports, USP Verified, Informed Sport, BSCG or Clean Label Project.",
       "src" : "59abb3cd783a8577"
@@ -49889,10 +50893,6 @@
     "OEKO-TEX, bluesign or GOTS test for banned dyes and chemicals a label can’t show." : {
       "back" : "Test OEKO-TEX, bluesign or GOTS for prohibited dyes and chemicals that a label cannot display.",
       "src" : "ff99ad2ce9b8a241"
-    },
-    "off" : {
-      "back" : "switched off",
-      "src" : "96ad5316185e22b8"
     },
     "Off" : {
       "back" : "switched off",
@@ -49930,9 +50930,17 @@
       "back" : "On an item that is out of stock, tap \"Notify me when it's back in stock\" and we'll email you and notify this iPhone when the brand restocks.",
       "src" : "b2c40be35320b9d1"
     },
+    "On its way" : {
+      "back" : "On the way",
+      "src" : "47f94c138dbc0e1e"
+    },
     "On sale" : {
       "back" : "On sale",
       "src" : "c162b27c706f8dbc"
+    },
+    "Once it's close" : {
+      "back" : "As soon as you are close",
+      "src" : "ca1ed339f416c4c8"
     },
     "One brand a week, only in departments you shop" : {
       "back" : "One brand per week, only in the departments where you shop.",
@@ -50074,10 +51082,6 @@
       "back" : "Ordered %@",
       "src" : "2b1842c128591c4d"
     },
-    "Ordered. Shipping updates come from the brand." : {
-      "back" : "Ordered. Shipping updates come from the brand.",
-      "src" : "e528cd47ae85def6"
-    },
     "Orders" : {
       "back" : "Orders",
       "src" : "440bb5dc8816e2b0"
@@ -50113,10 +51117,6 @@
     "Out" : {
       "back" : "outside",
       "src" : "74455f137db75496"
-    },
-    "Out for\ndelivery" : {
-      "back" : "On the way to delivery",
-      "src" : "f9cdb4e2221c80b2"
     },
     "Out for delivery" : {
       "back" : "On the way to delivery",
@@ -51434,6 +52434,10 @@
       "back" : "The carrier stopped tracking it.",
       "src" : "0c4d6ac78036cf9a"
     },
+    "The carrier will give a day" : {
+      "back" : "The carrier will give one day",
+      "src" : "3dfa905f4516053a"
+    },
     "The carrier's tracking ended without a delivery. The package may still be moving, or it may be lost." : {
       "back" : "The carrier tracking has ended without a delivery. The package may still be in transit or may be lost.",
       "src" : "d43d646786c37334"
@@ -51449,6 +52453,10 @@
     "The main material is stated: wood, linen, wool, stone, glass, rattan and more." : {
       "back" : "The main material is declared: wood, linen, wool, stone, glass, rattan and much more.",
       "src" : "596750d5f8e7f398"
+    },
+    "THE MARRACAT STANDARD" : {
+      "back" : "THE MARRACAT PATTERN",
+      "src" : "3faf753b821f62c2"
     },
     "The store answered HTTP %lld." : {
       "back" : "The store responded HTTP %lld.",
@@ -52016,13 +53024,29 @@
       "back" : "A NSF-registered facility, called a GMP, inspects the factory, not the product.",
       "src" : "7ca14ed26dafc310"
     },
+    "%@ · arriving today" : {
+      "back" : "%@ · arrives today",
+      "src" : "bc5299b76e077ba3"
+    },
     "%@ · because you shop %@" : {
       "back" : "%1$@ · because you are buying %2$@",
       "src" : "299e6865837da485"
     },
+    "%@ · on the delivery day" : {
+      "back" : "%@ · on the delivery day",
+      "src" : "3aa7532839e64f47"
+    },
+    "%@ · order %@" : {
+      "back" : "%1$@ · order %2$@",
+      "src" : "bc98850ebe39060c"
+    },
     "%@ · order email %@" : {
       "back" : "%1$@ · order email %2$@",
       "src" : "ac42d73bf9a931d6"
+    },
+    "%@ · tracking …%@" : {
+      "back" : "%@ · tracking ...%@",
+      "src" : "79f1100ce3c08ee6"
     },
     "%@ at %@" : {
       "back" : "%1$@ at %2$@",
@@ -52032,6 +53056,10 @@
       "back" : "%1$@ at %2$@ is back in stock.",
       "src" : "e3323f499599dd4c"
     },
+    "%@ emailed the confirmation" : {
+      "back" : "%@ sent the confirmation via email.",
+      "src" : "f30e3b8149ba8c6a"
+    },
     "%@ emails shipping updates to %@" : {
       "back" : "%1$@ emails with delivery updates to %2$@",
       "src" : "85c7599398e99af0"
@@ -52039,6 +53067,10 @@
     "%@ emails shipping updates." : {
       "back" : "%@ email notifications with delivery updates.",
       "src" : "2ab2a1ceb6b21e4f"
+    },
+    "%@ emails when it ships" : {
+      "error" : "placeholders or terms lost: 0 e-postmeddelanden när den skickas.",
+      "src" : "2079b89b408b4cbe"
     },
     "%@ first, then %lld more" : {
       "back" : "%1$@ first, then %2$lld more.",
@@ -52072,9 +53104,17 @@
       "back" : "%@ is sold on its own website.",
       "src" : "c33e8c0ffa7c9907"
     },
+    "%@ sent it" : {
+      "back" : "%@ sent it.",
+      "src" : "21f9e3538ddf0faa"
+    },
     "%@ tracking %@" : {
       "back" : "%1$@ Tracking %2$@",
       "src" : "c83bf5330cfd950c"
+    },
+    "%@, %@ at %@. %@" : {
+      "back" : "%1$@, %2$@ at %3$@. %4$@",
+      "src" : "c2f80bfa876f0865"
     },
     "%@, %@. %@ items, from %@." : {
       "back" : "%1$@, %2$@. %3$@ elements, from %4$@.",
@@ -52084,9 +53124,17 @@
       "back" : "%1$@, %2$@. Up to %3$lld% discount, from %4$@.",
       "src" : "5decf8eeb03bcd4d"
     },
+    "%@, expected %@. %@" : {
+      "back" : "%1$@, expected %2$@. %3$@",
+      "src" : "c542dbd0fec8efc7"
+    },
     "%@, in stock" : {
       "back" : "%@, in stock",
       "src" : "504885b7edeff7bd"
+    },
+    "%@, not yet. %@" : {
+      "back" : "%1$@, not yet. %2$@",
+      "src" : "09d324c19218cc0d"
     },
     "%@, sold out" : {
       "back" : "%@, sold out",
@@ -52439,6 +53487,10 @@
     "Back in your recommendations" : {
       "back" : "Back to your recommendations",
       "src" : "8b23dae91e08d2a5"
+    },
+    "Back to the latest update" : {
+      "back" : "Back to the latest update",
+      "src" : "86019081208f904b"
     },
     "Back-in-stock alerts always come right away. Turn any of these off here at any time." : {
       "back" : "Ban notices will always come directly. You can turn off all of these here at any time.",
@@ -52804,6 +53856,10 @@
       "back" : "combination",
       "src" : "14a20e3f3eb0d741"
     },
+    "Coming up" : {
+      "back" : "Coming soon",
+      "src" : "783f1ca3424e5037"
+    },
     "comment" : {
       "back" : "commentary",
       "src" : "eb90b528f2f17a3a"
@@ -52831,6 +53887,10 @@
     "Confirm you manage a brand" : {
       "back" : "Confirm that you are responsible for a brand.",
       "src" : "cd8d2e6fddb54c0a"
+    },
+    "Confirmed" : {
+      "back" : "confirmed",
+      "src" : "a35bb322159d5db7"
     },
     "Connect" : {
       "back" : "bandage",
@@ -53088,6 +54148,10 @@
       "back" : "e.g., gold accessories for a summer wedding.",
       "src" : "f1303e0ee0533769"
     },
+    "Earlier" : {
+      "back" : "previous",
+      "src" : "c0f65d9d3f51cf0b"
+    },
     "Eczema" : {
       "back" : "eczema",
       "src" : "402ad5eca83c4700"
@@ -53143,6 +54207,14 @@
     "Everything new" : {
       "back" : "All new",
       "src" : "9bb40eaef81b6a57"
+    },
+    "expected" : {
+      "back" : "expected",
+      "src" : "9a12509ac2da80ed"
+    },
+    "Expected by the end of the day" : {
+      "back" : "Expected by today at the latest.",
+      "src" : "0569eeeae6198b02"
     },
     "Explore more for you" : {
       "back" : "Explore more for you",
@@ -53652,6 +54724,14 @@
       "back" : "later",
       "src" : "8a019c69dd5dabb5"
     },
+    "Latest" : {
+      "back" : "latest",
+      "src" : "1f75b57164a6dda4"
+    },
+    "Latest: %@" : {
+      "back" : "Last: %@",
+      "src" : "0f949449a2d9e7ab"
+    },
     "Lead-free ceramics" : {
       "back" : "Lead-free ceramic products",
       "src" : "042d762ec6fb1607"
@@ -54152,6 +55232,10 @@
       "back" : "Not saved",
       "src" : "fce13814d0aaa9f2"
     },
+    "Not yet" : {
+      "back" : "Not yet",
+      "src" : "e62029aa0c56d480"
+    },
     "Noted, not failed" : {
       "back" : "Noted, not failed.",
       "src" : "f742d1c0a041f22f"
@@ -54216,6 +55300,10 @@
       "back" : "now",
       "src" : "66ba40299dd3b0a2"
     },
+    "Now" : {
+      "back" : "now",
+      "src" : "3db977c4c3227fb0"
+    },
     "NSF Certified for Sport, USP Verified, Informed Sport, BSCG or Clean Label Project." : {
       "back" : "NSF certified for sports, USP verified, Informed Sport, BSCG, or Clean Label Project.",
       "src" : "59abb3cd783a8577"
@@ -54223,10 +55311,6 @@
     "OEKO-TEX, bluesign or GOTS test for banned dyes and chemicals a label can’t show." : {
       "back" : "OEKO-TEX, Bluesign, or GOTS tests for prohibited dyes and chemicals that cannot be displayed on a label.",
       "src" : "ff99ad2ce9b8a241"
-    },
-    "off" : {
-      "back" : "away",
-      "src" : "96ad5316185e22b8"
     },
     "Off" : {
       "back" : "away",
@@ -54264,9 +55348,17 @@
       "back" : "If an item is out of stock, click \"Notify me when it's back\" and we'll send you an email and iPhone when the brand restocks it.",
       "src" : "b2c40be35320b9d1"
     },
+    "On its way" : {
+      "back" : "On the way",
+      "src" : "47f94c138dbc0e1e"
+    },
     "On sale" : {
       "back" : "For sale",
       "src" : "c162b27c706f8dbc"
+    },
+    "Once it's close" : {
+      "back" : "When it's close",
+      "src" : "ca1ed339f416c4c8"
     },
     "One brand a week, only in departments you shop" : {
       "back" : "Every week, a brand, only in the departments you shop in.",
@@ -54408,10 +55500,6 @@
       "back" : "Ordered %@",
       "src" : "2b1842c128591c4d"
     },
-    "Ordered. Shipping updates come from the brand." : {
-      "back" : "Ordered. Delivery updates will come from the brand.",
-      "src" : "e528cd47ae85def6"
-    },
     "Orders" : {
       "back" : "Orders",
       "src" : "440bb5dc8816e2b0"
@@ -54447,10 +55535,6 @@
     "Out" : {
       "back" : "out",
       "src" : "74455f137db75496"
-    },
-    "Out for\ndelivery" : {
-      "back" : "On the way for delivery",
-      "src" : "f9cdb4e2221c80b2"
     },
     "Out for delivery" : {
       "back" : "On the way for delivery",
@@ -55768,6 +56852,10 @@
       "back" : "The company transporting it stopped tracking it.",
       "src" : "0c4d6ac78036cf9a"
     },
+    "The carrier will give a day" : {
+      "back" : "The carrier will provide a day.",
+      "src" : "3dfa905f4516053a"
+    },
     "The carrier's tracking ended without a delivery. The package may still be moving, or it may be lost." : {
       "back" : "The company's tracking was completed without delivery. The package may still be in transit or lost.",
       "src" : "d43d646786c37334"
@@ -55783,6 +56871,10 @@
     "The main material is stated: wood, linen, wool, stone, glass, rattan and more." : {
       "back" : "The main materials are specified: wood, linen, wool, stone, glass, rattan, and more.",
       "src" : "596750d5f8e7f398"
+    },
+    "THE MARRACAT STANDARD" : {
+      "back" : "THE MARRACAT STANDARD",
+      "src" : "3faf753b821f62c2"
     },
     "The store answered HTTP %lld." : {
       "back" : "The store responded with HTTP %lld.",
@@ -56350,13 +57442,29 @@
       "back" : "A facility registered as \"GMP\" or NSF inspects the factory, not the product.",
       "src" : "7ca14ed26dafc310"
     },
+    "%@ · arriving today" : {
+      "back" : "%@ · arrives today",
+      "src" : "bc5299b76e077ba3"
+    },
     "%@ · because you shop %@" : {
       "back" : "%1$@ · because you bought %2$@",
       "src" : "299e6865837da485"
     },
+    "%@ · on the delivery day" : {
+      "back" : "%@ · delivery date",
+      "src" : "3aa7532839e64f47"
+    },
+    "%@ · order %@" : {
+      "back" : "%1$@ · order %2$@",
+      "src" : "bc98850ebe39060c"
+    },
     "%@ · order email %@" : {
       "back" : "%1$@ · order email %2$@",
       "src" : "ac42d73bf9a931d6"
+    },
+    "%@ · tracking …%@" : {
+      "back" : "%@ · watch ...%@",
+      "src" : "79f1100ce3c08ee6"
     },
     "%@ at %@" : {
       "back" : "%1$@ in %2$@",
@@ -56366,6 +57474,10 @@
       "back" : "%1$@ in %2$@ is back in stock",
       "src" : "e3323f499599dd4c"
     },
+    "%@ emailed the confirmation" : {
+      "back" : "Sent the %@ approval by email.",
+      "src" : "f30e3b8149ba8c6a"
+    },
     "%@ emails shipping updates to %@" : {
       "back" : "%1$@ email sending updates are sent to %2$@",
       "src" : "85c7599398e99af0"
@@ -56373,6 +57485,10 @@
     "%@ emails shipping updates." : {
       "back" : "%@ email sending updates.",
       "src" : "2ab2a1ceb6b21e4f"
+    },
+    "%@ emails when it ships" : {
+      "error" : "placeholders or terms lost: Gönderildiğinde 0 e-posta",
+      "src" : "2079b89b408b4cbe"
     },
     "%@ first, then %lld more" : {
       "back" : "First %1$@, then %2$lld more",
@@ -56406,9 +57522,17 @@
       "back" : "%@ is sold on its own website",
       "src" : "c33e8c0ffa7c9907"
     },
+    "%@ sent it" : {
+      "back" : "%@ sent it.",
+      "src" : "21f9e3538ddf0faa"
+    },
     "%@ tracking %@" : {
       "back" : "%1$@ watch %2$@",
       "src" : "c83bf5330cfd950c"
+    },
+    "%@, %@ at %@. %@" : {
+      "back" : "%1$@, %2$@ in %3$@. %4$@",
+      "src" : "c2f80bfa876f0865"
     },
     "%@, %@. %@ items, from %@." : {
       "back" : "%1$@, %2$@. %3$@ elements, from %4$@.",
@@ -56418,9 +57542,17 @@
       "back" : "Percentage discount up to %1$@, %2$@. %3$lld, from %4$@ onwards.",
       "src" : "5decf8eeb03bcd4d"
     },
+    "%@, expected %@. %@" : {
+      "back" : "%1$@, expected %2$@. %3$@",
+      "src" : "c542dbd0fec8efc7"
+    },
     "%@, in stock" : {
       "back" : "%@, in stock",
       "src" : "504885b7edeff7bd"
+    },
+    "%@, not yet. %@" : {
+      "back" : "%1$@, not yet. %2$@",
+      "src" : "09d324c19218cc0d"
     },
     "%@, sold out" : {
       "back" : "%@, exhausted",
@@ -56773,6 +57905,10 @@
     "Back in your recommendations" : {
       "back" : "Return to your recommendations",
       "src" : "8b23dae91e08d2a5"
+    },
+    "Back to the latest update" : {
+      "back" : "Return to the last update",
+      "src" : "86019081208f904b"
     },
     "Back-in-stock alerts always come right away. Turn any of these off here at any time." : {
       "back" : "Stock return alerts always come immediately. You can turn off any of these at any time here.",
@@ -57138,6 +58274,10 @@
       "back" : "mixture",
       "src" : "14a20e3f3eb0d741"
     },
+    "Coming up" : {
+      "back" : "Approaching",
+      "src" : "783f1ca3424e5037"
+    },
     "comment" : {
       "back" : "comment",
       "src" : "eb90b528f2f17a3a"
@@ -57165,6 +58305,10 @@
     "Confirm you manage a brand" : {
       "back" : "Confirm that you manage a brand",
       "src" : "cd8d2e6fddb54c0a"
+    },
+    "Confirmed" : {
+      "back" : "Approved",
+      "src" : "a35bb322159d5db7"
     },
     "Connect" : {
       "back" : "connect",
@@ -57422,6 +58566,10 @@
       "back" : "for example, gold jewelry for a summer wedding",
       "src" : "f1303e0ee0533769"
     },
+    "Earlier" : {
+      "back" : "previously",
+      "src" : "c0f65d9d3f51cf0b"
+    },
     "Eczema" : {
       "back" : "eczema",
       "src" : "402ad5eca83c4700"
@@ -57477,6 +58625,14 @@
     "Everything new" : {
       "back" : "Everything is new",
       "src" : "9bb40eaef81b6a57"
+    },
+    "expected" : {
+      "back" : "unforeseen",
+      "src" : "9a12509ac2da80ed"
+    },
+    "Expected by the end of the day" : {
+      "back" : "What is expected at the end of the day",
+      "src" : "0569eeeae6198b02"
     },
     "Explore more for you" : {
       "back" : "Discover more for you",
@@ -57986,6 +59142,14 @@
       "back" : "later",
       "src" : "8a019c69dd5dabb5"
     },
+    "Latest" : {
+      "back" : "final",
+      "src" : "1f75b57164a6dda4"
+    },
+    "Latest: %@" : {
+      "back" : "Last: %@",
+      "src" : "0f949449a2d9e7ab"
+    },
     "Lead-free ceramics" : {
       "back" : "Lead-free ceramics",
       "src" : "042d762ec6fb1607"
@@ -58486,6 +59650,10 @@
       "back" : "Not saved",
       "src" : "fce13814d0aaa9f2"
     },
+    "Not yet" : {
+      "back" : "not yet",
+      "src" : "e62029aa0c56d480"
+    },
     "Noted, not failed" : {
       "back" : "The note was taken, it was not unsuccessful.",
       "src" : "f742d1c0a041f22f"
@@ -58550,6 +59718,10 @@
       "back" : "now",
       "src" : "66ba40299dd3b0a2"
     },
+    "Now" : {
+      "back" : "now",
+      "src" : "3db977c4c3227fb0"
+    },
     "NSF Certified for Sport, USP Verified, Informed Sport, BSCG or Clean Label Project." : {
       "back" : "Certified, USP Verified, Informed Sport, BSCG or Clean Label Project for NSF Sports.",
       "src" : "59abb3cd783a8577"
@@ -58557,10 +59729,6 @@
     "OEKO-TEX, bluesign or GOTS test for banned dyes and chemicals a label can’t show." : {
       "back" : "OEKO-TEX, bluesign or GOTS test for prohibited paints and chemicals that may not be able to display a label.",
       "src" : "ff99ad2ce9b8a241"
-    },
-    "off" : {
-      "back" : "closed",
-      "src" : "96ad5316185e22b8"
     },
     "Off" : {
       "back" : "closed",
@@ -58598,9 +59766,17 @@
       "back" : "Touch the purchased product, click on the \"Notify me when it comes back\" option and we will send you an email when the brand stock is restocked and we will notify this iPhone.",
       "src" : "b2c40be35320b9d1"
     },
+    "On its way" : {
+      "back" : "On the road",
+      "src" : "47f94c138dbc0e1e"
+    },
     "On sale" : {
       "back" : "On sale",
       "src" : "c162b27c706f8dbc"
+    },
+    "Once it's close" : {
+      "back" : "When it approaches",
+      "src" : "ca1ed339f416c4c8"
     },
     "One brand a week, only in departments you shop" : {
       "back" : "Once a week, a brand, only in the departments you shop in.",
@@ -58742,10 +59918,6 @@
       "back" : "Ordered %@",
       "src" : "2b1842c128591c4d"
     },
-    "Ordered. Shipping updates come from the brand." : {
-      "back" : "Order placed. Shipping updates will come from the brand.",
-      "src" : "e528cd47ae85def6"
-    },
     "Orders" : {
       "back" : "Orders",
       "src" : "440bb5dc8816e2b0"
@@ -58781,10 +59953,6 @@
     "Out" : {
       "back" : "absent",
       "src" : "74455f137db75496"
-    },
-    "Out for\ndelivery" : {
-      "back" : "Outside for delivery",
-      "src" : "f9cdb4e2221c80b2"
     },
     "Out for delivery" : {
       "back" : "Outside for delivery",
@@ -60102,6 +61270,10 @@
       "back" : "The carrier stopped watching him.",
       "src" : "0c4d6ac78036cf9a"
     },
+    "The carrier will give a day" : {
+      "back" : "The carrier will give it to you one day.",
+      "src" : "3dfa905f4516053a"
+    },
     "The carrier's tracking ended without a delivery. The package may still be moving, or it may be lost." : {
       "back" : "The carrier's tracking process ended without delivery. The package may still be in transit or may have been lost.",
       "src" : "d43d646786c37334"
@@ -60117,6 +61289,10 @@
     "The main material is stated: wood, linen, wool, stone, glass, rattan and more." : {
       "back" : "The main material is specified: wood, linen, wool, stone, glass, rattan and more.",
       "src" : "596750d5f8e7f398"
+    },
+    "THE MARRACAT STANDARD" : {
+      "back" : "MARRACAT STANDARD",
+      "src" : "3faf753b821f62c2"
     },
     "The store answered HTTP %lld." : {
       "back" : "The store responded to HTTP %lld.",
@@ -60684,13 +61860,29 @@
       "back" : "\"GMP\" or a factory auditing company registered under NSF to audit factories, not products.",
       "src" : "7ca14ed26dafc310"
     },
+    "%@ · arriving today" : {
+      "back" : "%@ · until today",
+      "src" : "bc5299b76e077ba3"
+    },
     "%@ · because you shop %@" : {
       "back" : "%1$@ · because you shop %2$@",
       "src" : "299e6865837da485"
     },
+    "%@ · on the delivery day" : {
+      "back" : "%@ · on the delivery date",
+      "src" : "3aa7532839e64f47"
+    },
+    "%@ · order %@" : {
+      "back" : "%1$@ · order %2$@",
+      "src" : "bc98850ebe39060c"
+    },
     "%@ · order email %@" : {
       "back" : "%1$@ · order via email %2$@",
       "src" : "ac42d73bf9a931d6"
+    },
+    "%@ · tracking …%@" : {
+      "back" : "%@ · follow ...%@",
+      "src" : "79f1100ce3c08ee6"
     },
     "%@ at %@" : {
       "back" : "%1$@ at %2$@",
@@ -60700,6 +61892,10 @@
       "back" : "%1$@ at %2$@ has returned to stock.",
       "src" : "e3323f499599dd4c"
     },
+    "%@ emailed the confirmation" : {
+      "back" : "%@ has sent a confirmation email.",
+      "src" : "f30e3b8149ba8c6a"
+    },
     "%@ emails shipping updates to %@" : {
       "back" : "%1$@ email updates on delivery to %2$@",
       "src" : "85c7599398e99af0"
@@ -60707,6 +61903,10 @@
     "%@ emails shipping updates." : {
       "back" : "Receive an email update on delivery.",
       "src" : "2ab2a1ceb6b21e4f"
+    },
+    "%@ emails when it ships" : {
+      "back" : "%@ email when it is shipped",
+      "src" : "2079b89b408b4cbe"
     },
     "%@ first, then %lld more" : {
       "back" : "%1$@ first, then %2$lld more",
@@ -60740,9 +61940,17 @@
       "back" : "%@ is sold on its own website.",
       "src" : "c33e8c0ffa7c9907"
     },
+    "%@ sent it" : {
+      "back" : "%@ has already sent it.",
+      "src" : "21f9e3538ddf0faa"
+    },
     "%@ tracking %@" : {
       "back" : "Follow %1$@ %2$@",
       "src" : "c83bf5330cfd950c"
+    },
+    "%@, %@ at %@. %@" : {
+      "back" : "%1$@, %2$@ at %3$@. %4$@",
+      "src" : "c2f80bfa876f0865"
     },
     "%@, %@. %@ items, from %@." : {
       "back" : "%1$@, %2$@. The items %3$@, from %4$@.",
@@ -60752,9 +61960,17 @@
       "back" : "%1$@, %2$@. Up to 2% discount until %3$lld, from %4$@.",
       "src" : "5decf8eeb03bcd4d"
     },
+    "%@, expected %@. %@" : {
+      "back" : "%1$@, expected %2$@. %3$@",
+      "src" : "c542dbd0fec8efc7"
+    },
     "%@, in stock" : {
       "back" : "%@, in stock",
       "src" : "504885b7edeff7bd"
+    },
+    "%@, not yet. %@" : {
+      "back" : "%1$@, not yet. %2$@",
+      "src" : "09d324c19218cc0d"
     },
     "%@, sold out" : {
       "back" : "%@, out of stock",
@@ -61107,6 +62323,10 @@
     "Back in your recommendations" : {
       "back" : "Back to your suggestions",
       "src" : "8b23dae91e08d2a5"
+    },
+    "Back to the latest update" : {
+      "back" : "Return to the latest update",
+      "src" : "86019081208f904b"
     },
     "Back-in-stock alerts always come right away. Turn any of these off here at any time." : {
       "back" : "Stock availability alerts always appear immediately. You can turn off any of these alerts here at any time.",
@@ -61472,6 +62692,10 @@
       "back" : "the combination",
       "src" : "14a20e3f3eb0d741"
     },
+    "Coming up" : {
+      "back" : "coming",
+      "src" : "783f1ca3424e5037"
+    },
     "comment" : {
       "back" : "comment",
       "src" : "eb90b528f2f17a3a"
@@ -61499,6 +62723,10 @@
     "Confirm you manage a brand" : {
       "back" : "Confirm that you manage a brand",
       "src" : "cd8d2e6fddb54c0a"
+    },
+    "Confirmed" : {
+      "back" : "confirmed",
+      "src" : "a35bb322159d5db7"
     },
     "Connect" : {
       "back" : "link",
@@ -61756,6 +62984,10 @@
       "back" : "For example: gold jewelry for summer weddings",
       "src" : "f1303e0ee0533769"
     },
+    "Earlier" : {
+      "back" : "before",
+      "src" : "c0f65d9d3f51cf0b"
+    },
     "Eczema" : {
       "back" : "eczema",
       "src" : "402ad5eca83c4700"
@@ -61811,6 +63043,14 @@
     "Everything new" : {
       "back" : "Everything is new.",
       "src" : "9bb40eaef81b6a57"
+    },
+    "expected" : {
+      "back" : "to expect",
+      "src" : "9a12509ac2da80ed"
+    },
+    "Expected by the end of the day" : {
+      "back" : "Expected at the end of the day",
+      "src" : "0569eeeae6198b02"
     },
     "Explore more for you" : {
       "back" : "Discover more things for you",
@@ -62320,6 +63560,14 @@
       "back" : "after",
       "src" : "8a019c69dd5dabb5"
     },
+    "Latest" : {
+      "back" : "latest",
+      "src" : "1f75b57164a6dda4"
+    },
+    "Latest: %@" : {
+      "back" : "Latest: %@",
+      "src" : "0f949449a2d9e7ab"
+    },
     "Lead-free ceramics" : {
       "back" : "Lead-free or lead-plated plating",
       "src" : "042d762ec6fb1607"
@@ -62820,6 +64068,10 @@
       "back" : "Cannot be stored",
       "src" : "fce13814d0aaa9f2"
     },
+    "Not yet" : {
+      "back" : "not yet",
+      "src" : "e62029aa0c56d480"
+    },
     "Noted, not failed" : {
       "back" : "Be noted, do not fail.",
       "src" : "f742d1c0a041f22f"
@@ -62884,6 +64136,10 @@
       "back" : "at that time",
       "src" : "66ba40299dd3b0a2"
     },
+    "Now" : {
+      "back" : "at that time",
+      "src" : "3db977c4c3227fb0"
+    },
     "NSF Certified for Sport, USP Verified, Informed Sport, BSCG or Clean Label Project." : {
       "back" : "NSF Certification for Sports, USP Verified, Informed Sport, BSCG or Clean Label Project.",
       "src" : "59abb3cd783a8577"
@@ -62891,10 +64147,6 @@
     "OEKO-TEX, bluesign or GOTS test for banned dyes and chemicals a label can’t show." : {
       "back" : "Check OEKO-TEX, bluesign or GOTS to find prohibited dyes and chemicals that the label cannot display.",
       "src" : "ff99ad2ce9b8a241"
-    },
-    "off" : {
-      "back" : "turn off",
-      "src" : "96ad5316185e22b8"
     },
     "Off" : {
       "back" : "turn off",
@@ -62932,9 +64184,17 @@
       "back" : "On an out-of-stock item, click \"Notify me when it's back\" and we will email you, and notify this iPhone, when the brand restocks the item.",
       "src" : "b2c40be35320b9d1"
     },
+    "On its way" : {
+      "back" : "on the way",
+      "src" : "47f94c138dbc0e1e"
+    },
     "On sale" : {
       "back" : "On sale",
       "src" : "c162b27c706f8dbc"
+    },
+    "Once it's close" : {
+      "back" : "When it has closed",
+      "src" : "ca1ed339f416c4c8"
     },
     "One brand a week, only in departments you shop" : {
       "back" : "One brand every week, only in the departments you shop in.",
@@ -63076,10 +64336,6 @@
       "back" : "Place an order %@",
       "src" : "2b1842c128591c4d"
     },
-    "Ordered. Shipping updates come from the brand." : {
-      "back" : "Ordered. Updates on shipping from the brand.",
-      "src" : "e528cd47ae85def6"
-    },
     "Orders" : {
       "back" : "order form",
       "src" : "440bb5dc8816e2b0"
@@ -63115,10 +64371,6 @@
     "Out" : {
       "back" : "come",
       "src" : "74455f137db75496"
-    },
-    "Out for\ndelivery" : {
-      "back" : "Go outside to deliver the goods.",
-      "src" : "f9cdb4e2221c80b2"
     },
     "Out for delivery" : {
       "back" : "Go outside to deliver the goods.",
@@ -64436,6 +65688,10 @@
       "back" : "The carrier has stopped tracking it.",
       "src" : "0c4d6ac78036cf9a"
     },
+    "The carrier will give a day" : {
+      "back" : "The carrier will give one day.",
+      "src" : "3dfa905f4516053a"
+    },
     "The carrier's tracking ended without a delivery. The package may still be moving, or it may be lost." : {
       "back" : "The carrier's tracking has ended without delivery. The package may still be in transit or may have been lost.",
       "src" : "d43d646786c37334"
@@ -64451,6 +65707,10 @@
     "The main material is stated: wood, linen, wool, stone, glass, rattan and more." : {
       "back" : "The main materials mentioned are: wood, linen, wool, stone, glass, bamboo, and more.",
       "src" : "596750d5f8e7f398"
+    },
+    "THE MARRACAT STANDARD" : {
+      "back" : "MARRACAT DESCRIPTION",
+      "src" : "3faf753b821f62c2"
     },
     "The store answered HTTP %lld." : {
       "back" : "The store has responded with HTTP %lld.",
@@ -65018,13 +66278,29 @@
       "back" : "Factories registered with \"GMP\" or NSF conduct audits of factories, not products.",
       "src" : "7ca14ed26dafc310"
     },
+    "%@ · arriving today" : {
+      "back" : "%@ · Arrived today",
+      "src" : "bc5299b76e077ba3"
+    },
     "%@ · because you shop %@" : {
       "back" : "%1$@ · Because you shop %2$@",
       "src" : "299e6865837da485"
     },
+    "%@ · on the delivery day" : {
+      "back" : "%@ · On the delivery day",
+      "src" : "3aa7532839e64f47"
+    },
+    "%@ · order %@" : {
+      "back" : "%1$@ · Order %2$@",
+      "src" : "bc98850ebe39060c"
+    },
     "%@ · order email %@" : {
       "back" : "%1$@ · Order email %2$@",
       "src" : "ac42d73bf9a931d6"
+    },
+    "%@ · tracking …%@" : {
+      "back" : "%@ · Tracking ...%@",
+      "src" : "79f1100ce3c08ee6"
     },
     "%@ at %@" : {
       "back" : "%1$@ is in %2$@",
@@ -65034,6 +66310,10 @@
       "back" : "%1$@ is back in stock in %2$@.",
       "src" : "e3323f499599dd4c"
     },
+    "%@ emailed the confirmation" : {
+      "back" : "%@ sent a confirmation by email.",
+      "src" : "f30e3b8149ba8c6a"
+    },
     "%@ emails shipping updates to %@" : {
       "back" : "The email sent from %1$@ to %2$@ contains shipping update information.",
       "src" : "85c7599398e99af0"
@@ -65041,6 +66321,10 @@
     "%@ emails shipping updates." : {
       "back" : "%@ Email Delivery Transport Update.",
       "src" : "2ab2a1ceb6b21e4f"
+    },
+    "%@ emails when it ships" : {
+      "back" : "Send an email %@ when shipping.",
+      "src" : "2079b89b408b4cbe"
     },
     "%@ first, then %lld more" : {
       "back" : "First is %1$@, then %2$lld and more.",
@@ -65074,9 +66358,17 @@
       "back" : "%@ sells on its own website.",
       "src" : "c33e8c0ffa7c9907"
     },
+    "%@ sent it" : {
+      "back" : "%@ sent it.",
+      "src" : "21f9e3538ddf0faa"
+    },
     "%@ tracking %@" : {
       "back" : "%1$@ tracks %2$@",
       "src" : "c83bf5330cfd950c"
+    },
+    "%@, %@ at %@. %@" : {
+      "back" : "%1$@, %2$@ are in %3$@. %4$@",
+      "src" : "c2f80bfa876f0865"
     },
     "%@, %@. %@ items, from %@." : {
       "back" : "%1$@, %2$@. %3$@ project, from %4$@.",
@@ -65086,9 +66378,17 @@
       "back" : "%1$@, %2$@. You can enjoy up to 2% discount on %3$lld, starting from %4$@.",
       "src" : "5decf8eeb03bcd4d"
     },
+    "%@, expected %@. %@" : {
+      "back" : "%1$@, expected %2$@. %3$@",
+      "src" : "c542dbd0fec8efc7"
+    },
     "%@, in stock" : {
       "back" : "%@, in stock",
       "src" : "504885b7edeff7bd"
+    },
+    "%@, not yet. %@" : {
+      "back" : "%1$@, not yet. %2$@",
+      "src" : "09d324c19218cc0d"
     },
     "%@, sold out" : {
       "back" : "%@, sold out",
@@ -65441,6 +66741,10 @@
     "Back in your recommendations" : {
       "back" : "Back to your recommendations",
       "src" : "8b23dae91e08d2a5"
+    },
+    "Back to the latest update" : {
+      "back" : "Return to the latest updates",
+      "src" : "86019081208f904b"
     },
     "Back-in-stock alerts always come right away. Turn any of these off here at any time." : {
       "back" : "Stock recovery reminders are always sent immediately. You can turn off any of these at any time here.",
@@ -65806,6 +67110,10 @@
       "back" : "make up",
       "src" : "14a20e3f3eb0d741"
     },
+    "Coming up" : {
+      "back" : "Coming soon",
+      "src" : "783f1ca3424e5037"
+    },
     "comment" : {
       "back" : "comment on",
       "src" : "eb90b528f2f17a3a"
@@ -65833,6 +67141,10 @@
     "Confirm you manage a brand" : {
       "back" : "Confirm that you manage a brand",
       "src" : "cd8d2e6fddb54c0a"
+    },
+    "Confirmed" : {
+      "back" : "firm",
+      "src" : "a35bb322159d5db7"
     },
     "Connect" : {
       "back" : "join",
@@ -66090,6 +67402,10 @@
       "back" : "For example, gold jewelry for summer weddings.",
       "src" : "f1303e0ee0533769"
     },
+    "Earlier" : {
+      "back" : "earlier times",
+      "src" : "c0f65d9d3f51cf0b"
+    },
     "Eczema" : {
       "back" : "eczema",
       "src" : "402ad5eca83c4700"
@@ -66145,6 +67461,14 @@
     "Everything new" : {
       "back" : "Everything is new.",
       "src" : "9bb40eaef81b6a57"
+    },
+    "expected" : {
+      "back" : "expected",
+      "src" : "9a12509ac2da80ed"
+    },
+    "Expected by the end of the day" : {
+      "back" : "Expected to be completed before the end of the day.",
+      "src" : "0569eeeae6198b02"
     },
     "Explore more for you" : {
       "back" : "Explore more for you",
@@ -66654,6 +67978,14 @@
       "back" : "later",
       "src" : "8a019c69dd5dabb5"
     },
+    "Latest" : {
+      "back" : "Latest news",
+      "src" : "1f75b57164a6dda4"
+    },
+    "Latest: %@" : {
+      "back" : "Latest: %@",
+      "src" : "0f949449a2d9e7ab"
+    },
     "Lead-free ceramics" : {
       "back" : "Lead-free ceramic",
       "src" : "042d762ec6fb1607"
@@ -67154,6 +68486,10 @@
       "back" : "Not saved",
       "src" : "fce13814d0aaa9f2"
     },
+    "Not yet" : {
+      "back" : "Not yet.",
+      "src" : "e62029aa0c56d480"
+    },
     "Noted, not failed" : {
       "back" : "Remember, there is no failure.",
       "src" : "f742d1c0a041f22f"
@@ -67218,6 +68554,10 @@
       "back" : "now",
       "src" : "66ba40299dd3b0a2"
     },
+    "Now" : {
+      "back" : "now",
+      "src" : "3db977c4c3227fb0"
+    },
     "NSF Certified for Sport, USP Verified, Informed Sport, BSCG or Clean Label Project." : {
       "back" : "NSF Sports Certification, USP Verification, Informed Sport, BSCG or Clean Label Project.",
       "src" : "59abb3cd783a8577"
@@ -67225,10 +68565,6 @@
     "OEKO-TEX, bluesign or GOTS test for banned dyes and chemicals a label can’t show." : {
       "back" : "OEKO-TEX, bluesign or GOTS tests are used to detect prohibited dyes and chemicals that cannot be displayed on labels.",
       "src" : "ff99ad2ce9b8a241"
-    },
-    "off" : {
-      "back" : "leave",
-      "src" : "96ad5316185e22b8"
     },
     "Off" : {
       "back" : "leave",
@@ -67266,9 +68602,17 @@
       "back" : "For out-of-stock items, tap \"Notify me when it's back\" and we'll email you and this iPhone when the item is back in stock.",
       "src" : "b2c40be35320b9d1"
     },
+    "On its way" : {
+      "back" : "on the road",
+      "src" : "47f94c138dbc0e1e"
+    },
     "On sale" : {
       "back" : "On sale",
       "src" : "c162b27c706f8dbc"
+    },
+    "Once it's close" : {
+      "back" : "Once it is closed",
+      "src" : "ca1ed339f416c4c8"
     },
     "One brand a week, only in departments you shop" : {
       "back" : "One brand every week, only for the department you shop in.",
@@ -67410,10 +68754,6 @@
       "back" : "Order %@",
       "src" : "2b1842c128591c4d"
     },
-    "Ordered. Shipping updates come from the brand." : {
-      "back" : "Ordered. Shipping updates from the brand.",
-      "src" : "e528cd47ae85def6"
-    },
     "Orders" : {
       "back" : "order",
       "src" : "440bb5dc8816e2b0"
@@ -67449,10 +68789,6 @@
     "Out" : {
       "back" : "Outside",
       "src" : "74455f137db75496"
-    },
-    "Out for\ndelivery" : {
-      "back" : "In transit",
-      "src" : "f9cdb4e2221c80b2"
     },
     "Out for delivery" : {
       "back" : "In transit",
@@ -68770,6 +70106,10 @@
       "back" : "The carrier has stopped tracking it.",
       "src" : "0c4d6ac78036cf9a"
     },
+    "The carrier will give a day" : {
+      "back" : "The carrier will provide one day.",
+      "src" : "3dfa905f4516053a"
+    },
     "The carrier's tracking ended without a delivery. The package may still be moving, or it may be lost." : {
       "back" : "The package was not delivered when the carrier's tracking ended. The package may still be in transit or lost.",
       "src" : "d43d646786c37334"
@@ -68785,6 +70125,10 @@
     "The main material is stated: wood, linen, wool, stone, glass, rattan and more." : {
       "back" : "The main materials are as follows: wood, linen, wool, stones, glass, vines, etc.",
       "src" : "596750d5f8e7f398"
+    },
+    "THE MARRACAT STANDARD" : {
+      "back" : "Marakat standard",
+      "src" : "3faf753b821f62c2"
     },
     "The store answered HTTP %lld." : {
       "back" : "The store responded with HTTP %lld.",
@@ -69352,13 +70696,29 @@
       "back" : "A factory registered with \"GMP\" or NSF conducts an audit of the factory, not the product.",
       "src" : "7ca14ed26dafc310"
     },
+    "%@ · arriving today" : {
+      "back" : "%@ · Arrived today",
+      "src" : "bc5299b76e077ba3"
+    },
     "%@ · because you shop %@" : {
       "back" : "%1$@ · Because you bought %2$@",
       "src" : "299e6865837da485"
     },
+    "%@ · on the delivery day" : {
+      "back" : "%@ · On the day of delivery",
+      "src" : "3aa7532839e64f47"
+    },
+    "%@ · order %@" : {
+      "back" : "%1$@ · Order %2$@",
+      "src" : "bc98850ebe39060c"
+    },
     "%@ · order email %@" : {
       "back" : "%1$@ · Order email %2$@",
       "src" : "ac42d73bf9a931d6"
+    },
+    "%@ · tracking …%@" : {
+      "back" : "%@ · Tracking ...%@",
+      "src" : "79f1100ce3c08ee6"
     },
     "%@ at %@" : {
       "back" : "%1$@ is in %2$@",
@@ -69368,6 +70728,10 @@
       "back" : "%1$@ is back in stock in %2$@.",
       "src" : "e3323f499599dd4c"
     },
+    "%@ emailed the confirmation" : {
+      "back" : "%@ has been confirmed by email.",
+      "src" : "f30e3b8149ba8c6a"
+    },
     "%@ emails shipping updates to %@" : {
       "back" : "%1$@ sends an email to %2$@ to send shipment updates.",
       "src" : "85c7599398e99af0"
@@ -69375,6 +70739,10 @@
     "%@ emails shipping updates." : {
       "back" : "%@ Email sending update.",
       "src" : "2ab2a1ceb6b21e4f"
+    },
+    "%@ emails when it ships" : {
+      "back" : "Send %@ emails when shipping.",
+      "src" : "2079b89b408b4cbe"
     },
     "%@ first, then %lld more" : {
       "back" : "First %1$@, then %2$lld and more.",
@@ -69408,9 +70776,17 @@
       "back" : "%@ is sold on its own website.",
       "src" : "c33e8c0ffa7c9907"
     },
+    "%@ sent it" : {
+      "back" : "%@ sent it.",
+      "src" : "21f9e3538ddf0faa"
+    },
     "%@ tracking %@" : {
       "back" : "%1$@ follows %2$@",
       "src" : "c83bf5330cfd950c"
+    },
+    "%@, %@ at %@. %@" : {
+      "back" : "%1$@, %2$@ are in %3$@. %4$@",
+      "src" : "c2f80bfa876f0865"
     },
     "%@, %@. %@ items, from %@." : {
       "back" : "%1$@, %2$@. %3$@ project, from %4$@.",
@@ -69420,9 +70796,17 @@
       "back" : "%1$@, %2$@. You can enjoy up to 2% discount on %3$lld, starting from %4$@.",
       "src" : "5decf8eeb03bcd4d"
     },
+    "%@, expected %@. %@" : {
+      "back" : "%1$@, expected %2$@. %3$@",
+      "src" : "c542dbd0fec8efc7"
+    },
     "%@, in stock" : {
       "back" : "%@, in stock",
       "src" : "504885b7edeff7bd"
+    },
+    "%@, not yet. %@" : {
+      "back" : "%1$@, not yet. %2$@",
+      "src" : "09d324c19218cc0d"
     },
     "%@, sold out" : {
       "back" : "%@, sold out",
@@ -69775,6 +71159,10 @@
     "Back in your recommendations" : {
       "back" : "Back to your recommendations",
       "src" : "8b23dae91e08d2a5"
+    },
+    "Back to the latest update" : {
+      "back" : "Return to the latest update",
+      "src" : "86019081208f904b"
     },
     "Back-in-stock alerts always come right away. Turn any of these off here at any time." : {
       "back" : "Stock replenishment reminders are always sent immediately. You can close any of these at any time here.",
@@ -70140,6 +71528,10 @@
       "back" : "Combination",
       "src" : "14a20e3f3eb0d741"
     },
+    "Coming up" : {
+      "back" : "Coming soon",
+      "src" : "783f1ca3424e5037"
+    },
     "comment" : {
       "back" : "Comment",
       "src" : "eb90b528f2f17a3a"
@@ -70167,6 +71559,10 @@
     "Confirm you manage a brand" : {
       "back" : "Confirm that you manage a brand.",
       "src" : "cd8d2e6fddb54c0a"
+    },
+    "Confirmed" : {
+      "back" : "Certain",
+      "src" : "a35bb322159d5db7"
     },
     "Connect" : {
       "back" : "Connect",
@@ -70424,6 +71820,10 @@
       "back" : "For example, gold jewelry for summer weddings.",
       "src" : "f1303e0ee0533769"
     },
+    "Earlier" : {
+      "back" : "Earlier",
+      "src" : "c0f65d9d3f51cf0b"
+    },
     "Eczema" : {
       "back" : "Atopic dermatitis",
       "src" : "402ad5eca83c4700"
@@ -70479,6 +71879,14 @@
     "Everything new" : {
       "back" : "Everything is new.",
       "src" : "9bb40eaef81b6a57"
+    },
+    "expected" : {
+      "back" : "Expectation",
+      "src" : "9a12509ac2da80ed"
+    },
+    "Expected by the end of the day" : {
+      "back" : "It is expected to be completed before the end of the day.",
+      "src" : "0569eeeae6198b02"
     },
     "Explore more for you" : {
       "back" : "Explore more for you",
@@ -70988,6 +72396,14 @@
       "back" : "In the future",
       "src" : "8a019c69dd5dabb5"
     },
+    "Latest" : {
+      "back" : "The latest",
+      "src" : "1f75b57164a6dda4"
+    },
+    "Latest: %@" : {
+      "back" : "Latest: %@",
+      "src" : "0f949449a2d9e7ab"
+    },
     "Lead-free ceramics" : {
       "back" : "Lead-free ceramics",
       "src" : "042d762ec6fb1607"
@@ -71488,6 +72904,10 @@
       "back" : "Not saved",
       "src" : "fce13814d0aaa9f2"
     },
+    "Not yet" : {
+      "back" : "Not yet",
+      "src" : "e62029aa0c56d480"
+    },
     "Noted, not failed" : {
       "back" : "Record, no failure",
       "src" : "f742d1c0a041f22f"
@@ -71552,6 +72972,10 @@
       "back" : "Now",
       "src" : "66ba40299dd3b0a2"
     },
+    "Now" : {
+      "back" : "Now",
+      "src" : "3db977c4c3227fb0"
+    },
     "NSF Certified for Sport, USP Verified, Informed Sport, BSCG or Clean Label Project." : {
       "back" : "NSF Sports certification, USP Verification, Informed Sport, BSCG or Clean Label Project.",
       "src" : "59abb3cd783a8577"
@@ -71559,10 +72983,6 @@
     "OEKO-TEX, bluesign or GOTS test for banned dyes and chemicals a label can’t show." : {
       "back" : "OEKO-TEX, bluesign or GOTS tests are used to detect prohibited dyes and chemicals that cannot be displayed on labels.",
       "src" : "ff99ad2ce9b8a241"
-    },
-    "off" : {
-      "back" : "Turn off",
-      "src" : "96ad5316185e22b8"
     },
     "Off" : {
       "back" : "Turn off",
@@ -71600,9 +73020,17 @@
       "back" : "For out-of-stock items, click \"Notify me when it's back in stock\" and we will notify you by email and this iPhone when the brand restocks.",
       "src" : "b2c40be35320b9d1"
     },
+    "On its way" : {
+      "back" : "On the way",
+      "src" : "47f94c138dbc0e1e"
+    },
     "On sale" : {
       "back" : "In auction",
       "src" : "c162b27c706f8dbc"
+    },
+    "Once it's close" : {
+      "back" : "Once it is turned off",
+      "src" : "ca1ed339f416c4c8"
     },
     "One brand a week, only in departments you shop" : {
       "back" : "One brand every week, only for your shopping department.",
@@ -71744,10 +73172,6 @@
       "back" : "Order %@",
       "src" : "2b1842c128591c4d"
     },
-    "Ordered. Shipping updates come from the brand." : {
-      "back" : "Ordered. Shipping updates from the brand.",
-      "src" : "e528cd47ae85def6"
-    },
     "Orders" : {
       "back" : "Order",
       "src" : "440bb5dc8816e2b0"
@@ -71783,10 +73207,6 @@
     "Out" : {
       "back" : "Out",
       "src" : "74455f137db75496"
-    },
-    "Out for\ndelivery" : {
-      "back" : "Go out to deliver the goods",
-      "src" : "f9cdb4e2221c80b2"
     },
     "Out for delivery" : {
       "back" : "Go out to deliver the goods",
@@ -73104,6 +74524,10 @@
       "back" : "The operator stopped tracking it.",
       "src" : "0c4d6ac78036cf9a"
     },
+    "The carrier will give a day" : {
+      "back" : "The carrier will give one day's time.",
+      "src" : "3dfa905f4516053a"
+    },
     "The carrier's tracking ended without a delivery. The package may still be moving, or it may be lost." : {
       "back" : "The tracking of the carrier has ended, but the package has not been delivered. The package may still be in transit or lost.",
       "src" : "d43d646786c37334"
@@ -73119,6 +74543,10 @@
     "The main material is stated: wood, linen, wool, stone, glass, rattan and more." : {
       "back" : "The main materials are as follows: wood, linen, wool, stones, glass, vines, etc.",
       "src" : "596750d5f8e7f398"
+    },
+    "THE MARRACAT STANDARD" : {
+      "back" : "Marakat standard",
+      "src" : "3faf753b821f62c2"
     },
     "The store answered HTTP %lld." : {
       "back" : "The store replied HTTP %lld.",

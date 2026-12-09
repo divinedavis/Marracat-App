@@ -400,7 +400,10 @@ struct OrderDetailView: View {
             }
             .padding(.top, 14)
 
-            OrderTracker(step: step).padding(.top, 14)
+            // The whole trip, past to future, in one scrolling card (owner,
+            // 2026-12-08); it replaced the four-step bar.
+            DeliveryTimelineCard(trip: DeliveryTimeline.trip(placed: record.date, events: events, brand: brandName, carrierName: Self.carrierName))
+                .padding(.top, 16)
 
             if step < 3, let day = events.compactMap(\.estDelivery).last, let label = Self.arrivalLabel(day) {
                 Label(label, systemImage: "calendar")
@@ -913,49 +916,6 @@ struct OrderDetailView: View {
                  option: variant.isDefault ? nil : variant.title, unitPrice: variant.price, currency: product.currencyCode)
         withAnimation { added = String(localized: "Added to cart", comment: "Toast after adding a product to the cart") }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { withAnimation { added = nil } }
-    }
-}
-
-/// Ordered → Shipped → Out for delivery → Delivered. Steps past Ordered fill
-/// only when the brand's emails (through the Marracat order email) or the
-/// carrier say so; otherwise they stay open.
-private struct OrderTracker: View {
-    var step = 0
-    private let steps = [String(localized: "Ordered", comment: "Order tracker step"),
-                         String(localized: "Shipped", comment: "Order tracker step"),
-                         String(localized: "Out for\ndelivery", comment: "Order tracker step, on two lines under a narrow dot"),
-                         String(localized: "Delivered", comment: "Order tracker step")]
-    private static let spoken = [String(localized: "Ordered", comment: "Order tracker step"),
-                                 String(localized: "Shipped", comment: "Order tracker step"),
-                                 String(localized: "Out for delivery", comment: "Order status"),
-                                 String(localized: "Delivered", comment: "Order tracker step")]
-
-    var body: some View {
-        // Four segments that fill as the order moves (owner, 2026-11-10:
-        // the old dots stayed grey even on a delivered order).
-        VStack(spacing: 6) {
-            HStack(spacing: 5) {
-                ForEach(steps.indices, id: \.self) { i in
-                    Capsule()
-                        .fill(i <= step ? Theme.delivered : Theme.field)
-                        .frame(height: 5)
-                }
-            }
-            HStack(alignment: .top) {
-                ForEach(steps.indices, id: \.self) { i in
-                    Text(steps[i])
-                        .brandFont(.caption2)
-                        .foregroundStyle(i == step ? (step >= 3 ? Theme.ink(Theme.delivered) : Color.primary) : i < step ? Color.primary : Theme.textSecondary)
-                        .fontWeight(i == step ? .semibold : .regular)
-                        .multilineTextAlignment(i == 0 ? .leading : i == steps.count - 1 ? .trailing : .center)
-                        .frame(maxWidth: .infinity, alignment: i == 0 ? .leading : i == steps.count - 1 ? .trailing : .center)
-                }
-            }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(step == 0 ? String(localized: "Ordered. Shipping updates come from the brand.", comment: "VoiceOver: order tracker before shipping") : Self.spoken[min(step, 3)])
-        .accessibilityValue("\(step)")
-        .accessibilityIdentifier("orderTracker")
     }
 }
 
