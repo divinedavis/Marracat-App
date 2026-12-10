@@ -13,6 +13,8 @@ struct ProductDetailView: View {
     @State private var quantity = 1
     @State private var browser: IdentifiedURL?
     @State private var gallery: GalleryStart?
+    /// Buy Now was tapped in the gallery; the checkout opens once it's closed.
+    @State private var buyAfterGallery = false
     @State private var checkout: CheckoutRequest?
     @State private var showAdded = false
     @State private var showCleanStandard = false
@@ -87,8 +89,25 @@ struct ProductDetailView: View {
         .sheet(isPresented: $showCleanStandard) { CleanStandardSheet().onAppear { Self.labelOpened("clean") } }
         .sheet(isPresented: $showTrueMetalStandard) { TrueMetalStandardSheet().onAppear { Self.labelOpened("trueMetal") } }
         .sheet(item: $labelStandard) { label in QualityLabelStandardSheet(label: label).onAppear { Self.labelOpened(label.id) } }
-        .fullScreenCover(item: $gallery) { start in
-            ProductGallery(images: images(catalog.product(productID)), startAt: start.index, productID: productID)
+        .fullScreenCover(item: $gallery, onDismiss: {
+            // Buy Now in the gallery: its checkout opens here, once the
+            // gallery is down (a sheet can't open under a full-screen cover).
+            guard buyAfterGallery else { return }
+            buyAfterGallery = false
+            if let p = catalog.product(productID), let brand = catalog.brand(p.brand) { buyTapped(p, brand) }
+        }) { start in
+            let p = catalog.product(productID)
+            let brand = p.flatMap { catalog.brand($0.brand) }
+            ProductGallery(images: images(p), startAt: start.index, productID: productID,
+                           title: p?.title, brandName: brand?.name,
+                           actions: p.flatMap { p in brand.map { brand in
+                               GalleryActions(shareURL: ShareActions.link(for: p),
+                                              buyTitle: buyTitle(brand),
+                                              canBuy: selected(p)?.available ?? false,
+                                              isSaved: shopper.isSaved(p.id),
+                                              buy: { buyAfterGallery = true },
+                                              toggleSave: { toggleSaved(p) })
+                           } })
         }
         .brandCheckout($checkout) { req, receipt in
             toast = .init(text: String(localized: "Order placed with \(req.brand.name)", comment: "Toast after paying; the argument is a brand name"), symbol: "checkmark.circle.fill")
@@ -313,21 +332,10 @@ struct ProductDetailView: View {
                         .accessibilityIdentifier("addToCart")
                 }
 
-                Button {
-                    if brand.usesMarracatCart || brand.checksOutByUCP {
-                        // Straight to the brand's own payment page for this
-                        // item, not the cart (owner, 2026-10-05).
-                        Task { await buyNow(p, brand) }
-                    } else if let url = p.productURL {
-                        // A Woo store without a verified checkout link (Ten To
-                        // One's sits behind an age gate): open the product where
-                        // the brand expects it.
-                        browser = IdentifiedURL(url: url)
-                    }
-                } label: {
+                Button { buyTapped(p, brand) } label: {
                     HStack(spacing: 8) {
                         if buyBusy { ProgressView().tint(Color.primary) }
-                        Text(buyBusy ? "Opening checkout…" : brand.usesMarracatCart || brand.checksOutByUCP ? "Buy Now" : "Buy at \(brand.name)")
+                        Text(buyBusy ? String(localized: "Opening checkout…") : buyTitle(brand))
                     }
                 }
                     .disabled(buyBusy)
@@ -420,6 +428,23 @@ struct ProductDetailView: View {
                 AddedToast { nav.tab = .cart } dismiss: { withAnimation { showAdded = false } }
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
+        }
+    }
+
+    private func buyTitle(_ brand: Brand) -> String {
+        brand.usesMarracatCart || brand.checksOutByUCP ? String(localized: "Buy Now") : String(localized: "Buy at \(brand.name)")
+    }
+
+    private func buyTapped(_ p: Product, _ brand: Brand) {
+        if brand.usesMarracatCart || brand.checksOutByUCP {
+            // Straight to the brand's own payment page for this
+            // item, not the cart (owner, 2026-10-05).
+            Task { await buyNow(p, brand) }
+        } else if let url = p.productURL {
+            // A Woo store without a verified checkout link (Ten To
+            // One's sits behind an age gate): open the product where
+            // the brand expects it.
+            browser = IdentifiedURL(url: url)
         }
     }
 
@@ -670,7 +695,23 @@ private struct ProductGallery: View {
     let images: [String]
     let startAt: Int
     var productID: String? = nil
+    var title: String? = nil
+    var brandName: String? = nil
+    var actions: GalleryActions? = nil
     @Environment(\.dismiss) private var dismiss
+    /// The photo in the middle of the screen, for the count at the top.
+    @State private var seen = 0
+    @State private var saved = false
+    /// Each photo's width over its height, once it's in.
+    @State private var aspects: [String: CGFloat] = [:]
+    /// The bar is down to Buy Now while the column scrolls down.
+    @State private var minimized = false
+    /// Where the column was at the last change of direction; nil until the
+    /// jump to the tapped photo has settled, so opening on photo 3 doesn't
+    /// read as a scroll down.
+    @State private var lastY: CGFloat?
+    @State private var settled = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// How far the gallery has been pulled down; a hard swipe sends it away
     /// and shows the product page behind it (owner, 2026-10-10).
     @State private var pull: CGFloat = 0
@@ -731,52 +772,229 @@ private struct ProductGallery: View {
 
     private var gallery: some View {
         VStack(spacing: 0) {
-            HStack {
+            ZStack {
                 // The identifier sits on the title, not the container: an
                 // identifier on a container hides its children's.
-                Text("Product gallery").brandFont(.headline)
+                Text(brandName ?? String(localized: "Product gallery", comment: "Title of the full-screen product photo gallery"))
+                    .brandFont(.headline)
+                    .lineLimit(1)
+                    .padding(.horizontal, 56)
                     .accessibilityIdentifier("productGallery")
-                Spacer()
-                Button { dismiss() } label: {
-                    Image(systemName: "xmark")
-                        .brandFont(.body.weight(.semibold))
-                        .foregroundStyle(.primary)
-                        .frame(width: 36, height: 36)
-                        .contentShape(Rectangle())
+                HStack {
+                    Button { dismiss() } label: {
+                        Image(systemName: "xmark")
+                            .brandFont(.body)
+                            .foregroundStyle(.primary)
+                            .frame(width: 36, height: 36)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Close gallery")
+                    .accessibilityIdentifier("closeGallery")
+                    Spacer()
+                    Text(verbatim: "\(seen + 1)/\(images.count)")
+                        .brandFont(.footnote)
+                        .monospacedDigit()
+                        .foregroundStyle(Theme.secondary)
+                        .frame(minWidth: 36)
+                        .accessibilityLabel("Photo \(seen + 1) of \(images.count)")
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Close gallery")
-                .accessibilityIdentifier("closeGallery")
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
-            .background(Theme.header)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
 
             ScrollViewReader { proxy in
-                ScrollView {
-                    LazyVStack(spacing: 12) {
-                        ForEach(Array(images.enumerated()), id: \.offset) { i, url in
-                            ZoomableImage(url: url, onZoomChange: { zoomed = $0 }, productID: productID)
-                                .frame(height: 460)
-                                .background(Theme.tile)
-                                .id(i)
+                GeometryReader { box in
+                    ScrollView {
+                        // One card per photo, a tall rounded well with the
+                        // photo in it and its line of words underneath (owner,
+                        // 2026-12-09, from a screen recording: "a gallery
+                        // exactly like this"). Words never sit on the photo.
+                        LazyVStack(spacing: 8) {
+                            ForEach(Array(images.enumerated()), id: \.offset) { i, url in
+                                card(i, url, width: box.size.width - 16, screen: box.size.height)
+                                    .id(i)
+                                    .onGeometryChange(for: Bool.self) { g in
+                                        let f = g.frame(in: .scrollView)
+                                        return f.minY < box.size.height * 0.45 && f.maxY > box.size.height * 0.45
+                                    } action: { if $0 { seen = i } }
+                            }
+                        }
+                        .padding(.horizontal, 8)
+                        .padding(.top, 4)
+                        // Room for the bar, so the last card's words clear it.
+                        .padding(.bottom, 96)
+                        // Where the column's top sits as it scrolls. (A preference
+                        // from a background GeometryReader reported only once, so
+                        // the gallery always thought it was at the top.)
+                        // Opening scrolls photo 0 flush to the top, which hides
+                        // the 4 pt padding above it: that still counts as the top.
+                        .onGeometryChange(for: Bool.self) { $0.frame(in: .scrollView).minY >= -5 } action: { atTop = $0 }
+                        // Scrolling down shrinks the bar to Buy Now alone;
+                        // scrolling back up (or reaching the top) brings Share
+                        // and Save back (owner, 2026-12-09: "when a user is
+                        // scrolling down the pill should minimize").
+                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .scrollView).minY } action: { y in
+                            guard settled else { return }
+                            guard let last = lastY else { lastY = y; return }
+                            let moved = y - last
+                            if y >= -5 { setMinimized(false); lastY = y; return }
+                            guard abs(moved) > 8 else { return }
+                            setMinimized(moved < 0)
+                            lastY = y
                         }
                     }
-                    .padding(.vertical, 12)
-                    // Where the column's top sits as it scrolls. (A preference
-                    // from a background GeometryReader reported only once, so
-                    // the gallery always thought it was at the top.)
-                    // Opening scrolls photo 0 flush to the top, which hides
-                    // the 12 pt padding above it: that still counts as the top.
-                    .onGeometryChange(for: Bool.self) { $0.frame(in: .scrollView).minY >= -13 } action: { atTop = $0 }
+                    .scrollIndicators(.hidden)
                 }
                 // While the gallery is being pulled down, the column holds still.
                 .scrollDisabled(pull > 0)
                 // Open on the photo they tapped, not back at the first one.
-                .onAppear { proxy.scrollTo(startAt, anchor: .top) }
+                .onAppear {
+                    proxy.scrollTo(startAt, anchor: .top); seen = startAt
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { settled = true }
+                }
             }
         }
+        .overlay(alignment: .bottom) {
+            if actions != nil { bar.padding(.bottom, 8) }
+        }
         .background(Theme.canvas.opacity(pull > 0 || leaving ? 0 : 1))
+    }
+
+    /// The card fits its photo: the same room above the photo as between it
+    /// and its caption (owner, 2026-12-09: the caption "50% closer to the
+    /// image bottom border", then "too much space on the top border" once a
+    /// card of fixed height put the spare room above it instead).
+    private func card(_ i: Int, _ url: String, width: CGFloat, screen: CGFloat) -> some View {
+        // A thin border of the well round the photo, 6 pt (owner, 2026-12-09:
+        // "the white border around the images to be reduced greatly"; it
+        // was 24 pt at the sides and 31 pt above). A version with no border
+        // at all was previewed alongside; the owner took this one.
+        let photo = (width - 12) / max(aspects[url] ?? 1, 0.2)
+        return VStack(spacing: 0) {
+            ZoomableImage(url: url, onZoomChange: { zoomed = $0 }, productID: productID, inset: 0)
+                .frame(height: min(photo, screen * 0.75))
+                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .padding(.horizontal, 6)
+                .padding(.top, 6)
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 3) {
+                    if let title { Text(title).brandFont(.footnote).lineLimit(1) }
+                    Text(caption(i)).brandFont(.caption2).foregroundStyle(Theme.secondary).lineLimit(1)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 14)
+            .padding(.top, 10)
+            .padding(.bottom, 14)
+            // The words under a photo are dark on the light well in both looks.
+            .environment(\.colorScheme, .light)
+            .accessibilityElement(children: .combine)
+        }
+        .background(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Theme.tile))
+        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+        // The photo's shape, from the copy the product page already loaded.
+        .task(id: url) {
+            guard aspects[url] == nil, let u = sizedImageURL(url, width: 1000) else { return }
+            var image = ImageLoader.shared.cached(u)
+            if image == nil { image = await ImageLoader.shared.load(u) }
+            if let image, image.size.height > 0 { aspects[url] = image.size.width / image.size.height }
+        }
+    }
+
+    private func setMinimized(_ on: Bool) {
+        guard on != minimized else { return }
+        withAnimation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.82)) { minimized = on }
+    }
+
+    private func caption(_ i: Int) -> String {
+        let place = String(localized: "Photo \(i + 1) of \(images.count)", comment: "Under a photo in the gallery")
+        guard let brandName else { return place }
+        return "\(brandName) · \(place)"
+    }
+
+    /// Share, Buy Now and Save in one floating bar of glass (owner, 2026-12-09:
+    /// "have share button on the bottom, buy now button, and a save button").
+    @ViewBuilder private var bar: some View {
+        if let actions {
+            HStack(spacing: 6) {
+                if !minimized {
+                ShareLink(item: actions.shareURL, subject: Text(title ?? "")) {
+                    Image(systemName: "square.and.arrow.up")
+                        .brandFont(.body)
+                        .frame(width: 48, height: 48)
+                        .contentShape(Circle())
+                }
+                .simultaneousGesture(TapGesture().onEnded {
+                    if let productID { Analytics.shared.track("share", ["kind": .string("product"), "target": .string(productID), "from": .string("gallery")]) }
+                })
+                .accessibilityLabel("Share")
+                .accessibilityIdentifier("galleryShare")
+                .transition(.scale(scale: 0.4).combined(with: .opacity))
+                }
+
+                Button {
+                    // The checkout opens from the product page, so the gallery
+                    // gets out of the way first.
+                    dismiss()
+                    actions.buy()
+                } label: {
+                    Text(actions.buyTitle)
+                        .brandFont(.subheadline)
+                        .foregroundStyle(actions.canBuy ? Theme.onGold : Theme.textSecondary)
+                        .padding(.horizontal, minimized ? 16 : 22)
+                        .frame(height: minimized ? 34 : 44)
+                        .background(Capsule().fill(actions.canBuy ? Theme.gold : Theme.field))
+                }
+                .disabled(!actions.canBuy)
+                .accessibilityIdentifier("galleryBuyNow")
+
+                if !minimized {
+                Button {
+                    actions.toggleSave()
+                    saved.toggle()
+                } label: {
+                    Image(systemName: saved ? ListsIcon.filled : ListsIcon.name)
+                        .brandFont(.body)
+                        .foregroundStyle(saved ? Color.pink : Color.primary)
+                        .frame(width: 48, height: 48)
+                        .contentShape(Circle())
+                        .contentTransition(.symbolEffect(.replace))
+                }
+                .accessibilityLabel(saved ? "Saved" : "Save")
+                .accessibilityIdentifier("gallerySave")
+                .sensoryFeedback(.selection, trigger: saved)
+                .transition(.scale(scale: 0.4).combined(with: .opacity))
+                }
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.primary)
+            .padding(minimized ? 3 : 4)
+            .modifier(GlassCapsule())
+            .onAppear { saved = actions.isSaved }
+        }
+    }
+}
+
+/// What the gallery's bar does; the product page supplies it.
+struct GalleryActions {
+    let shareURL: URL
+    let buyTitle: String
+    let canBuy: Bool
+    let isSaved: Bool
+    let buy: () -> Void
+    let toggleSave: () -> Void
+}
+
+/// Liquid Glass where the system has it, a material before.
+private struct GlassCapsule: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26, *) {
+            content.glassEffect(.regular.interactive(), in: .capsule)
+        } else {
+            content.background(.ultraThinMaterial, in: Capsule())
+                .overlay(Capsule().stroke(Theme.hairline))
+        }
     }
 }
 
@@ -793,6 +1011,8 @@ private struct ZoomableImage: View {
     var onZoomChange: (Bool) -> Void = { _ in }
     /// For gallery_zoom; nil leaves the zoom uncounted.
     var productID: String? = nil
+    /// Room round the photo inside its frame.
+    var inset: CGFloat = 8
 
     @State private var scale: CGFloat = 1
     @State private var pinchStart: CGFloat = 1
@@ -804,7 +1024,7 @@ private struct ZoomableImage: View {
     var body: some View {
         GeometryReader { geo in
             RemoteImage(url: url, width: 1000)
-                .padding(8)
+                .padding(inset)
                 .scaleEffect(scale)
                 .offset(offset)
                 .frame(width: geo.size.width, height: geo.size.height)

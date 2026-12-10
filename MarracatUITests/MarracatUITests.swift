@@ -2019,7 +2019,10 @@ final class MarracatUITests2: MarracatUITestCase {
         photo.tap()
 
         XCTAssertTrue(any("productGallery").appears(timeout: 5), "the gallery didn't open")
-        XCTAssertTrue(app.staticTexts["Product gallery"].exists)
+        // Share, Buy Now and Save float at the bottom (owner, 2026-12-09).
+        for id in ["galleryShare", "galleryBuyNow", "gallerySave"] {
+            XCTAssertTrue(any(id).exists, "the gallery's bar is missing \(id)")
+        }
         let photos = app.descendants(matching: .any).matching(identifier: "productImage")
         XCTAssertGreaterThan(photos.count, 1, "the gallery should stack every photo")
         // Stacked, not side by side.
@@ -2036,6 +2039,9 @@ final class MarracatUITests2: MarracatUITestCase {
         XCTAssertTrue(any("productGallery").appears(timeout: 3),
                       "scrolling closed the gallery")
         if photos.firstMatch.frame.minY < top - 1 {
+            // Scrolling down shrinks the bar to Buy Now (owner, 2026-12-09).
+            XCTAssertTrue(any("galleryShare").disappears(timeout: 3), "scrolling down should shrink the bar to Buy Now")
+            XCTAssertTrue(any("galleryBuyNow").exists, "Buy Now stays while the bar is small")
             // Swiping back up the column from further down scrolls it; only a
             // swipe that starts at the top closes the gallery (owner, 2026-10-11).
             app.scrollViews.firstMatch.swipeDown(velocity: .fast)
