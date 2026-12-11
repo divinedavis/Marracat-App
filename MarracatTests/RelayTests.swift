@@ -185,14 +185,36 @@ final class RelayTests: XCTestCase {
         XCTAssertEqual(store.address, "u-test2k7m9q@orders.marracat.com")
         XCTAssertTrue(store.guest)
     }
+
+    /// 2026-12-10: Buy Now asked the server for the order email on every
+    /// tap, a round trip before the payment sheet could open. An address
+    /// already known for whoever is using the phone goes straight in.
+    @MainActor
+    func testBuyNowUsesTheKnownOrderEmailWithoutAskingAgain() async {
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [GuestRelayProtocol.self]
+        let store = RelayStore(defaults: UserDefaults(suiteName: "relay-\(UUID())")!,
+                               session: URLSession(configuration: config), reachesServer: true)
+        store.attach(AccountStore(defaults: UserDefaults(suiteName: "relay-acct-\(UUID())")!))
+        // The refresh as the app opens gives this install its address.
+        await store.refresh()
+        XCTAssertTrue(store.guest)
+        // Signed out, with this install's address: Buy Now makes no call.
+        GuestRelayProtocol.calls = 0
+        let again = await store.checkoutAddress(forwardTo: "", deviceKey: nil)
+        XCTAssertEqual(again, "u-test2k7m9q@orders.marracat.com")
+        XCTAssertEqual(GuestRelayProtocol.calls, 0, "a known address shouldn't cost Buy Now a round trip")
+    }
 }
 
 /// Stands in for the guest order email (/api/relay/guest): the flag on, one
 /// address, no events. Nothing leaves the test.
 final class GuestRelayProtocol: URLProtocol {
+    nonisolated(unsafe) static var calls = 0
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
     override func startLoading() {
+        Self.calls += 1
         let events = request.url?.path.hasSuffix("/events") == true
         let body = events ? #"{"events":[]}"# : #"{"enabled":true,"address":"u-test2k7m9q@orders.marracat.com"}"#
         let reply = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!

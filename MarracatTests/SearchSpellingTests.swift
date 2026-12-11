@@ -107,11 +107,19 @@ final class SearchSpellingTests: XCTestCase {
     /// "tetera" split into "tet era"; nothing holds both, and the pieces are
     /// not words the shopper typed, so the search is never cut down to "era".
     /// With a real word beside it, the split word goes whole.
+    /// 2026-12-10: the catalog gained a "TETRA VELVET SWEATSHIRT", so
+    /// "tetera" may now be respelled to that whole word, which is fine; what
+    /// must never come back is a piece of it.
     func testANoMatchSearchIsNeverCutDownToAPieceOfAWord() {
         let catalog = CatalogStore(synchronously: true)
         catalog.buildSearchIndexNow()
-        XCTAssertNil(catalog.relaxedSearch("tetera"))
-        XCTAssertEqual(catalog.relaxedSearch("tetera pink")?.query, "pink")
+        let pieces: Set<String> = ["tet", "era", "tet era"]
+        if let alone = catalog.relaxedSearch("tetera")?.query {
+            XCTAssertFalse(pieces.contains(alone), "cut down to \(alone)")
+        }
+        let paired = catalog.relaxedSearch("tetera pink")?.query ?? ""
+        XCTAssertTrue(paired.hasSuffix("pink"), paired)
+        XCTAssertFalse(paired.split(separator: " ").contains { pieces.contains(String($0)) }, "cut down to \(paired)")
         XCTAssertFalse(catalog.search("make up").isEmpty)
         XCTAssertGreaterThan(catalog.search("make up").count, 1000, "the joined spelling counts")
     }

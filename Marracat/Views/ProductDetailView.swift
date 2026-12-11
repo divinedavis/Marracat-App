@@ -13,9 +13,15 @@ struct ProductDetailView: View {
     @State private var quantity = 1
     @State private var browser: IdentifiedURL?
     @State private var gallery: GalleryStart?
-    /// Buy Now was tapped in the gallery; the checkout opens once it's closed.
+    /// Buy Now was tapped in the gallery for a brand whose page opens in
+    /// Safari; that opens once the gallery is closed.
     @State private var buyAfterGallery = false
     @State private var checkout: CheckoutRequest?
+    /// The checkout Buy Now in the gallery built: it opens over the gallery.
+    @State private var galleryCheckout: CheckoutRequest?
+    /// "Added to Your List" and the like, said in the gallery itself (the
+    /// page's own note would sit under it, unseen).
+    @State private var galleryToast: ActionToastMessage?
     @State private var showAdded = false
     @State private var showCleanStandard = false
     @State private var showTrueMetalStandard = false
@@ -90,8 +96,11 @@ struct ProductDetailView: View {
         .sheet(isPresented: $showTrueMetalStandard) { TrueMetalStandardSheet().onAppear { Self.labelOpened("trueMetal") } }
         .sheet(item: $labelStandard) { label in QualityLabelStandardSheet(label: label).onAppear { Self.labelOpened(label.id) } }
         .fullScreenCover(item: $gallery, onDismiss: {
-            // Buy Now in the gallery: its checkout opens here, once the
-            // gallery is down (a sheet can't open under a full-screen cover).
+            // Buy Now in the gallery for a brand without an in-app checkout:
+            // its page opens here, once the gallery is down (a sheet can't
+            // open under a full-screen cover).
+            galleryToast = nil
+            galleryCheckout = nil
             guard buyAfterGallery else { return }
             buyAfterGallery = false
             if let p = catalog.product(productID), let brand = catalog.brand(p.brand) { buyTapped(p, brand) }
@@ -104,25 +113,18 @@ struct ProductDetailView: View {
                                GalleryActions(shareURL: ShareActions.link(for: p),
                                               buyTitle: buyTitle(brand),
                                               canBuy: selected(p)?.available ?? false,
+                                              busy: buyBusy,
                                               isSaved: shopper.isSaved(p.id),
-                                              buy: { buyAfterGallery = true },
-                                              toggleSave: { toggleSaved(p) })
-                           } })
+                                              buy: { galleryBuy(p, brand) },
+                                              toggleSave: { galleryToast = toggleSaved(p) })
+                           } },
+                           toast: $galleryToast)
+            // Buy Now's checkout opens over the gallery, the moment it's
+            // built: no wait for the gallery to slide away first (owner,
+            // 2026-12-10: it "takes too long to bring up the payment sheet").
+            .brandCheckout($galleryCheckout) { req, receipt in galleryToast = orderPlaced(req, receipt) }
         }
-        .brandCheckout($checkout) { req, receipt in
-            toast = .init(text: String(localized: "Order placed with \(req.brand.name)", comment: "Toast after paying; the argument is a brand name"), symbol: "checkmark.circle.fill")
-            // Every Shopify order is followed (owner, 2026-10-13): by its UCP
-            // checkout when Buy Now built one, else by the order id alone.
-            if req.brand.isShopify, buyNowCheckoutID != nil || receipt.orderID != nil {
-                let id = buyNowCheckoutID, orderID = receipt.orderID, items = PurchasedItem.titles(receipt.items, lines: req.lines, catalog: catalog)
-                Task { await OrderTrackingStore.shared.register(brandID: req.brand.id, checkoutID: id, orderID: orderID, items: items) }
-            }
-            buyNowCheckoutID = nil
-            shopper.recordCheckout(brandID: req.brand.id, lines: req.lines,
-                                   subtotal: receipt.subtotal ?? cart.subtotal(req.lines, catalog: catalog),
-                                   orderID: receipt.orderID, total: receipt.total, currency: receipt.currency ?? req.brand.currencyCode,
-                                   subtotalCurrency: receipt.subtotal == nil ? req.brand.currencyCode : (receipt.currency ?? req.brand.currencyCode), items: receipt.items)
-        }
+        .brandCheckout($checkout) { req, receipt in toast = orderPlaced(req, receipt) }
         .overlay {
             if showLists, let p = catalog.product(productID) {
                 QuickListFan(product: p, anchor: addAnchor, choices: listChoices(p),
@@ -360,11 +362,11 @@ struct ProductDetailView: View {
                         .brightness(addPressed ? 0.12 : 0)
                         .animation(.spring(duration: 0.2), value: addPressed)
                         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("productPage")) } action: { addAnchor = $0 }
-                        .onTapGesture { toggleSaved(p) }
+                        .onTapGesture { toast = toggleSaved(p) }
                         .onLongPressGesture(minimumDuration: 0.4, pressing: { addPressed = $0 }) { showLists = true }
                         .accessibilityElement(children: .combine)
                         .accessibilityAddTraits(.isButton)
-                        .accessibilityAction { toggleSaved(p) }
+                        .accessibilityAction { toast = toggleSaved(p) }
                         .accessibilityAction(named: "Choose a list") { showLists = true }
                         .accessibilityIdentifier("addToList")
                         .accessibilityHint("Touch and hold to choose a list")
@@ -431,6 +433,23 @@ struct ProductDetailView: View {
         }
     }
 
+    /// A paid order, from the page's checkout or the gallery's: followed,
+    /// recorded, and said in a note where the shopper is.
+    private func orderPlaced(_ req: CheckoutRequest, _ receipt: CheckoutReceipt) -> ActionToastMessage {
+        // Every Shopify order is followed (owner, 2026-10-13): by its UCP
+        // checkout when Buy Now built one, else by the order id alone.
+        if req.brand.isShopify, buyNowCheckoutID != nil || receipt.orderID != nil {
+            let id = buyNowCheckoutID, orderID = receipt.orderID, items = PurchasedItem.titles(receipt.items, lines: req.lines, catalog: catalog)
+            Task { await OrderTrackingStore.shared.register(brandID: req.brand.id, checkoutID: id, orderID: orderID, items: items) }
+        }
+        buyNowCheckoutID = nil
+        shopper.recordCheckout(brandID: req.brand.id, lines: req.lines,
+                               subtotal: receipt.subtotal ?? cart.subtotal(req.lines, catalog: catalog),
+                               orderID: receipt.orderID, total: receipt.total, currency: receipt.currency ?? req.brand.currencyCode,
+                               subtotalCurrency: receipt.subtotal == nil ? req.brand.currencyCode : (receipt.currency ?? req.brand.currencyCode), items: receipt.items)
+        return .init(text: String(localized: "Order placed with \(req.brand.name)", comment: "Toast after paying; the argument is a brand name"), symbol: "checkmark.circle.fill")
+    }
+
     private func buyTitle(_ brand: Brand) -> String {
         brand.usesMarracatCart || brand.checksOutByUCP ? String(localized: "Buy Now") : String(localized: "Buy at \(brand.name)")
     }
@@ -439,12 +458,29 @@ struct ProductDetailView: View {
         if brand.usesMarracatCart || brand.checksOutByUCP {
             // Straight to the brand's own payment page for this
             // item, not the cart (owner, 2026-10-05).
-            Task { await buyNow(p, brand) }
+            Task { if let req = await buildCheckout(p, brand, say: { toast = $0 }) { checkout = req } }
         } else if let url = p.productURL {
             // A Woo store without a verified checkout link (Ten To
             // One's sits behind an age gate): open the product where
             // the brand expects it.
             browser = IdentifiedURL(url: url)
+        }
+    }
+
+    /// Buy Now in the gallery: the checkout is built while the gallery stays
+    /// up (Buy Now spins), then opens over it. A brand that sends shoppers to
+    /// its own site gets the gallery closed and Safari after.
+    private func galleryBuy(_ p: Product, _ brand: Brand) {
+        guard !buyBusy else { return }
+        guard brand.usesMarracatCart || brand.checksOutByUCP else {
+            buyAfterGallery = true
+            gallery = nil
+            return
+        }
+        Task {
+            guard let req = await buildCheckout(p, brand, say: { galleryToast = $0 }) else { return }
+            // Closed while it was being built: it opens on the page instead.
+            if gallery != nil { galleryCheckout = req } else { checkout = req }
         }
     }
 
@@ -454,35 +490,37 @@ struct ProductDetailView: View {
     /// the store's checkout asks for what's missing, and the first order's
     /// address is saved for the next one (BrandCheckout). Brands without UCP
     /// (Big Cartel, Woo) open their cart link, where the store asks.
-    private func buyNow(_ p: Product, _ brand: Brand) async {
-        guard let v = selected(p) else { return }
+    /// Buy Now spins until it's built; a failure is said through `say`.
+    private func buildCheckout(_ p: Product, _ brand: Brand, say: (ActionToastMessage) -> Void) async -> CheckoutRequest? {
+        guard let v = selected(p) else { return nil }
         rememberSize(v, p)
         let lines = [CartLine(productID: p.id, variantID: v.id, quantity: quantity,
                               option: v.isDefault ? nil : v.title, unitPrice: v.price, currency: p.currencyCode)]
         buyNowCheckoutID = nil
+        buyBusy = true
+        defer { buyBusy = false }
         if brand.ucpEndpoint != nil {
-            buyBusy = true
-            defer { buyBusy = false }
             let line = UCPLineRequest(variantID: v.id, quantity: quantity, unitPriceMinor: Int((v.price * 100).rounded()))
             if let c = await UCPClient.buildCheckout(brand: brand, lines: [line], saved: buyer.details,
                                                      accountName: account.user?.name, accountEmail: account.user?.email),
                let url = c.continueURL {
                 buyNowCheckoutID = c.id
-                checkout = CheckoutRequest(brand: brand, lines: lines, url: url)
-                return
+                return CheckoutRequest(brand: brand, lines: lines, url: url)
             }
         }
         await RelayStore.shared.ensureAddress()
         if let url = CartStore.checkoutURL(brand: brand, lines: lines, checkoutEmail: buyer.details?.email, buyer: buyer.details) {
-            checkout = CheckoutRequest(brand: brand, lines: lines, url: url)
-        } else {
-            toast = .init(text: String(localized: "\(brand.name)'s checkout couldn't open. Try again.", comment: "Error toast; the argument is a brand name"), symbol: "exclamationmark.triangle")
+            return CheckoutRequest(brand: brand, lines: lines, url: url)
         }
+        say(.init(text: String(localized: "\(brand.name)'s checkout couldn't open. Try again.", comment: "Error toast; the argument is a brand name"), symbol: "exclamationmark.triangle"))
+        return nil
     }
 
-    private func toggleSaved(_ p: Product) {
+    /// Saves or unsaves, and returns the note that says which, for the page
+    /// or the gallery to show.
+    private func toggleSaved(_ p: Product) -> ActionToastMessage {
         shopper.toggleSaved(p.id)
-        toast = shopper.isSaved(p.id) ? .init(text: String(localized: "Added to Your List", comment: "Toast"), symbol: ListsIcon.filled)
+        return shopper.isSaved(p.id) ? .init(text: String(localized: "Added to Your List", comment: "Toast"), symbol: ListsIcon.filled)
                                       : .init(text: String(localized: "Removed from Your List", comment: "Toast"), symbol: ListsIcon.name)
     }
 
@@ -698,6 +736,8 @@ private struct ProductGallery: View {
     var title: String? = nil
     var brandName: String? = nil
     var actions: GalleryActions? = nil
+    /// The gallery's own note ("Added to Your List"), shown just above the bar.
+    var toast: Binding<ActionToastMessage?> = .constant(nil)
     @Environment(\.dismiss) private var dismiss
     /// The photo in the middle of the screen, for the count at the top.
     @State private var seen = 0
@@ -856,7 +896,26 @@ private struct ProductGallery: View {
             }
         }
         .overlay(alignment: .bottom) {
-            if actions != nil { bar.padding(.bottom, 8) }
+            if actions != nil {
+                VStack(spacing: 10) {
+                    // Over the bar, where the tap was, not on the header:
+                    // saving here used to say nothing (owner, 2026-12-10:
+                    // "they should see a notification telling them it's
+                    // been added to their list").
+                    if let t = toast.wrappedValue {
+                        ActionToast(text: t.text, symbol: t.symbol)
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                            .task(id: t.id) {
+                                try? await Task.sleep(for: .seconds(2.5))
+                                withAnimation { if toast.wrappedValue?.id == t.id { toast.wrappedValue = nil } }
+                            }
+                            .onAppear { UIAccessibility.post(notification: .announcement, argument: t.text) }
+                    }
+                    bar
+                }
+                .padding(.bottom, 8)
+                .animation(.spring(duration: 0.3), value: toast.wrappedValue?.id)
+            }
         }
         .background(Theme.canvas.opacity(pull > 0 || leaving ? 0 : 1))
     }
@@ -934,19 +993,21 @@ private struct ProductGallery: View {
                 }
 
                 Button {
-                    // The checkout opens from the product page, so the gallery
-                    // gets out of the way first.
-                    dismiss()
+                    // The checkout is built with the gallery still up and
+                    // opens over it (ProductDetailView.galleryBuy).
                     actions.buy()
                 } label: {
-                    Text(actions.buyTitle)
-                        .brandFont(.subheadline)
-                        .foregroundStyle(actions.canBuy ? Theme.onGold : Theme.textSecondary)
-                        .padding(.horizontal, minimized ? 16 : 22)
-                        .frame(height: minimized ? 34 : 44)
-                        .background(Capsule().fill(actions.canBuy ? Theme.gold : Theme.field))
+                    HStack(spacing: 8) {
+                        if actions.busy { ProgressView().tint(Theme.onGold).controlSize(.small) }
+                        Text(actions.buyTitle)
+                    }
+                    .brandFont(.subheadline)
+                    .foregroundStyle(actions.canBuy ? Theme.onGold : Theme.textSecondary)
+                    .padding(.horizontal, minimized ? 16 : 22)
+                    .frame(height: minimized ? 34 : 44)
+                    .background(Capsule().fill(actions.canBuy ? Theme.gold : Theme.field))
                 }
-                .disabled(!actions.canBuy)
+                .disabled(!actions.canBuy || actions.busy)
                 .accessibilityIdentifier("galleryBuyNow")
 
                 if !minimized {
@@ -981,6 +1042,8 @@ struct GalleryActions {
     let shareURL: URL
     let buyTitle: String
     let canBuy: Bool
+    /// The checkout is being built: Buy Now spins and takes no second tap.
+    let busy: Bool
     let isSaved: Bool
     let buy: () -> Void
     let toggleSave: () -> Void

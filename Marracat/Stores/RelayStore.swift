@@ -143,6 +143,19 @@ final class RelayStore {
 
     /// Before a cart link opens (it's built synchronously): the address, if
     /// the order email is on and there isn't one yet.
+    /// The address for Buy Now's checkout. When it's already known, and
+    /// belongs to whoever is using the phone (an account's own when signed
+    /// in, this install's when signed out), it's used as it is: asking the
+    /// server again on every tap held the payment sheet back by a round trip
+    /// (owner, 2026-12-10: Buy Now "takes too long to bring up the payment
+    /// sheet"). The app's refresh on opening keeps it current. Otherwise it's
+    /// `prepare`, which also merges a guest address after signing in.
+    @MainActor
+    func checkoutAddress(forwardTo: String, deviceKey: String?) async -> String? {
+        if enabled, let address, guest == !(account?.signedIn ?? false) { return address }
+        return await prepare(forwardTo: forwardTo, deviceKey: deviceKey)
+    }
+
     @MainActor
     func ensureAddress() async {
         guard enabled, address == nil, let account else { return }

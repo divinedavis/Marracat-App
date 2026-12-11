@@ -389,7 +389,7 @@ extension UCPClient {
         guard let endpoint = brand.ucpEndpoint else { return nil }
         var details = (saved ?? BuyerDetails()).filling(name: accountName, email: accountEmail)
         let relay = RelayStore.shared
-        if relay.enabled, let address = await relay.prepare(forwardTo: details.email, deviceKey: RestockStore.installKey) {
+        if relay.enabled, let address = await relay.checkoutAddress(forwardTo: details.email, deviceKey: RestockStore.installKey) {
             details.email = address
         }
         guard let c = try? await UCPClient().createCheckout(endpoint: endpoint, currency: brand.currencyCode, lines: lines, buyer: details),

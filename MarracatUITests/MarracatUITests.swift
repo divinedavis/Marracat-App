@@ -2059,6 +2059,39 @@ final class MarracatUITests2: MarracatUITestCase {
         XCTAssertTrue(any("addToCart").appears(timeout: 5), "closing the gallery should return to the product")
     }
 
+    /// In the gallery, Save says so in a note over the bar, and Buy Now
+    /// opens the brand's checkout over the gallery instead of closing it
+    /// first; paying lands back in the gallery with "Order placed" (owner,
+    /// 2026-12-10: Buy Now "takes too long to bring up the payment sheet",
+    /// and Save should tell them "it's been added to their list").
+    func testGallerySaveSaysSoAndBuyNowOpensCheckoutOverIt() {
+        XCTAssertTrue(app.storeSearchField().appears(timeout: 10))
+        app.storeSearchField().tap()
+        XCTAssertTrue(any("searchInput").appears(timeout: 5))
+        // A Scent & Fire bottle: a UCP brand, so Buy Now builds its checkout.
+        any("searchInput").typeText("cacao nectar eau de parfum\n")
+        let result = any("resultTitle")
+        XCTAssertTrue(result.appears(timeout: 5), "no in-stock result")
+        result.tap()
+        let photo = any("productImage")
+        XCTAssertTrue(photo.appears(timeout: 10))
+        photo.tap()
+        XCTAssertTrue(any("productGallery").appears(timeout: 5), "the gallery didn't open")
+
+        any("gallerySave").tap()
+        let note = any("actionToast")
+        XCTAssertTrue(note.appears(timeout: 3), "saving in the gallery said nothing")
+        XCTAssertTrue(note.label.contains("Added to Your List"), note.label)
+        XCTAssertTrue(any("productGallery").exists, "saving closed the gallery")
+
+        any("galleryBuyNow").tap()
+        XCTAssertTrue(any("checkoutSheet").appears(timeout: 10), "Buy Now in the gallery should open the brand's checkout")
+        any("stubCompleteOrder").tap()
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Order placed'")).firstMatch.appears(timeout: 5),
+                      "paying from the gallery said nothing")
+        XCTAssertTrue(any("productGallery").exists, "the checkout should have opened over the gallery, not closed it")
+    }
+
     /// Paying the first brand leaves its items out of the cart at once and
     /// shows the card with the order number; Continue opens the next brand's
     /// checkout filled in from the saved details; closing that sheet without
