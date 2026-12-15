@@ -66,4 +66,23 @@ struct ProductZoomDestination: ViewModifier {
 
 extension Route {
     var productID: String? { if case .product(let id) = self { return id } else { return nil } }
+
+    /// What a pushed page zooms out of: a product's photo, or a saved list's
+    /// card on the Saved tab (owner, 2026-12-14: "animation as a user touch
+    /// and opens one of the lists" and "as the user returns").
+    var zoomID: String? {
+        switch self {
+        case .product(let id): id
+        case .savedFolder(let id): ListZoom.id(id)
+        case .saved: ListZoom.allSaved
+        case .recentlyViewed: ListZoom.recent
+        default: nil
+        }
+    }
+}
+
+enum ListZoom {
+    static let allSaved = "list:all"
+    static let recent = "list:recent"
+    static func id(_ listID: String) -> String { "list:\(listID)" }
 }

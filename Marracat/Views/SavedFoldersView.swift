@@ -12,8 +12,15 @@ struct SavedView: View {
     @State private var creating = false
     @State private var renaming: SavedList?
     @State private var deleting: SavedList?
+    @Environment(Router.self) private var router
+    /// The card whose list is open, and the one whose photos fan out again
+    /// once the list has zoomed back into it.
+    @State private var opened: String?
+    @State private var settling: String?
     /// The floating bar's search: only what's saved and the lists' names.
     @State private var query = ""
+    /// A list's name is being typed on its card: the search bar steps aside.
+    @State private var naming = false
 
     var body: some View {
         let saved = shopper.saved.compactMap(catalog.product)
@@ -33,32 +40,28 @@ struct SavedView: View {
                             .brandFont(.subheadline.bold())
                             .accessibilityIdentifier("savedEdit")
                     }
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 14, alignment: .top)], spacing: 22) {
+                    // One list a row, each a card of its photos fanned on a
+                    // tinted well (owner, 2026-12-14, from a screenshot of a
+                    // photo-memories app: "our lists view looking like this").
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 320), spacing: 20, alignment: .top)], spacing: 30) {
                         if !saved.isEmpty {
-                            NavigationLink(value: Route.saved) {
-                                FolderCard(name: String(localized: "All saved", comment: "Folder of every saved product"), count: saved.count, images: [saved.first?.images.first])
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityIdentifier("savedFolderAll")
-                        }
-                        if !recent.isEmpty {
-                            NavigationLink(value: Route.recentlyViewed) {
-                                FolderCard(name: String(localized: "Recently viewed", comment: "Folder of recently viewed products"), count: nil, subtitle: String(localized: "Where you've been", comment: "Subtitle of the Recently viewed folder"),
-                                           images: recent.prefix(4).map { $0.images.first })
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityIdentifier("savedFolderRecent")
+                            ListFanCard(name: String(localized: "All saved", comment: "Folder of every saved product"),
+                                        detail: ListFanCard.count(saved.count),
+                                        products: Array(saved.prefix(4)), catalog: catalog, faces: saved,
+                                        zoomID: ListZoom.allSaved, settling: settling == ListZoom.allSaved,
+                                        open: .saved, identifier: "savedFolderAll")
                         }
                         ForEach(shopper.lists) { list in
+                            let items = list.items.compactMap(catalog.product)
                             ZStack(alignment: .topTrailing) {
-                                NavigationLink(value: Route.savedFolder(list.id)) {
-                                    FolderCard(name: list.name, count: list.items.count,
-                                               images: [FolderCover.imageURL(list, catalog: catalog)],
-                                               localPhoto: list.cover == "photo" ? CoverPhotos.image(list.id) : nil)
-                                }
-                                .buttonStyle(.plain)
+                                ListFanCard(name: list.name,
+                                            detail: ListFanCard.detail(list, count: items.count),
+                                            products: ListFanCard.front(list, items: items, catalog: catalog), catalog: catalog,
+                                            localPhoto: list.cover == "photo" ? CoverPhotos.image(list.id) : nil,
+                                            faces: items, zoomID: ListZoom.id(list.id), settling: settling == ListZoom.id(list.id),
+                                            open: .savedFolder(list.id),
+                                            rename: { shopper.renameList(list.id, to: $0) }, onNaming: { naming = $0 })
                                 .disabled(editing)
-                                .accessibilityIdentifier("savedFolder")
                                 if editing {
                                     Menu {
                                         Button("Rename") { renaming = list }
@@ -66,21 +69,29 @@ struct SavedView: View {
                                     } label: {
                                         Image(systemName: "ellipsis.circle.fill")
                                             .brandFont(.title2).foregroundStyle(.white, Color.black.opacity(0.6))
-                                            .padding(8)
+                                            .padding(10)
                                     }
                                     .accessibilityIdentifier("savedFolderMenu")
                                 }
                             }
                         }
+                        if !recent.isEmpty {
+                            ListFanCard(name: String(localized: "Recently viewed", comment: "Folder of recently viewed products"),
+                                        detail: String(localized: "Where you've been", comment: "Subtitle of the Recently viewed folder"),
+                                        products: Array(recent.prefix(4)), catalog: catalog, faces: [],
+                                        zoomID: ListZoom.recent, settling: settling == ListZoom.recent,
+                                        open: .recentlyViewed, identifier: "savedFolderRecent")
+                        }
                         Button { creating = true } label: {
-                            VStack(alignment: .leading, spacing: 8) {
-                                RoundedRectangle(cornerRadius: 16)
-                                    .strokeBorder(Theme.hairline, style: StrokeStyle(lineWidth: 1.5, dash: [6]))
-                                    .aspectRatio(1, contentMode: .fit)
-                                    .overlay { Image(systemName: "plus").brandFont(.title).foregroundStyle(Theme.secondary) }
-                                Text("New list").brandFont(.subheadline.bold())
-                                Text("Group what you save").brandFont(.caption).foregroundStyle(Theme.secondary)
+                            HStack(spacing: 10) {
+                                Image(systemName: "plus").brandFont(.body)
+                                Text("New list").brandFont(.subheadline.weight(.medium))
                             }
+                            .foregroundStyle(Theme.secondary)
+                            .frame(maxWidth: .infinity, minHeight: 64)
+                            .background(RoundedRectangle(cornerRadius: 26, style: .continuous)
+                                .strokeBorder(Theme.hairline, style: StrokeStyle(lineWidth: 1.5, dash: [6])))
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("newList")
@@ -91,6 +102,16 @@ struct SavedView: View {
                 }
             }
             .background(Theme.canvas)
+            // Which list was opened, so its card can greet it on the way back.
+            .onChange(of: router.path) { _, path in
+                if let first = path.first?.zoomID, first.hasPrefix("list:") { opened = first }
+            }
+            .onAppear {
+                guard let opened else { return }
+                self.opened = nil
+                settling = opened
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { if settling == opened { settling = nil } }
+            }
             .sheet(isPresented: $creating) { NewListSheet() }
             .sheet(item: $renaming) { list in NewListSheet(renaming: list) }
             .alert("Delete “\(deleting?.name ?? "")”?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } })) {
@@ -99,7 +120,7 @@ struct SavedView: View {
             } message: { Text("The items stay in All saved.") }
             .marracatChrome(localSearch: LocalSearch(text: $query,
                                                      prompt: String(localized: "Search saved", comment: "Search field placeholder on the Saved tab"),
-                                                     identifier: "savedSearch"), hidesBar: true)
+                                                     identifier: "savedSearch"), hidesBar: true, hidesSearch: naming)
         }
     }
 
@@ -116,15 +137,14 @@ struct SavedView: View {
             }
             if !found.lists.isEmpty {
                 Text("Lists", comment: "Saved search results heading").brandFont(.headline).padding(.horizontal, 16)
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 14, alignment: .top)], spacing: 22) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 320), spacing: 20, alignment: .top)], spacing: 30) {
                     ForEach(found.lists) { list in
-                        NavigationLink(value: Route.savedFolder(list.id)) {
-                            FolderCard(name: list.name, count: list.items.count,
-                                       images: [FolderCover.imageURL(list, catalog: catalog)],
-                                       localPhoto: list.cover == "photo" ? CoverPhotos.image(list.id) : nil)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("savedFolder")
+                        let items = list.items.compactMap(catalog.product)
+                        ListFanCard(name: list.name, detail: ListFanCard.detail(list, count: items.count),
+                                    products: ListFanCard.front(list, items: items, catalog: catalog), catalog: catalog,
+                                    localPhoto: list.cover == "photo" ? CoverPhotos.image(list.id) : nil,
+                                    faces: items, zoomID: ListZoom.id(list.id), open: .savedFolder(list.id),
+                                    rename: { shopper.renameList(list.id, to: $0) }, onNaming: { naming = $0 })
                     }
                 }
                 .padding(.horizontal, 16)
@@ -174,52 +194,408 @@ enum SavedSearch {
     }
 }
 
-/// A folder in the grid: a square photo (or a 2×2 collage, or a heart when
-/// empty), the name, and how many are in it.
-struct FolderCard: View {
+/// A list as a card (owner, 2026-12-14, from a screenshot of a photo-memories
+/// app): its first photos fanned out on a well tinted by the first photo's
+/// colour, the lower half under a frosted shelf with a +, and the name, date,
+/// count and the brands in it centred below. No words sit on the photos.
+///
+/// Each part answers its own touch (owner, 2026-12-14): a photo opens that
+/// product, the frosted shelf (and the rest of the card) opens the whole list,
+/// the + opens search, and a list's own name is renamed where it stands.
+struct ListFanCard: View {
     let name: String
-    let count: Int?
-    var subtitle: String? = nil
-    var images: [String?] = []
+    let detail: String
+    let products: [Product]
+    let catalog: CatalogStore
     var localPhoto: UIImage? = nil
+    /// What's in the list, for one small photo per brand under the count.
+    var faces: [Product] = []
+    /// The list's page zooms out of this card's well and back into it.
+    var zoomID: String? = nil
+    /// Just back from this list: the photos gather and fan out again.
+    var settling = false
+    /// The list's page: where the shelf, the well and the words lead.
+    var open: Route? = nil
+    /// The shelf's identifier; it carries the card's name and count.
+    var identifier = "savedFolder"
+    /// Only the shopper's own lists can be renamed; the app's are fixed.
+    var rename: ((String) -> Void)? = nil
+    /// Told when the name starts and stops being typed.
+    var onNaming: (Bool) -> Void = { _ in }
+    @State private var tint: Color?
+    /// 1 when the photos are fanned out, 0 when they're stacked in the middle.
+    @State private var spread: CGFloat = 1
+    /// A finger on the shelf, the well or the words: the card sinks a little.
+    @State private var pressed = false
+    @State private var naming = false
+    @State private var draft = ""
+    @FocusState private var nameFocused: Bool
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(Router.self) private var router
+    @Environment(AppNav.self) private var nav
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 16).fill(Theme.tile)
-                if let localPhoto {
-                    Image(uiImage: localPhoto).resizable().scaledToFill()
-                } else {
-                    let urls = images.compactMap { $0 }
-                    if urls.count >= 4 {
-                        VStack(spacing: 2) {
-                            HStack(spacing: 2) { tile(urls[0]); tile(urls[1]) }
-                            HStack(spacing: 2) { tile(urls[2]); tile(urls[3]) }
-                        }
-                    } else if let first = urls.first {
-                        RemoteImage(url: first, width: 400).padding(10)
-                    } else {
-                        Image(systemName: ListsIcon.name).brandFont(.system(size: 40)).foregroundStyle(Color.black.opacity(0.35)).accessibilityHidden(true)
-                    }
-                }
-            }
-            .aspectRatio(1, contentMode: .fit)
-            .clipShape(RoundedRectangle(cornerRadius: 16))
-            .overlay(RoundedRectangle(cornerRadius: 16).stroke(Theme.hairline, lineWidth: 0.5))
-            Text(name).brandFont(.subheadline.bold()).lineLimit(1)
-            if let subtitle {
-                Text(subtitle).brandFont(.caption).foregroundStyle(Theme.secondary)
-            } else if let count {
-                Text(count == 0 ? "Nothing saved yet" : "\(count) saved").brandFont(.caption).foregroundStyle(Theme.secondary)
-            }
-        }
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(name)\(count.map { ", \($0) saved" } ?? "")")
+    static func count(_ n: Int) -> String {
+        n == 0 ? String(localized: "Nothing saved yet") : String(localized: "\(n) saved")
     }
 
-    private func tile(_ url: String) -> some View {
-        Theme.tile.overlay { RemoteImage(url: url, width: 200).padding(4) }.clipped()
+    static func detail(_ list: SavedList, count n: Int) -> String {
+        let date = Date(timeIntervalSince1970: list.createdAt).formatted(.dateTime.month(.abbreviated).day().year())
+        return "\(date) · \(Self.count(n))"
+    }
+
+    /// The chosen cover first, then the newest items.
+    static func front(_ list: SavedList, items: [Product], catalog: CatalogStore) -> [Product] {
+        var out: [Product] = []
+        if let cover = list.cover, cover != "photo", let p = catalog.product(cover) { out.append(p) }
+        for p in items.reversed() where out.count < 4 && !out.contains(where: { $0.id == p.id }) { out.append(p) }
+        return out
+    }
+
+    /// The photos that get fanned: up to four products that have one.
+    private var shown: [Product] {
+        localPhoto != nil ? [] : Array(products.filter { $0.images.first != nil }.prefix(4))
+    }
+    private var urls: [String] { shown.compactMap { $0.images.first } }
+
+    private func openList() { if let open { router.path.append(open) } }
+
+    var body: some View {
+        VStack(spacing: 4) {
+            well
+                .frame(height: 176)
+                .modifier(OptionalZoomSource(id: zoomID))
+                .padding(.bottom, 12)
+            nameLine
+            Button(action: openList) {
+                VStack(spacing: 4) {
+                    Text(detail).brandFont(.subheadline).foregroundStyle(Theme.secondary).lineLimit(1)
+                    brandFaces.padding(.top, 4)
+                }
+                .frame(maxWidth: .infinity)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(CardPartPress(pressed: $pressed))
+            .accessibilityHidden(true)
+        }
+        .frame(maxWidth: .infinity)
+        .scaleEffect(pressed && !reduceMotion ? 0.96 : 1)
+        .animation(.spring(response: 0.28, dampingFraction: 0.7), value: pressed)
+        .sensoryFeedback(.impact(weight: .light), trigger: pressed) { _, now in now }
+        .accessibilityElement(children: .contain)
+        .onDisappear { if naming { naming = false; onNaming(false) } }
+        .task(id: urls.first) { await findTint() }
+        // Moving down the list (owner, 2026-12-14: "animations as the user
+        // moves down the list"): a card coming on screen grows in from a
+        // little smaller and fainter, and leaving, gives way the same.
+        .scrollTransition(.interactive, axis: .vertical) { content, phase in
+            content
+                .scaleEffect(reduceMotion || phase.isIdentity ? 1 : 0.9)
+                .opacity(phase.isIdentity ? 1 : 0.5)
+                .offset(y: reduceMotion ? 0 : phase.value * 24)
+        }
+        .onChange(of: settling) { _, now in
+            guard now, !reduceMotion else { return }
+            var t = Transaction(); t.disablesAnimations = true
+            withTransaction(t) { spread = 0.15 }
+            withAnimation(.spring(response: 0.55, dampingFraction: 0.62).delay(0.15)) { spread = 1 }
+        }
+    }
+
+    /// The name: a list of the shopper's own turns into a field on a tap and
+    /// keeps what's typed when Done is pressed or the field is left; the
+    /// app's own lists just open.
+    @ViewBuilder private var nameLine: some View {
+        if let rename, naming {
+            TextField(String(localized: "List name", comment: "Placeholder while renaming a list on its card"), text: $draft)
+                .brandFont(.title3.weight(.medium))
+                .multilineTextAlignment(.center)
+                .submitLabel(.done)
+                .textInputAutocapitalization(.sentences)
+                .focused($nameFocused)
+                .padding(.vertical, 4)
+                .padding(.horizontal, 12)
+                .background(Capsule().fill(Color.primary.opacity(0.06)))
+                .padding(.horizontal, 24)
+                .onSubmit { finishNaming(rename) }
+                .onChange(of: nameFocused) { _, focused in if !focused { finishNaming(rename) } }
+                .onAppear { DispatchQueue.main.async { nameFocused = true } }
+                .accessibilityIdentifier("listCardNameField")
+        } else if rename != nil {
+            Button {
+                draft = name
+                naming = true
+                onNaming(true)
+            } label: {
+                Text(name).brandFont(.title3.weight(.medium)).lineLimit(1)
+                    .foregroundStyle(Color.primary)
+                    .padding(.horizontal, 12)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(name)
+            .accessibilityHint(String(localized: "Double-tap to rename", comment: "VoiceOver hint on a list's name on its card"))
+            .accessibilityIdentifier("listCardName")
+        } else {
+            Button(action: openList) {
+                Text(name).brandFont(.title3.weight(.medium)).lineLimit(1)
+                    .foregroundStyle(Color.primary)
+                    .frame(maxWidth: .infinity)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(CardPartPress(pressed: $pressed))
+            .accessibilityHidden(true)
+        }
+    }
+
+    private func finishNaming(_ rename: (String) -> Void) {
+        guard naming else { return }
+        naming = false
+        onNaming(false)
+        let typed = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !typed.isEmpty, typed != name { rename(typed) }
+    }
+
+    private var wellColor: Color {
+        (tint ?? ListTint.fallback(name)).opacity(scheme == .dark ? 0.42 : 0.6)
+    }
+
+    private var well: some View {
+        GeometryReader { g in
+            let w = g.size.width, h = g.size.height
+            let shelfTop = h * 0.47
+            ZStack(alignment: .topLeading) {
+                // The well around the photos opens the list too.
+                Button(action: openList) {
+                    RoundedRectangle(cornerRadius: 28, style: .continuous).fill(wellColor)
+                }
+                .buttonStyle(CardPartPress(pressed: $pressed))
+                .accessibilityHidden(true)
+                fan(w, live: true)
+                // The shelf: the same photos, blurred, behind frosted glass.
+                Button(action: openList) {
+                    ZStack {
+                        fan(w, live: false)
+                            .offset(y: -shelfTop)
+                            .blur(radius: 18)
+                            .frame(width: w, height: h - shelfTop, alignment: .topLeading)
+                            .clipped()
+                        Rectangle().fill(wellColor.opacity(0.55))
+                        Rectangle().fill(Color.white.opacity(scheme == .dark ? 0.06 : 0.22))
+                    }
+                    .frame(width: w, height: h - shelfTop)
+                    .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous)
+                        .strokeBorder(Color.white.opacity(0.85), lineWidth: 1.5))
+                    .contentShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+                }
+                .buttonStyle(CardPartPress(pressed: $pressed))
+                .accessibilityLabel("\(name), \(detail)")
+                .accessibilityIdentifier(identifier)
+                .offset(y: shelfTop)
+                // The +: off to search for more to put in it.
+                Button {
+                    nav.openSearch(from: nav.tab)
+                } label: {
+                    Image(systemName: "plus")
+                        .brandFont(.title3)
+                        .foregroundStyle(Color.black)
+                        .frame(width: 46, height: 46)
+                        .background(Circle().fill(Color.white))
+                        .shadow(color: .black.opacity(0.12), radius: 6, y: 2)
+                        .contentShape(Circle())
+                }
+                .buttonStyle(PhotoPress())
+                .accessibilityLabel(String(localized: "Search for more", comment: "VoiceOver label of the + on a list's card"))
+                .accessibilityIdentifier("listCardAdd")
+                .padding(14)
+                .frame(width: w, height: h, alignment: .bottomTrailing)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+        }
+    }
+
+    /// Up to four photos, side by side and a little turned, like prints laid
+    /// on a table. On the card itself (`live`) each opens its product; the
+    /// blurred copy under the shelf is only a picture.
+    private func fan(_ w: CGFloat, live: Bool) -> some View {
+        let shown = self.shown
+        let pw = w * 0.27, ph: CGFloat = 120
+        let xs: [CGFloat] = switch max(shown.count, localPhoto == nil ? 0 : 1) {
+        case 1: [0.5]
+        case 2: [0.36, 0.64]
+        case 3: [0.22, 0.5, 0.78]
+        default: [0.18, 0.395, 0.605, 0.82]
+        }
+        let turns: [Double] = [-7, -2, 3, 8]
+        let drops: [CGFloat] = [16, 10, 8, 14]
+        return ZStack(alignment: .topLeading) {
+            if let localPhoto {
+                Image(uiImage: localPhoto).resizable().scaledToFill()
+                    .frame(width: pw * 1.4, height: ph).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.white, lineWidth: 3))
+                    .position(x: w * 0.5, y: 12 + ph / 2)
+                    .allowsHitTesting(false)
+            }
+            ForEach(Array(shown.enumerated()), id: \.offset) { i, p in
+                photo(p, live: live, pw: pw, ph: ph)
+                    .shadow(color: .black.opacity(0.10), radius: 4, y: 2)
+                    .rotationEffect(.degrees((shown.count == 1 ? -3 : turns[i]) * Double(spread)))
+                    .position(x: w * (0.5 + (xs[i] - 0.5) * spread), y: drops[i] + ph / 2)
+                    // Stacked in the middle as the card comes on screen,
+                    // fanned out by the time it's all in view.
+                    .scrollTransition(.interactive, axis: .vertical) { photo, phase in
+                        photo
+                            .rotationEffect(.degrees(reduceMotion ? 0 : (shown.count == 1 ? 3 : -turns[i]) * abs(phase.value)))
+                            .offset(x: reduceMotion ? 0 : (0.5 - xs[i]) * w * 0.7 * abs(phase.value))
+                    }
+            }
+        }
+        .frame(width: w, height: 176, alignment: .topLeading)
+    }
+
+    @ViewBuilder private func photo(_ p: Product, live: Bool, pw: CGFloat, ph: CGFloat) -> some View {
+        let picture = RemoteImage(url: p.images.first, width: 300, contentMode: .fill)
+            .frame(width: pw, height: ph)
+            .background(Color.white)
+            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.white, lineWidth: 3))
+        if live {
+            Button {
+                router.path.append(.product(p.id))
+            } label: {
+                picture
+                    .modifier(ProductZoomSource(id: p.id, cornerRadius: 18))
+                    .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            }
+            .buttonStyle(PhotoPress())
+            .accessibilityLabel(p.title)
+            .accessibilityIdentifier("listCardPhoto")
+        } else {
+            picture
+        }
+    }
+
+    /// One small photo per brand in the list, three at most, then "+n".
+    @ViewBuilder private var brandFaces: some View {
+        let byBrand = Self.oneEach(faces)
+        if !byBrand.isEmpty {
+            HStack(spacing: -8) {
+                ForEach(byBrand.prefix(3), id: \.id) { p in
+                    RemoteImage(url: p.images.first, width: 100, contentMode: .fill)
+                        .frame(width: 26, height: 26)
+                        .background(Color.white)
+                        .clipShape(Circle())
+                        .overlay(Circle().strokeBorder(Theme.canvas, lineWidth: 2))
+                }
+                if byBrand.count > 3 {
+                    Text(verbatim: "+\(byBrand.count - 3)")
+                        .brandFont(.caption2.weight(.medium))
+                        .foregroundStyle(Color.primary.opacity(0.7))
+                        .frame(minWidth: 26, minHeight: 26)
+                        .padding(.horizontal, 2)
+                        .background(Capsule().fill(Color.primary.opacity(0.08)).background(Capsule().fill(Theme.canvas)))
+                        .overlay(Capsule().strokeBorder(Theme.canvas, lineWidth: 2))
+                }
+            }
+            .accessibilityHidden(true)
+        }
+    }
+
+    static func oneEach(_ products: [Product]) -> [Product] {
+        var seen = Set<String>()
+        return products.filter { seen.insert($0.brand).inserted }
+    }
+
+    /// The first photo's colour, made soft: its hue, a little of its
+    /// saturation, bright. A photo that is all white or grey gives no tint.
+    /// The most colourful of the fanned photos gives the tint; a list of
+    /// white, grey and black things keeps the soft colour its name picks.
+    private func findTint() async {
+        let shown = Array(urls.prefix(4))
+        guard !shown.isEmpty else { return }
+        if let known = ListTint.known[shown.joined()] { tint = known; return }
+        var best: (color: Color, saturation: CGFloat)?
+        for url in shown {
+            guard let u = sizedImageURL(url, width: 300) else { continue }
+            var image = ImageLoader.shared.cached(u)
+            if image == nil { image = await ImageLoader.shared.load(u) }
+            if let image, let found = ListTint.soft(image), found.saturation > (best?.saturation ?? 0) { best = found }
+        }
+        guard let best else { return }
+        ListTint.known[shown.joined()] = best.color
+        withAnimation(.easeOut(duration: 0.25)) { tint = best.color }
+    }
+}
+
+/// A part of a list card under the finger: it tells the card, which sinks
+/// a little as a whole and springs back.
+struct CardPartPress: ButtonStyle {
+    @Binding var pressed: Bool
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .onChange(of: configuration.isPressed) { _, now in pressed = now }
+    }
+}
+
+/// A photo or the + on a list card under the finger: just it sinks.
+struct PhotoPress: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.92 : 1)
+            .animation(.spring(response: 0.25, dampingFraction: 0.7), value: configuration.isPressed)
+            .sensoryFeedback(.impact(weight: .light), trigger: configuration.isPressed) { _, pressed in pressed }
+    }
+}
+
+/// ProductZoomSource when there's an id to zoom from.
+private struct OptionalZoomSource: ViewModifier {
+    let id: String?
+    func body(content: Content) -> some View {
+        if let id { content.modifier(ProductZoomSource(id: id, cornerRadius: 28)) } else { content }
+    }
+}
+
+enum ListTint {
+    @MainActor static var known: [String: Color] = [:]
+
+    /// Soft colours for a list with nothing colourful in it, picked by its
+    /// name so a list keeps its colour.
+    static func fallback(_ name: String) -> Color {
+        let palette: [Color] = [
+            Color(red: 0.96, green: 0.78, blue: 0.78),  // rose
+            Color(red: 0.80, green: 0.81, blue: 0.97),  // lavender
+            Color(red: 0.79, green: 0.89, blue: 0.80),  // sage
+            Color(red: 0.77, green: 0.88, blue: 0.97),  // sky
+            Color(red: 0.99, green: 0.85, blue: 0.72),  // peach
+        ]
+        let sum = name.unicodeScalars.reduce(0) { $0 + Int($1.value) }
+        return palette[sum % palette.count]
+    }
+
+    static func soft(_ image: UIImage) -> (color: Color, saturation: CGFloat)? {
+        guard let cg = image.cgImage else { return nil }
+        // 8×8 is enough to find a photo's main colour; white and near-white
+        // pixels (the studio backdrop) don't count.
+        let side = 8
+        var px = [UInt8](repeating: 0, count: side * side * 4)
+        guard let ctx = CGContext(data: &px, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4,
+                                  space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        ctx.interpolationQuality = .medium
+        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: side, height: side))
+        var r = 0.0, g = 0.0, b = 0.0, n = 0.0
+        for i in stride(from: 0, to: px.count, by: 4) {
+            let pr = Double(px[i]) / 255, pg = Double(px[i + 1]) / 255, pb = Double(px[i + 2]) / 255
+            if min(pr, pg, pb) > 0.9 { continue }
+            r += pr; g += pg; b += pb; n += 1
+        }
+        guard n > 0 else { return nil }
+        var hue: CGFloat = 0, sat: CGFloat = 0, bri: CGFloat = 0, alpha: CGFloat = 0
+        UIColor(red: r / n, green: g / n, blue: b / n, alpha: 1).getHue(&hue, saturation: &sat, brightness: &bri, alpha: &alpha)
+        // Black, grey and washed-out photos don't make a colour.
+        guard sat > 0.18, bri > 0.2 else { return nil }
+        return (Color(hue: hue, saturation: min(max(sat, 0.3), 0.45), brightness: 0.95), sat)
     }
 }
 

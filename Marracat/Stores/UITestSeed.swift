@@ -5,7 +5,8 @@ import Foundation
 /// puts one in-stock item from each brand in the cart, in that order, and
 /// `-SEED_BUYER` saves details full of characters a URL has to encode.
 /// `-SEED_HISTORY` gives the shopper a long history (`history`): what the
-/// performance tests measure Home's slow paths with.
+/// performance tests measure Home's slow paths with. `-SEED_LISTS` gives
+/// them four saved lists of real products (`lists`), for the Saved tab.
 /// Only with -UITEST_RESET, so nothing a shopper does can reach it.
 enum UITestSeed {
     private static var done = false
@@ -24,6 +25,7 @@ enum UITestSeed {
         done = true
         if arguments.contains("-SEED_BUYER") { store.save(buyer) }
         if arguments.contains("-SEED_HISTORY") { history(catalog: catalog, shopper: shopper) }
+        if arguments.contains("-SEED_LISTS") { lists(catalog: catalog, shopper: shopper) }
         for id in (defaults.string(forKey: "SEED_CART") ?? "").split(separator: ",").map(String.init) {
             let products = catalog.products(for: id)
             if let p = products.first(where: { $0.available && $0.variants.contains { $0.available } }),
@@ -63,6 +65,29 @@ enum UITestSeed {
         for pair in [Array(looked.prefix(2)), Array(looked.dropFirst(4).prefix(2))] where !pair.isEmpty {
             let lines = pair.map { CartLine(productID: $0.id, variantID: seedVariantID, quantity: 1, unitPrice: $0.price, currency: $0.currencyCode) }
             shopper.recordCheckout(brandID: pair[0].brand, lines: lines, subtotal: pair.reduce(0) { $0 + $1.price })
+        }
+    }
+
+    /// Four lists a shopper might keep, each from a few searches, one
+    /// product per search and no brand twice in a list.
+    static let seededLists: [(String, [String])] = [
+        ("Holiday gifts", ["candle", "earrings", "gift set", "scarf", "mug"]),
+        ("Winter wardrobe", ["sweater", "coat", "boots", "beanie", "gloves"]),
+        ("Glow routine", ["serum", "body oil", "lip gloss", "face mask"]),
+        ("Home refresh", ["throw pillow", "vase", "wall art"]),
+    ]
+
+    @MainActor
+    static func lists(catalog: CatalogStore, shopper: ShopperStore) {
+        for (name, searches) in seededLists {
+            guard let id = shopper.createList(named: name) else { continue }
+            var brands = Set<String>()
+            for q in searches {
+                if let p = catalog.search(q).first(where: { $0.available && !$0.images.isEmpty && !brands.contains($0.brand) }) {
+                    brands.insert(p.brand)
+                    shopper.add(p.id, to: id)
+                }
+            }
         }
     }
 }

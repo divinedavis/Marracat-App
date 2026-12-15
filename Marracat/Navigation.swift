@@ -81,7 +81,7 @@ struct TabRoot<Content: View>: View {
                 .overlay { if waiting { CatalogLoading() } }
                 .navigationDestination(for: Route.self) { route in
                     FullCatalogGate { RouteView(route: route) }.accessibilityHidden(nav.search != nil)
-                        .modifier(ProductZoomDestination(id: route.productID))
+                        .modifier(ProductZoomDestination(id: route.zoomID))
                 }
         }
         .toolbar(.hidden, for: .tabBar)
@@ -246,6 +246,9 @@ struct MarracatChrome: ViewModifier {
     var bottomSearch: BottomSearch?
     /// Home: no bar at all; the page starts under the status bar.
     var hidesBar = false
+    /// The floating search bar steps aside while something else on the page
+    /// has the keyboard (owner, 2026-12-15: renaming a list on its card).
+    var hidesSearch = false
     /// The bar's own background: a brand page clears it over its photo, then
     /// brings it back once the photo scrolls away.
     var barShown = true
@@ -265,7 +268,7 @@ struct MarracatChrome: ViewModifier {
             // covers the tab bar, so the search bar sits right on the keyboard.
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 VStack(spacing: 0) {
-                    if let bottomSearch {
+                    if let bottomSearch, !hidesSearch {
                         // Typing, the field moves out to iMessage's 8pt margins
                         // to make room for the ✕ (owner, 2026-10-22).
                         FloatingSearchBar(search: bottomSearch, typing: $typing)
@@ -282,8 +285,10 @@ struct MarracatChrome: ViewModifier {
                             .scaleEffect(nav.tabBarCompact && !typing ? FloatingSearchBar.compactScale : 1, anchor: .bottom)
                             .offset(y: nav.tabBarCompact && !typing && tabBarClearance > 0 ? FloatingTabBar.compactDrop : 0)
                     }
-                    Color.clear.frame(height: typing ? 0 : tabBarClearance)
+                    // The keyboard covers the tab bar while typing anywhere.
+                    Color.clear.frame(height: typing || hidesSearch ? 0 : tabBarClearance)
                 }
+                .animation(.snappy(duration: 0.25), value: hidesSearch)
             }
             .barTitle(query ?? "")
             .navigationBarTitleDisplayMode(.inline)
@@ -335,8 +340,8 @@ extension View {
     func marracatChrome(barShown: Bool) -> some View { modifier(MarracatChrome(barShown: barShown)) }
     /// A screen that searches its own list (Saved, You, Your Orders). Saved
     /// and You title themselves in the page, so they hide the bar.
-    func marracatChrome(localSearch: LocalSearch, hidesBar: Bool = false) -> some View {
-        modifier(MarracatChrome(bottomSearch: .local(localSearch), hidesBar: hidesBar))
+    func marracatChrome(localSearch: LocalSearch, hidesBar: Bool = false, hidesSearch: Bool = false) -> some View {
+        modifier(MarracatChrome(bottomSearch: .local(localSearch), hidesBar: hidesBar, hidesSearch: hidesSearch))
     }
     /// Browse: the floating bar opens store-wide search, and no top bar
     /// (owner, 2026-10-21: "remove this browse header").

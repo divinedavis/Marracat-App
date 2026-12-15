@@ -2341,6 +2341,96 @@ final class MarracatUITests2: MarracatUITestCase {
         XCTAssertTrue(app.staticTexts["1"].exists && app.staticTexts["List"].exists, "the profile should count the list")
     }
 
+    /// The Saved tab shows each list as a full-width card of its photos
+    /// (owner, 2026-12-14: "I like it", from the photo-fan preview). Moving
+    /// down the list keeps every card a working button, one opens its list,
+    /// and coming back lands on the cards again.
+    func testSavedListsAreCardsThatOpenAndComeBack() {
+        app.terminate()
+        app.launchArguments = ["-UITEST_RESET", "-SKIP_SPLASH", "-CHECKOUT_STUB", "-SEED_LISTS"]
+        app.launch()
+        XCTAssertTrue(app.appReady().appears(timeout: 60))
+        tapTab("Saved")
+        XCTAssertTrue(any("savedFolderAll").appears(timeout: 10), "All saved should lead the cards")
+        let cards = app.buttons.matching(identifier: "savedFolder")
+        XCTAssertTrue(cards.firstMatch.appears(timeout: 10), "the seeded lists should be cards")
+        let gifts = app.buttons.matching(NSPredicate(format: "identifier == 'savedFolder' AND label BEGINSWITH 'Holiday gifts'")).firstMatch
+        XCTAssertTrue(gifts.exists, "Holiday gifts should be a card")
+        XCTAssertTrue(gifts.label.contains(" saved"), gifts.label)
+        // Full width: one card a row on a phone.
+        XCTAssertGreaterThan(gifts.frame.width, app.windows.firstMatch.frame.width * 0.8, "a list card should fill the row")
+
+        // Down to the end of the lists and back up.
+        app.swipeUp(velocity: .slow)
+        app.swipeUp(velocity: .slow)
+        XCTAssertTrue(any("newList").appears(timeout: 5), "New list should close the column")
+        app.swipeDown(velocity: .fast)
+        app.swipeDown(velocity: .fast)
+        XCTAssertTrue(gifts.appears(timeout: 5))
+
+        gifts.tap()
+        XCTAssertTrue(any("productTile").appears(timeout: 10), "the list should open on its items")
+        XCTAssertFalse(any("savedFolderAll").exists, "the list should be open over the cards")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(gifts.appears(timeout: 5), "back should land on the cards")
+        XCTAssertTrue(gifts.isHittable, "the card should be back in place")
+    }
+
+    /// Each part of a list's card answers its own touch (owner, 2026-12-14):
+    /// a photo opens that product, the frosted shelf opens the whole list,
+    /// the + opens search, and the list's name is renamed on the card itself.
+    func testListCardPartsEachOpenTheirOwnThing() {
+        app.terminate()
+        app.launchArguments = ["-UITEST_RESET", "-SKIP_SPLASH", "-CHECKOUT_STUB", "-SEED_LISTS"]
+        app.launch()
+        XCTAssertTrue(app.appReady().appears(timeout: 60))
+        tapTab("Saved")
+        let gifts = app.buttons.matching(NSPredicate(format: "identifier == 'savedFolder' AND label BEGINSWITH 'Holiday gifts'")).firstMatch
+        XCTAssertTrue(gifts.appears(timeout: 10), "Holiday gifts should be a card")
+
+        // A photo: its product.
+        let photo = app.buttons.matching(identifier: "listCardPhoto").firstMatch
+        XCTAssertTrue(photo.appears(timeout: 5), "the card's photos should be buttons")
+        let title = photo.label
+        photo.tap()
+        // The price is only on a product page; a list page has none.
+        XCTAssertTrue(any("productPrice").appears(timeout: 10), "a photo should open its product, not the list")
+        XCTAssertTrue(any("productBarTitle").exists || app.staticTexts[title].exists, "the product should be \(title)")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(gifts.appears(timeout: 5), "back should land on the cards")
+
+        // The shelf: the whole list.
+        gifts.tap()
+        XCTAssertTrue(any("productTile").appears(timeout: 10), "the shelf should open the list")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(gifts.appears(timeout: 5))
+
+        // The +: search.
+        let add = app.buttons.matching(identifier: "listCardAdd").firstMatch
+        XCTAssertTrue(add.exists, "the + should be a button")
+        add.tap()
+        XCTAssertTrue(any("searchInput").appears(timeout: 5), "the + should open search")
+        any("searchBack").tap()
+        XCTAssertTrue(any("searchInput").disappears(timeout: 5))
+        XCTAssertTrue(gifts.appears(timeout: 5), "closing search should land on the cards")
+
+        // The name: renamed where it stands. All saved's name isn't one to change.
+        let name = app.buttons.matching(NSPredicate(format: "identifier == 'listCardName' AND label == 'Holiday gifts'")).firstMatch
+        XCTAssertTrue(name.exists, "a list's own name should be tappable")
+        name.tap()
+        let field = app.textFields["listCardNameField"]
+        XCTAssertTrue(field.appears(timeout: 5), "tapping the name should edit it in place")
+        // Owner, 2026-12-15: the search bar sat over the card while renaming.
+        XCTAssertTrue(any("savedSearch").disappears(timeout: 3), "the search bar should step aside while renaming")
+        XCTAssertFalse(any("productTile").exists, "renaming shouldn't open the list")
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 20) + "Gift ideas\n")
+        XCTAssertTrue(field.disappears(timeout: 5), "Done should finish the rename")
+        let renamed = app.buttons.matching(NSPredicate(format: "identifier == 'savedFolder' AND label BEGINSWITH 'Gift ideas'")).firstMatch
+        XCTAssertTrue(renamed.appears(timeout: 5), "the card should carry the new name")
+        XCTAssertTrue(any("savedSearch").appears(timeout: 3), "the search bar should come back after renaming")
+        XCTAssertFalse(gifts.exists, "the old name should be gone")
+    }
+
     /// Every card in Home's rows is the same size, and big: about four
     /// fifths of the screen, one product at a time (owner, 2026-11-23, with a
     /// recording of a big retailer's tiles: "Let's do product tiles").
