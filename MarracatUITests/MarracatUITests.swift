@@ -2376,6 +2376,48 @@ final class MarracatUITests2: MarracatUITestCase {
         XCTAssertTrue(gifts.isHittable, "the card should be back in place")
     }
 
+    /// Holding a list's card, anywhere on it, offers colours for its folder
+    /// (owner, 2026-12-15); the pick sticks, and Automatic goes back to the
+    /// colour from its photos.
+    func testHoldingAListCardOffersItsColours() {
+        app.terminate()
+        app.launchArguments = ["-UITEST_RESET", "-SKIP_SPLASH", "-CHECKOUT_STUB", "-SEED_LISTS"]
+        app.launch()
+        XCTAssertTrue(app.appReady().appears(timeout: 60))
+        tapTab("Saved")
+        let gifts = app.buttons.matching(NSPredicate(format: "identifier == 'savedFolder' AND label BEGINSWITH 'Holiday gifts'")).firstMatch
+        XCTAssertTrue(gifts.appears(timeout: 10), "Holiday gifts should be a card")
+
+        // Held on the shelf: the colours, without opening the list.
+        gifts.press(forDuration: 1.2)
+        let sky = app.buttons["Sky"]
+        XCTAssertTrue(sky.appears(timeout: 5), "holding the card should offer its colours")
+        XCTAssertTrue(app.buttons["Automatic"].exists, "Automatic should be offered to go back")
+        XCTAssertFalse(any("productTile").exists, "holding shouldn't open the list")
+        let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "list-card-colours"; shot.lifetime = .keepAlways; add(shot)
+        sky.tap()
+        XCTAssertTrue(sky.disappears(timeout: 5), "picking a colour should close the menu")
+        XCTAssertFalse(any("productTile").exists, "picking a colour shouldn't open the list")
+
+        // Held again: Sky is ticked; Automatic goes back to the photos' colour.
+        gifts.press(forDuration: 1.2)
+        XCTAssertTrue(app.buttons["Sky"].appears(timeout: 5))
+        XCTAssertTrue(app.buttons["Sky"].isSelected, "the picked colour should be ticked")
+        app.buttons["Automatic"].tap()
+        XCTAssertTrue(app.buttons["Sky"].disappears(timeout: 5))
+
+        // Held on a photo (All saved's, the first card): the same menu, and
+        // the product doesn't open.
+        let photo = app.buttons.matching(identifier: "listCardPhoto").element(boundBy: 0)
+        photo.press(forDuration: 1.2)
+        XCTAssertTrue(app.buttons["Peach"].appears(timeout: 5), "holding a photo should offer the colours too")
+        XCTAssertTrue(app.buttons["Automatic"].isSelected, "a card nobody has coloured is on Automatic")
+        app.buttons["Peach"].tap()
+        XCTAssertTrue(app.buttons["Peach"].disappears(timeout: 5))
+        XCTAssertFalse(any("productPrice").exists, "picking a colour on a photo shouldn't open the product")
+        let after = XCTAttachment(screenshot: app.screenshot()); after.name = "list-cards-after"; after.lifetime = .keepAlways; add(after)
+    }
+
     /// Each part of a list's card answers its own touch (owner, 2026-12-14):
     /// a photo opens that product, the frosted shelf opens the whole list,
     /// the + opens search, and the list's name is renamed on the card itself.

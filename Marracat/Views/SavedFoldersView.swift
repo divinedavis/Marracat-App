@@ -21,6 +21,8 @@ struct SavedView: View {
     @State private var query = ""
     /// A list's name is being typed on its card: the search bar steps aside.
     @State private var naming = false
+    /// Colours picked by holding a card, by the card's ListZoom id.
+    @State private var colors = ListColors.load()
 
     var body: some View {
         let saved = shopper.saved.compactMap(catalog.product)
@@ -49,7 +51,8 @@ struct SavedView: View {
                                         detail: ListFanCard.count(saved.count),
                                         products: Array(saved.prefix(4)), catalog: catalog, faces: saved,
                                         zoomID: ListZoom.allSaved, settling: settling == ListZoom.allSaved,
-                                        open: .saved, identifier: "savedFolderAll")
+                                        open: .saved, identifier: "savedFolderAll",
+                                        color: colors[ListZoom.allSaved], onColor: { pick(ListZoom.allSaved, $0) })
                         }
                         ForEach(shopper.lists) { list in
                             let items = list.items.compactMap(catalog.product)
@@ -60,7 +63,8 @@ struct SavedView: View {
                                             localPhoto: list.cover == "photo" ? CoverPhotos.image(list.id) : nil,
                                             faces: items, zoomID: ListZoom.id(list.id), settling: settling == ListZoom.id(list.id),
                                             open: .savedFolder(list.id),
-                                            rename: { shopper.renameList(list.id, to: $0) }, onNaming: { naming = $0 })
+                                            rename: { shopper.renameList(list.id, to: $0) }, onNaming: { naming = $0 },
+                                            color: colors[ListZoom.id(list.id)], onColor: { pick(ListZoom.id(list.id), $0) })
                                 .disabled(editing)
                                 if editing {
                                     Menu {
@@ -80,7 +84,8 @@ struct SavedView: View {
                                         detail: String(localized: "Where you've been", comment: "Subtitle of the Recently viewed folder"),
                                         products: Array(recent.prefix(4)), catalog: catalog, faces: [],
                                         zoomID: ListZoom.recent, settling: settling == ListZoom.recent,
-                                        open: .recentlyViewed, identifier: "savedFolderRecent")
+                                        open: .recentlyViewed, identifier: "savedFolderRecent",
+                                        color: colors[ListZoom.recent], onColor: { pick(ListZoom.recent, $0) })
                         }
                         Button { creating = true } label: {
                             HStack(spacing: 10) {
@@ -115,13 +120,22 @@ struct SavedView: View {
             .sheet(isPresented: $creating) { NewListSheet() }
             .sheet(item: $renaming) { list in NewListSheet(renaming: list) }
             .alert("Delete “\(deleting?.name ?? "")”?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } })) {
-                Button("Delete list", role: .destructive) { if let d = deleting { shopper.deleteList(d.id) }; deleting = nil }
+                Button("Delete list", role: .destructive) {
+                    if let d = deleting { shopper.deleteList(d.id); pick(ListZoom.id(d.id), nil) }
+                    deleting = nil
+                }
                 Button("Cancel", role: .cancel) { deleting = nil }
             } message: { Text("The items stay in All saved.") }
             .marracatChrome(localSearch: LocalSearch(text: $query,
                                                      prompt: String(localized: "Search saved", comment: "Search field placeholder on the Saved tab"),
                                                      identifier: "savedSearch"), hidesBar: true, hidesSearch: naming)
         }
+    }
+
+    /// A colour picked for a card, or nil to go back to the photos' own.
+    private func pick(_ key: String, _ color: String?) {
+        withAnimation(.easeOut(duration: 0.25)) { colors[key] = color }
+        ListColors.save(colors)
     }
 
     /// While searching: the lists whose names match, then the saved items
@@ -144,7 +158,8 @@ struct SavedView: View {
                                     products: ListFanCard.front(list, items: items, catalog: catalog), catalog: catalog,
                                     localPhoto: list.cover == "photo" ? CoverPhotos.image(list.id) : nil,
                                     faces: items, zoomID: ListZoom.id(list.id), open: .savedFolder(list.id),
-                                    rename: { shopper.renameList(list.id, to: $0) }, onNaming: { naming = $0 })
+                                    rename: { shopper.renameList(list.id, to: $0) }, onNaming: { naming = $0 },
+                                    color: colors[ListZoom.id(list.id)], onColor: { pick(ListZoom.id(list.id), $0) })
                     }
                 }
                 .padding(.horizontal, 16)
@@ -222,6 +237,11 @@ struct ListFanCard: View {
     var rename: ((String) -> Void)? = nil
     /// Told when the name starts and stops being typed.
     var onNaming: (Bool) -> Void = { _ in }
+    /// The colour picked for this card (a ListTint.choices key), if any.
+    var color: String? = nil
+    /// Holding the card offers the colours (owner, 2026-12-15: "press and
+    /// hold anywhere on a card ... change the color of the folder").
+    var onColor: ((String?) -> Void)? = nil
     @State private var tint: Color?
     /// 1 when the photos are fanned out, 0 when they're stacked in the middle.
     @State private var spread: CGFloat = 1
@@ -282,6 +302,8 @@ struct ListFanCard: View {
         .scaleEffect(pressed && !reduceMotion ? 0.96 : 1)
         .animation(.spring(response: 0.28, dampingFraction: 0.7), value: pressed)
         .sensoryFeedback(.impact(weight: .light), trigger: pressed) { _, now in now }
+        .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .contextMenu { if onColor != nil && !naming { colorMenu } }
         .accessibilityElement(children: .contain)
         .onDisappear { if naming { naming = false; onNaming(false) } }
         .task(id: urls.first) { await findTint() }
@@ -357,7 +379,33 @@ struct ListFanCard: View {
     }
 
     private var wellColor: Color {
-        (tint ?? ListTint.fallback(name)).opacity(scheme == .dark ? 0.42 : 0.6)
+        (ListTint.color(color) ?? tint ?? ListTint.fallback(name)).opacity(ListTint.wellOpacity(scheme))
+    }
+
+    /// The colours, each drawn as it will sit on the card; a tick on the
+    /// one in use. Automatic goes back to the colour from the photos.
+    @ViewBuilder private var colorMenu: some View {
+        let pick = Binding<String>(get: { color ?? "" }, set: { onColor?($0.isEmpty ? nil : $0) })
+        Picker(selection: pick) {
+            Label {
+                Text("Automatic", comment: "List card colour: taken from its photos")
+            } icon: {
+                Image(uiImage: ListTint.swatch(tint ?? ListTint.fallback(name), scheme: scheme))
+            }
+            .tag("")
+            ForEach(ListTint.choices, id: \.key) { choice in
+                Label {
+                    Text(choice.name)
+                } icon: {
+                    Image(uiImage: ListTint.swatch(choice.color, scheme: scheme))
+                }
+                .tag(choice.key)
+            }
+        } label: {
+            Text("Folder colour", comment: "Heading of the colours offered when a list card is held")
+        }
+        .pickerStyle(.inline)
+        .accessibilityIdentifier("listCardColors")
     }
 
     private var well: some View {
@@ -559,6 +607,48 @@ private struct OptionalZoomSource: ViewModifier {
 
 enum ListTint {
     @MainActor static var known: [String: Color] = [:]
+
+    /// How strongly the colour shows on the well: softer on a black page.
+    static func wellOpacity(_ scheme: ColorScheme) -> Double { scheme == .dark ? 0.42 : 0.6 }
+
+    /// The colours a card can be given by holding it. Keys are stored, so
+    /// they never change; names are what the shopper reads.
+    static let choices: [(key: String, name: String, color: Color)] = [
+        ("rose", String(localized: "Rose", comment: "List card colour"), Color(red: 0.96, green: 0.78, blue: 0.78)),
+        ("peach", String(localized: "Peach", comment: "List card colour"), Color(red: 0.99, green: 0.85, blue: 0.72)),
+        ("butter", String(localized: "Butter", comment: "List card colour"), Color(red: 0.98, green: 0.92, blue: 0.66)),
+        ("sage", String(localized: "Sage", comment: "List card colour"), Color(red: 0.79, green: 0.89, blue: 0.80)),
+        ("mint", String(localized: "Mint", comment: "List card colour"), Color(red: 0.74, green: 0.92, blue: 0.86)),
+        ("sky", String(localized: "Sky", comment: "List card colour"), Color(red: 0.77, green: 0.88, blue: 0.97)),
+        ("lavender", String(localized: "Lavender", comment: "List card colour"), Color(red: 0.80, green: 0.81, blue: 0.97)),
+        ("lilac", String(localized: "Lilac", comment: "List card colour"), Color(red: 0.90, green: 0.80, blue: 0.95)),
+        ("sand", String(localized: "Sand", comment: "List card colour"), Color(red: 0.90, green: 0.85, blue: 0.78)),
+        ("slate", String(localized: "Slate", comment: "List card colour"), Color(red: 0.78, green: 0.82, blue: 0.86)),
+    ]
+
+    static func color(_ key: String?) -> Color? {
+        guard let key else { return nil }
+        return choices.first { $0.key == key }?.color
+    }
+
+    /// A round swatch the way the colour lands on the card: laid over the
+    /// page at the well's strength. Drawn as a picture, not a symbol, so the
+    /// menu keeps its colour instead of tinting it.
+    static func swatch(_ color: Color, scheme: ColorScheme) -> UIImage {
+        let side: CGFloat = 22
+        let image = UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { ctx in
+            let rect = CGRect(x: 0.5, y: 0.5, width: side - 1, height: side - 1)
+            let circle = UIBezierPath(ovalIn: rect)
+            (scheme == .dark ? UIColor.black : UIColor.white).setFill()
+            circle.fill()
+            UIColor(color).withAlphaComponent(wellOpacity(scheme)).setFill()
+            circle.fill()
+            UIColor(white: scheme == .dark ? 1 : 0, alpha: 0.25).setStroke()
+            circle.lineWidth = 1
+            circle.stroke()
+        }
+        return image.withRenderingMode(.alwaysOriginal)
+    }
 
     /// Soft colours for a list with nothing colourful in it, picked by its
     /// name so a list keeps its colour.
@@ -849,5 +939,20 @@ struct SaveToListSheet: View {
             }
         }
         .accessibilityIdentifier("saveToListSheet")
+    }
+}
+
+/// The colours picked for list cards, kept on this phone by card id
+/// ("list:all", "list:recent", "list:<id>").
+enum ListColors {
+    private static let key = "listCardColors"
+
+    static func load() -> [String: String] {
+        (UserDefaults.standard.dictionary(forKey: key) as? [String: String]) ?? [:]
+    }
+
+    static func save(_ colors: [String: String]) {
+        let known = Set(ListTint.choices.map(\.key))
+        UserDefaults.standard.set(colors.filter { known.contains($0.value) }, forKey: key)
     }
 }
