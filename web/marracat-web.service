@@ -24,7 +24,9 @@ EnvironmentFile=-/etc/marracat/stripe.env
 # Port 25 for the relay's inbound mail, without running as root.
 AmbientCapabilities=CAP_NET_BIND_SERVICE
 CapabilityBoundingSet=CAP_NET_BIND_SERVICE
-ExecStart=/usr/bin/node server/index.js
+# boot.js opens the port before the catalog loads, so a restart makes requests
+# wait instead of answering 502 for 20-30 s (server/early-listen.js).
+ExecStart=/usr/bin/node server/boot.js
 Restart=on-failure
 RestartSec=5
 NoNewPrivileges=true
@@ -32,6 +34,10 @@ PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
 ReadWritePaths=/var/lib/marracat
+# The metrics job's kept copies of nginx's log (metrics/marracat_metrics.py):
+# log lines are for that unit alone (group adm), and this one runs as the same
+# user, so the folder is hidden here. web/deploy.sh makes it before a restart.
+InaccessiblePaths=-/var/lib/marracat-metrics/log-cache
 UMask=0077
 [Install]
 WantedBy=multi-user.target

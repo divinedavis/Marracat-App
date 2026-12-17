@@ -933,6 +933,46 @@ function App() {
   // The shop's filters follow the shopper down the page (owner, 2026-11-08).
   const headerHeight = useHeightVar("--header-h");
   const toolbarHeight = useHeightVar("--shop-toolbar-h");
+  // The top bar (logo, search, account, cart) scrolls away and the nav row
+  // locks at the top, with the logo on its left and a smaller search on its
+  // right (owner, 2026-12-16, after IKEA's header). The scrolling itself is
+  // CSS: on wide screens the sticky header's `top` is minus the top bar's
+  // height (--header-main-h), so nothing in the page moves when it goes.
+  // `compactHeader` only says when the top bar is fully out of view, which is
+  // when the nav shows its logo and the search pins into the nav.
+  const headerMainVar = useHeightVar("--header-main-h");
+  const navHeight = useHeightVar("--nav-h");
+  const headerMain = useRef(null);
+  const headerMainRef = useCallback((el) => {
+    headerMain.current = el;
+    headerMainVar(el);
+  }, [headerMainVar]);
+  const [compactHeader, setCompactHeader] = useState(false);
+  useEffect(() => {
+    const wide = window.matchMedia("(min-width: 901px)");
+    let frame = 0;
+    const check = () => {
+      frame = 0;
+      // By where the top bar IS, not by scrollY: the app banner above the
+      // header shifts it down, and "scrolled past its height" fired while
+      // part of it was still on screen.
+      const bar = headerMain.current?.getBoundingClientRect();
+      setCompactHeader(wide.matches && !!bar && bar.height > 0 && bar.bottom <= 0.5);
+    };
+    const queue = () => {
+      if (!frame) frame = requestAnimationFrame(check);
+    };
+    check();
+    window.addEventListener("scroll", queue, { passive: true });
+    window.addEventListener("resize", queue);
+    wide.addEventListener?.("change", queue);
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", queue);
+      window.removeEventListener("resize", queue);
+      wide.removeEventListener?.("change", queue);
+    };
+  }, []);
   const brands = catalog?.brands || [],
     products = catalog?.products || [],
     categories = catalog?.categories || [],
@@ -1690,8 +1730,8 @@ function App() {
       </a>
       {/* Signed in on the app already (owner, 2026-10-03): no "get the app". */}
       <AppBanner hasApp={!!session?.user?.hasApp} promptHere={path === "/product" || (path === "/shop" && !!selectedBrand)} />
-      <header className="header" ref={headerHeight}>
-        <div className="header-main">
+      <header className={`header${compactHeader ? " header-compact" : ""}`} ref={headerHeight}>
+        <div className="header-main" ref={headerMainRef}>
           <a href="/" className="logo" aria-label="Marracat home">
             <img src="/logo.svg" alt="marracat" />
           </a>
@@ -1746,7 +1786,17 @@ function App() {
             <span><MixedTotal compact totals={cartTotalsBy} /></span>
           </a>
         </div>
-        <nav className="nav">
+        <nav className="nav" ref={navHeight}>
+          {/* Shown only once the top bar has scrolled away (.header-compact). */}
+          <a
+            href="/"
+            className="nav-logo"
+            aria-label="Marracat home"
+            aria-hidden={!compactHeader}
+            tabIndex={compactHeader ? 0 : -1}
+          >
+            <img src="/logo.svg" alt="" />
+          </a>
           <button
             className="departments-button"
             onClick={() => setMenu(!menu)}

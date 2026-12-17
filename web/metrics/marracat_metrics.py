@@ -41,6 +41,7 @@ import datetime
 import functools
 import glob
 import gzip
+import hashlib
 import ipaddress
 import json
 import os
@@ -203,21 +204,39 @@ LAUNCH_GAP_S = 15 * 60
 S4_FROM_BUILD = 167
 
 
-def _epoch(ts):
+# The three below answer the same question for line after line: a log is in
+# time order, so a busy second's lines share one timestamp, and a crawler's
+# share one browser and a few hundred addresses. On 2026-12-16 the kept copies
+# (LOG_CACHE) still held 750,000 crawler lines and a run spent three minutes
+# of the droplet's one CPU on them, most of it here. Each answer depends only
+# on the text asked about, so remembering it cannot change a count.
+@functools.lru_cache(maxsize=8192)
+def _when(ts):
+    """(epoch seconds, UTC day, local day) of a log timestamp, or three Nones."""
     try:
-        return datetime.datetime.strptime(ts, "%d/%b/%Y:%H:%M:%S %z").timestamp()
+        t = datetime.datetime.strptime(ts, "%d/%b/%Y:%H:%M:%S %z")
     except ValueError:
-        return None
+        return None, None, None
+    return t.timestamp(), t.astimezone(datetime.timezone.utc).date(), t.astimezone(LOCAL).date()
+
+
+def _epoch(ts):
+    return _when(ts)[0]
 
 
 def _days(ts):
     """(UTC day, local day) of a log timestamp. Owner sightings are stored by
     UTC day; ranges are cut by the dashboard's local day."""
-    try:
-        t = datetime.datetime.strptime(ts, "%d/%b/%Y:%H:%M:%S %z")
-    except ValueError:
-        return None, None
-    return t.astimezone(datetime.timezone.utc).date(), t.astimezone(LOCAL).date()
+    return _when(ts)[1:]
+
+
+@functools.lru_cache(maxsize=50_000)
+def _shopper_browser(ua):
+    """Whether a user agent could be a person's browser: it says Mozilla, is
+    no crawler by name, and is not a Chrome old enough to be an automation
+    build."""
+    return ua.startswith("Mozilla/") and not BOT.search(ua) \
+        and int((CHROME.search(ua) or [0, 999])[1]) >= STALE_CHROME
 
 
 def _local_day(iso_utc):
@@ -231,8 +250,106 @@ def _local_day(iso_utc):
     return t.astimezone(LOCAL).date()
 
 
-def _lines(base):
+# A compressed, rotated log never changes, and reading them all was nearly the
+# whole job: 50 days of nginx's log, every five minutes. On 2026-12-09 and -10
+# a crawler left 3.5 million lines (930 MB) in two of them, and a run went from
+# 4 minutes to 12, back to back, on the droplet's one CPU, for as long as those
+# two days stay in the rotation (52 days). Each compressed log is now read
+# once. The lines collect_log can use (_counts) are kept in LOG_CACHE and later
+# runs read that copy; a normal day keeps a few thousand lines of 80,000.
+#
+# A copy is named by its log's size and time, which the nightly rename keeps,
+# and by this file's own contents, so any change to the rules here reads every
+# log afresh once. Copies whose log has gone are deleted.
+#
+# The copies are log lines (addresses, browsers), which the web server may not
+# read: only this unit is in group adm. Both run as marracat, so the folder is
+# hidden from the web server's unit instead (InaccessiblePaths in
+# marracat-web.service; web/deploy.sh makes the folder before that unit starts).
+# "" turns the copies off.
+LOG_CACHE = os.environ.get("MARRACAT_LOG_CACHE", "/var/lib/marracat-metrics/log-cache")
+with open(os.path.abspath(__file__), "rb") as _self:
+    _RULES = hashlib.sha256(_self.read()).hexdigest()[:12]
+
+
+def _counts(m):
+    """Whether collect_log takes anything from this log line. The answer is
+    kept (_condensed), so nothing here may depend on who the owner is, on the
+    hosting list or on the day it runs. collect_log asks it of every line,
+    kept or not, so a kept log and a fresh one cannot count differently."""
+    if not _is_marracat(m):
+        return False
+    ua = m.group("ua")
+    if APP_UA.match(ua):
+        return True
+    if m.group("method") != "GET" or not _shopper_browser(ua):
+        return False
+    path, status = m.group("path").split("?")[0], m.group("status")
+    if status in ("200", "304") and (PAGE.match(path) or path == "/api/catalog"):
+        return True
+    return status == "200" and bool(PRODUCT.match(path))
+
+
+def _condensed(path, base, used):
+    """The kept copy of one compressed log, written on its first read. None
+    when there is none and none can be written: the caller reads the log."""
+    try:
+        st = os.stat(path)
+        name = f"{os.path.basename(base)}-{st.st_size}-{st.st_mtime_ns}-{_RULES}.gz"
+        kept = os.path.join(LOG_CACHE, name)
+        used.add(name)
+        if os.path.exists(kept):
+            return kept
+        os.makedirs(LOG_CACHE, mode=0o700, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(dir=LOG_CACHE)
+        try:
+            with os.fdopen(fd, "wb") as raw, \
+                    gzip.open(raw, "wt", compresslevel=1, encoding="utf-8", errors="replace") as out, \
+                    gzip.open(path, "rt", errors="replace") as f:
+                for line in f:
+                    m = LINE.match(line)
+                    if m and _counts(m):
+                        out.write(line)
+            os.replace(tmp, kept)
+        except BaseException:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+            raise
+        return kept
+    except (OSError, EOFError):
+        return None
+
+
+def _forget_unused(used):
+    """Delete kept copies no log answered to in this run (its log was rotated
+    away, or the rules changed), and anything a stopped run left half written."""
+    try:
+        for name in os.listdir(LOG_CACHE):
+            if name not in used:
+                os.unlink(os.path.join(LOG_CACHE, name))
+    except OSError:
+        pass
+
+
+def _lines(base, used=None):
+    """Every line of a log and its rotated files. With `used` (a set that
+    collects the kept copies' names), a compressed file gives only the lines
+    collect_log can use, from its kept copy."""
     for path in sorted(glob.glob(base + ".*"), reverse=True) + [base]:
+        kept = _condensed(path, base, used) if used is not None and LOG_CACHE and path.endswith(".gz") else None
+        if kept:
+            try:
+                with gzip.open(kept, "rt", encoding="utf-8", errors="replace") as f:
+                    yield from f
+            except (OSError, EOFError):
+                # A damaged copy: drop it, and the next run reads the log again.
+                try:
+                    os.unlink(kept)
+                except OSError:
+                    pass
+            continue
         try:
             opener = gzip.open if path.endswith(".gz") else open
             with opener(path, "rt", errors="replace") as f:
@@ -286,10 +403,11 @@ def collect_log(owner_days, owner_ips):
     # these that day is the owner too.
     testing_nets = set()
     last_check = {}
+    kept = set()
     for base in (SHARED_LOG, SITE_LOG):
-        for raw in _lines(base):
+        for raw in _lines(base, kept):
             m = LINE.match(raw)
-            if not m or not _is_marracat(m):
+            if not m or not _counts(m):
                 continue
             utc_day, day = _days(m.group("ts"))
             if not day:
@@ -321,8 +439,7 @@ def collect_log(owner_days, owner_ips):
                     testing_nets.add((utc_day, _net(ip)))
                 app.append((day, ip, ua, build, launch, "apple" if apple else (owner or testing)))
                 continue
-            if m.group("method") != "GET" or not ua.startswith("Mozilla/") or BOT.search(ua) \
-                    or int((CHROME.search(ua) or [0, 999])[1]) < STALE_CHROME:
+            if m.group("method") != "GET" or not _shopper_browser(ua):
                 continue
             # The pages each address opened, for _bursts. /api/catalog can't
             # say: the website fetches it from a worker, so its Referer is the
@@ -344,6 +461,8 @@ def collect_log(owner_days, owner_ips):
                 web.append((day, utc_day, ip, ua, m.group("ref") or "", owner, _epoch(m.group("ts"))))
             elif PRODUCT.match(path) and m.group("status") == "200":
                 products.append((day, utc_day, ip, owner))
+    if LOG_CACHE:
+        _forget_unused(kept)
     # A bot farm: one network block showing up as FARM_IPS or more addresses
     # with the same browser on one day. On 2026-10-24 Leaseweb (AS7203,
     # 152.163.232.0/22) opened one brand or product page from each of ~47
@@ -407,6 +526,7 @@ def _bursts(web, landed=None):
     return out
 
 
+@functools.lru_cache(maxsize=200_000)
 def _net(ip):
     """The /24 (IPv4) or /64 (IPv6) an address sits in: close enough to be the
     same carrier pool on the same day, too narrow to catch a stranger."""

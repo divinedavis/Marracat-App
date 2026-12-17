@@ -128,6 +128,11 @@ grep -q '^METRICS_KEY=' /etc/marracat/web.env || (umask 077; echo "METRICS_KEY=$
 install -d -m 750 -o root -g marracat /var/lib/marracat-metrics
 # The metrics job runs as marracat and writes metrics.json here (2026-11-05).
 chown marracat:marracat /var/lib/marracat-metrics
+# The metrics job keeps a short copy of each compressed nginx log here
+# (metrics/marracat_metrics.py, LOG_CACHE). The web server runs as the same
+# user and may not read log lines, so its unit hides this folder
+# (InaccessiblePaths): it has to exist before that unit starts.
+install -d -m 700 -o marracat -g marracat /var/lib/marracat-metrics/log-cache
 # Validate the new Node dependencies before changing the running release.
 node --input-type=module -e "import Database from 'better-sqlite3'; const db=new Database(':memory:'); db.close(); console.log('SQLite runtime verified')"
 # Hosting networks (metrics/hosting_ranges.py): the server and the metrics job
@@ -192,8 +197,11 @@ systemctl enable --now marracat-db-backup.timer >/dev/null
 install -m 644 mail/marracat-dmarc-sort.service mail/marracat-dmarc-sort.timer /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --now marracat-dmarc-sort.timer >/dev/null
-# The server loads the whole catalog before it listens: 20-30 s on this
+# The server loads the whole catalog before it answers: 20-30 s on this
 # 1-CPU box by 2026-11-15, when a 10 s wait rolled back a good release.
+# Since 2026-12-16 its port opens first (server/boot.js), so this request
+# waits for the load instead of being refused; the loop stays for a start
+# that fails outright.
 for attempt in {1..120}; do
   if curl -fsS -H 'Host: marracat.com' http://127.0.0.1:3107/api/health >/dev/null; then break; fi
   sleep 1

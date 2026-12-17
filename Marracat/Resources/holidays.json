@@ -469,9 +469,9 @@
    ],
    "event": {
     "badge": "Special Event",
-    "name": "Last-Minute Gifts",
-    "short": "Gift sets and boxes, ready to give",
-    "long": "Gift sets, boxes and bundles from independent brands, ready to give, all in one cart.",
+    "name": "Christmas Gift Shop",
+    "short": "Gift sets and boxes for Christmas",
+    "long": "Christmas gift sets, boxes and bundles from independent brands, all in one cart.",
     "from": -10,
     "to": 0,
     "link": "marracat://collection/gift-sets"

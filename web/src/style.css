@@ -832,7 +832,7 @@ del {
      screens so does the filter column (.filter-side below). Heights come
      from useHeightVar in main.jsx. */
   position: sticky;
-  top: var(--header-h, 0px);
+  top: var(--header-stuck-h, var(--header-h, 0px));
   z-index: 20;
   background: #fff;
 }
@@ -970,8 +970,8 @@ del {
      than the space left under the header and the toolbar. */
   .filter-side {
     position: sticky;
-    top: calc(var(--header-h, 0px) + var(--shop-toolbar-h, 75px) + 14px);
-    max-height: calc(100vh - var(--header-h, 0px) - var(--shop-toolbar-h, 75px) - 28px);
+    top: calc(var(--header-stuck-h, var(--header-h, 0px)) + var(--shop-toolbar-h, 75px) + 14px);
+    max-height: calc(100vh - var(--header-stuck-h, var(--header-h, 0px)) - var(--shop-toolbar-h, 75px) - 28px);
     overflow-y: auto;
     overscroll-behavior: contain;
     padding-right: 8px;
@@ -4039,8 +4039,8 @@ a.attr-chip small { color: var(--muted, #777); font-size: 11px; }
 }
 .is-editorial .detail-info {
   position: sticky;
-  top: calc(var(--header-h, 0px) + 20px);
-  max-height: calc(100vh - var(--header-h, 0px) - 40px);
+  top: calc(var(--header-stuck-h, var(--header-h, 0px)) + 20px);
+  max-height: calc(100vh - var(--header-stuck-h, var(--header-h, 0px)) - 40px);
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -4618,3 +4618,104 @@ a.attr-chip small { color: var(--muted, #777); font-size: 11px; }
 .m-tabs { display: flex; gap: 22px; margin: 14px -14px 0; padding: 0 14px; border-bottom: 1px solid #e2e2e2; overflow-x: auto; }
 .m-tabs button { padding: 8px 0 10px; border: 0; border-bottom: 3px solid transparent; background: none; color: #444; font-size: 17px; white-space: nowrap; }
 .m-tabs button[aria-selected="true"] { color: #111; font-weight: 600; border-bottom-color: #111; }
+
+/* Locked nav row (owner, 2026-12-16, after IKEA's header): on wide screens the
+   top bar -- logo, search, account, cart -- scrolls away with the page and the
+   nav row stays at the top. The sticky header's `top` is minus the top bar's
+   height, so the browser does the hiding and nothing below it moves. Once the
+   top bar is fully gone, main.jsx adds .header-compact: the nav shows the logo
+   on its left and the one search box pins, smaller, into the nav's right end
+   (it stays the same element, so its catalog index isn't built twice).
+   Things that stick under the header (the shop toolbar, the filter column,
+   the product details) use --header-stuck-h: just the nav here, the whole
+   header on phones. Phones (<= 900px) are unchanged. */
+.nav .nav-logo {
+  display: none;
+}
+@media (min-width: 901px) {
+  :root {
+    --header-stuck-h: var(--nav-h, var(--header-h, 0px));
+    --compact-search-w: clamp(210px, 24vw, 360px);
+    --compact-search-right: 38px;
+  }
+  .header {
+    top: calc(-1 * var(--header-main-h, 0px));
+  }
+  .header-compact .nav .nav-logo {
+    display: flex;
+    width: 118px;
+    flex-shrink: 0;
+    margin-right: 6px;
+    animation: compact-in 0.18s ease-out;
+  }
+  .nav-logo img {
+    width: 100%;
+  }
+  .header-compact .nav-end {
+    display: none;
+  }
+  /* Narrower windows don't fit every link beside the search: the row
+     scrolls sideways (as it does on phones) and fades out before the search
+     rather than running under it. The fade shows the header behind the nav,
+     so the header turns the nav's grey while compact. */
+  .header-compact {
+    background: #f4f4f4;
+    box-shadow: 0 1px 0 #e7e7e7;
+  }
+  .header-compact .nav {
+    padding-right: calc(var(--compact-search-w) + var(--compact-search-right) + 24px);
+    overflow-x: auto;
+    scrollbar-width: none;
+    --fade-end: calc(100% - var(--compact-search-w) - var(--compact-search-right) - 12px);
+    -webkit-mask-image: linear-gradient(to right, #000 calc(var(--fade-end) - 36px), transparent var(--fade-end));
+    mask-image: linear-gradient(to right, #000 calc(var(--fade-end) - 36px), transparent var(--fade-end));
+  }
+  .header-compact .nav::-webkit-scrollbar {
+    display: none;
+  }
+  .header-compact .header-main .search-area {
+    position: fixed;
+    top: calc((var(--nav-h, 46px) - 34px) / 2);
+    right: var(--compact-search-right);
+    width: var(--compact-search-w);
+    min-width: 0;
+    flex: none;
+    z-index: 31;
+    animation: compact-in 0.18s ease-out;
+  }
+  .header-compact .search-area .search-form {
+    height: 34px;
+    padding: 3px 3px 3px 15px;
+    box-shadow: 0 0 0 1px #d4d4d4;
+  }
+  .header-compact .search-area .search-form input {
+    font-size: 13px;
+  }
+  .header-compact .search-area .search-form button {
+    width: 28px;
+    height: 28px;
+  }
+  .header-compact .search-area .search-form button svg {
+    width: 15px;
+    height: 15px;
+  }
+  .header-compact .search-panel {
+    max-height: min(70vh, calc(var(--search-viewport-height) - 60px));
+  }
+}
+@media (min-width: 901px) and (max-width: 1200px) {
+  :root {
+    --compact-search-right: 25px;
+  }
+}
+@keyframes compact-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .header-compact .nav .nav-logo,
+  .header-compact .header-main .search-area {
+    animation: none;
+  }
+}

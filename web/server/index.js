@@ -51,6 +51,7 @@ import { sameSiteWrites } from "./same-site.js";
 import { batcher, monitorMiddleware, monitorRoutes, openMonitor } from "./monitor.js";
 import { isDatacenter } from "./datacenter.js";
 import { ownerIPToday } from "./visits.js";
+import { takeEarly } from "./early-listen.js";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 const port = Number(process.env.PORT || 3107);
@@ -253,9 +254,13 @@ app.use((error, req, res, next) => {
   console.error("Request failed:", error.name);
   res.status(500).json({ error: "Request could not be completed" });
 });
-const server = app.listen(port, "127.0.0.1", () =>
-  console.log(`Marracat listening on 127.0.0.1:${port}`),
-);
+// Started by boot.js (the service), the port is already open and requests
+// have been waiting while the catalog loaded: they are answered now, oldest
+// first (early-listen.js). Started on its own, this file opens the port.
+const early = takeEarly();
+const server = early ? early.handOver(app) : app.listen(port, "127.0.0.1");
+const listening = () => console.log(`Marracat listening on 127.0.0.1:${port}`);
+if (early) listening(); else server.once("listening", listening);
 for (const signal of ["SIGTERM", "SIGINT"])
   process.on(signal, () =>
     server.close(() => {
