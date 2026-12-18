@@ -413,7 +413,8 @@ final class MarracatUITests: MarracatUITestCase {
     /// app's name). Simulators without a Dynamic Island skip it.
     func testDeliveryLiveActivityFlipsBetweenOrders() throws {
         app.terminate()
-        app.launchArguments = ["-UITEST_RESET", "-SKIP_SPLASH", "-OFFLINE_CATALOG", "-LIVE_ACTIVITY_PREVIEW"]
+        // -SEED_BUYER saves an address, so the island's pill is its street.
+        app.launchArguments = ["-UITEST_RESET", "-SKIP_SPLASH", "-OFFLINE_CATALOG", "-LIVE_ACTIVITY_PREVIEW", "-SEED_BUYER"]
         app.launch()
         XCTAssertTrue(any("productTile").appears(timeout: 15))
         XCUIDevice.shared.press(.home)
@@ -428,12 +429,20 @@ final class MarracatUITests: MarracatUITestCase {
         let first = board.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Ripl Efek'")).firstMatch
         XCTAssertTrue(first.appears(timeout: 8), "the expanded island should show the first order")
         XCTAssertTrue(board.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '1 of 3'")).firstMatch.exists)
-        // Brand and item on their own lines (owner, 2026-10-26), not "Ripl Efek · Laundry Detergent".
-        XCTAssertTrue(board.staticTexts["Laundry Detergent"].firstMatch.exists, "the item should be its own line under the brand")
+        // "Time first" (owner, 2026-12-17): the arrival time is the headline,
+        // and the item is its own text after the brand, so only it gets cut.
+        XCTAssertTrue(board.staticTexts["By 2:30 PM"].firstMatch.exists, "the arrival time should be the headline")
+        XCTAssertTrue(board.staticTexts["Laundry Detergent"].firstMatch.exists, "the item should be its own text beside the brand")
+        // The pill is the street it's going to (owner, 2026-12-17), read on
+        // the phone from the App Group Keychain item (DeliveryStreet).
+        XCTAssertTrue(board.staticTexts["12 Rue & Co #4"].firstMatch.exists, "the pill should be the delivery street")
         snap("liveActivityExpanded")
         XCTAssertFalse(board.buttons["Previous order"].firstMatch.exists, "no ‹ on the first order (owner, 2026-10-26)")
         let next = board.buttons["Next order"].firstMatch
         XCTAssertTrue(next.appears(timeout: 5), "no › button")
+        // Bigger ‹ › (owner, 2026-12-17): no swipe reaches a Live Activity,
+        // so the buttons are the way between orders and must be easy to hit.
+        XCTAssertGreaterThanOrEqual(next.frame.width, 29, "› should be a big target")
         next.tap()
         let second = board.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'KOBA'")).firstMatch
         XCTAssertTrue(second.appears(timeout: 10), "› should show the second order")

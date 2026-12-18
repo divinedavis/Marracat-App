@@ -162,6 +162,27 @@ struct WidgetTests {
         #expect(order.url == WidgetLink.orders, "only marracat:// links are opened")
     }
 
+    /// The Dynamic Island's photo (owner, 2026-12-17): a delivery finds the
+    /// app's order by the link the server sends, which is WidgetLink.order's
+    /// shape; anything else gets the logo, never another order's photo.
+    @Test func aDeliveryFindsItsOrdersPhoto() {
+        func order(_ id: String, _ brand: String, _ number: String?) -> WidgetOrder {
+            WidgetOrder(id: id, brandID: brand, brandName: brand, headline: "Shipped", placed: .now, thumb: "\(id).jpg",
+                        link: WidgetLink.order(brandID: brand, number: number).absoluteString)
+        }
+        var s = WidgetSnapshot()
+        s.orders = [order("a", "goodee", "1042"), order("b", "goodee", "1043"), order("c", "telfar", nil)]
+        // As web/server/live-activity.js builds it.
+        #expect(WidgetTimeline.order(forDelivery: "marracat://order?brand=goodee&order=1043", in: s)?.id == "b")
+        #expect(WidgetTimeline.order(forDelivery: "marracat://order?brand=telfar", in: s)?.id == "c", "a brand's only order needs no number")
+        #expect(WidgetTimeline.order(forDelivery: "marracat://order?brand=goodee", in: s) == nil, "two goodee orders: no guessing")
+        #expect(WidgetTimeline.order(forDelivery: "marracat://order?brand=goodee&order=9999", in: s) == nil)
+        #expect(WidgetTimeline.order(forDelivery: "marracat://order?domain=goodee.com&name=%231042", in: s) == nil, "found in email: no app order")
+        #expect(WidgetTimeline.order(forDelivery: "marracat://orders", in: s) == nil)
+        #expect(WidgetTimeline.order(forDelivery: "https://evil.example/order?brand=goodee&order=1042", in: s) == nil)
+        #expect(WidgetTimeline.order(forDelivery: nil, in: s) == nil)
+    }
+
     // MARK: Storage
 
     private func withTempRoot(_ body: (URL) throws -> Void) rethrows {

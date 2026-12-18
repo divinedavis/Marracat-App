@@ -291,4 +291,20 @@ enum WidgetTimeline {
     static func orders(_ s: WidgetSnapshot, includeDelivered: Bool) -> [WidgetOrder] {
         includeDelivered ? s.orders : s.orders.filter { !$0.delivered }
     }
+
+    /// The app's order behind a Live Activity delivery, for its photo
+    /// (owner, 2026-12-17: the "time first" island card). The server links an
+    /// in-app order as marracat://order?brand=…&order=…, the same shape as
+    /// WidgetLink.order; an order found in email (…?domain=…) has no match.
+    /// Without a number, only a brand's single recent order counts.
+    static func order(forDelivery link: String?, in s: WidgetSnapshot) -> WidgetOrder? {
+        guard let link, let c = URLComponents(string: link), c.scheme == "marracat", c.host == "order",
+              let brand = c.queryItems?.first(where: { $0.name == "brand" })?.value, !brand.isEmpty else { return nil }
+        let mine = s.orders.filter { $0.brandID == brand }
+        if let number = c.queryItems?.first(where: { $0.name == "order" })?.value, !number.isEmpty {
+            let want = WidgetLink.order(brandID: brand, number: number).absoluteString
+            return mine.first { $0.link == want }
+        }
+        return mine.count == 1 ? mine.first : nil
+    }
 }

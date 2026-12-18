@@ -20,13 +20,21 @@ final class BuyerStore {
         didSet {
             if let details, let data = try? JSONEncoder().encode(details) { vault.write(activeKey, data) }
             else { vault.write(activeKey, nil) }
+            shareStreet()
         }
+    }
+
+    /// The street for the Dynamic Island (DeliveryStreet); only from the
+    /// real Keychain, so unit tests with a memory vault never touch it.
+    private func shareStreet() {
+        if vault is KeychainBuyerVault { DeliveryStreet.write(details?.street) }
     }
 
     init(defaults: UserDefaults = .standard, vault: BuyerVault = KeychainBuyerVault()) {
         self.vault = vault
         Self.migrate(from: defaults, to: vault)
         details = Self.load(vault, Self.key)
+        shareStreet()  // didSet doesn't run in init; covers shoppers who saved before this build
     }
 
     func save(_ d: BuyerDetails) { details = d }

@@ -12,6 +12,7 @@ struct MarracatApp: App {
            let id = Bundle.main.bundleIdentifier {
             UserDefaults.standard.removePersistentDomain(forName: id)
             KeychainBuyerVault().removeAll()
+            DeliveryStreet.write(nil)
         }
         return .standard
     }()

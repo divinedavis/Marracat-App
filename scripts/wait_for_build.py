@@ -43,6 +43,14 @@ def main() -> int:
         state = data[0]["attributes"]["processingState"] if data else "NOT_LISTED_YET"
         beta = next((i["attributes"].get("internalBuildState")
                      for i in r.get("included", []) if i["type"] == "buildBetaDetails"), None)
+        if data and beta is None:
+            # The include sometimes comes back empty for hours after the build
+            # is already testable (build 225, 12/17); ask the detail directly.
+            try:
+                _, d = api(make_token(cfg), "GET", f"/builds/{data[0]['id']}/buildBetaDetail")
+                beta = d.get("data", {}).get("attributes", {}).get("internalBuildState")
+            except requests.exceptions.RequestException:
+                pass
         line = f"{state} / internal={beta}"
         if line != last:
             print(time.strftime("%H:%M:%S"), f"build {args.build}:", line, flush=True)

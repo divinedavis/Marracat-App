@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import WidgetKit
 import ActivityKit
 import AppIntents
@@ -34,41 +35,19 @@ struct DeliveryLiveActivity: Widget {
             let state = context.state
             let order = state.current
             return DynamicIsland {
+                // "Time first" (owner, 2026-12-17, picked from five): the
+                // logo beside the camera, ‹ 1 of 2 › opposite it, then the
+                // arrival time as the headline over the order and its photo,
+                // and a van riding a line to the house.
                 DynamicIslandExpandedRegion(.leading) {
-                    MarracatLogo(size: 34)
-                        .padding(.leading, 4)
+                    MarracatLogo(size: 22)
+                        .padding(.leading, 6)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    if !state.position.isEmpty {
-                        Text(state.position)
-                            .font(.caption.weight(.semibold).monospacedDigit())
-                            .foregroundStyle(.secondary)
-                            // One line: "2 of 2" broke in two in the island (2026-10-17).
-                            .lineLimit(1)
-                            .fixedSize()
-                            .padding(.trailing, 4)
-                            .accessibilityLabel("Order \(state.position)")
-                    }
-                }
-                // Brand on the first line, the item under it: one line of
-                // both cut the item off mid-word (owner, 2026-10-26).
-                DynamicIslandExpandedRegion(.center) {
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(order?.brand ?? String(localized: "Your orders", comment: "Live Activity title when no order is selected"))
-                            .font(.headline)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.75)
-                        if let item = order?.item, !item.isEmpty {
-                            Text(item)
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    IslandPager(state: state, activityID: context.activityID)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    DeliveryRow(state: state, activityID: context.activityID, compact: true)
+                    IslandTimeFirst(order: order, activityID: context.activityID)
                 }
             } compactLeading: {
                 IslandMark(order: order)
@@ -193,10 +172,12 @@ struct LockScreenDelivery: View {
     }
 }
 
-/// Two or more orders today: a row each, its time on the right (owner,
-/// 2026-10-26, after a "2 running" card with a row per task). Every order
-/// shows at once, so the Lock Screen needs no ‹ ›. Up to three rows fit
-/// Apple's 160 pt; more say "+N more".
+/// Two or more orders today: "Photo list" (owner, 2026-12-17, #1 of five
+/// mock-ups in ~/Downloads/Marracat Lock Screen Card Alternatives): the
+/// logo and "2 arriving today", then a row per order with its product photo,
+/// brand over item, and its time or status as a pill. Every order shows at
+/// once, so the Lock Screen needs no ‹ ›. Two rows get 42 pt photos; three
+/// shrink to 30 pt to stay inside Apple's 160 pt; more say "+N more".
 struct DeliveryList: View {
     let state: DeliveryActivityAttributes.ContentState
     let activityID: String
@@ -204,27 +185,20 @@ struct DeliveryList: View {
 
     var body: some View {
         let open = state.openCount
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 10) {
-                MarracatLogo(size: 32)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(open > 0 ? String(localized: "\(open) arriving today", comment: "Live Activity header: how many orders are still coming today")
-                                  : String(localized: "All delivered", comment: "Live Activity header when every order today has arrived"))
-                        .font(.headline)
-                    HStack(spacing: 5) {
-                        Circle().fill(headlineTint).frame(width: 7, height: 7)
-                        Text(headline)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                .accessibilityElement(children: .combine)
+        let shown = state.orders.count > Self.maxRows ? Self.maxRows - 1 : Self.maxRows
+        let compact = min(state.orders.count, shown) > 2
+        VStack(alignment: .leading, spacing: compact ? 6 : 10) {
+            HStack(spacing: 8) {
+                MarracatLogo(size: 20)
+                Text(open > 0 ? String(localized: "\(open) arriving today", comment: "Live Activity header: how many orders are still coming today")
+                              : String(localized: "All delivered", comment: "Live Activity header when every order today has arrived"))
+                    .font(.system(size: 15, weight: .medium))
+                    .lineLimit(1)
             }
-            // Three rows fit; a fourth or more shows two and "+N more".
-            let shown = state.orders.count > Self.maxRows ? Self.maxRows - 1 : Self.maxRows
+            .accessibilityElement(children: .combine)
             ForEach(state.orders.prefix(shown)) { order in
                 Link(destination: order.url ?? URL(string: "marracat://orders")!) {
-                    DeliveryListRow(order: order, activityID: activityID)
+                    DeliveryListRow(order: order, activityID: activityID, compact: compact)
                 }
             }
             if state.orders.count > Self.maxRows {
@@ -234,45 +208,27 @@ struct DeliveryList: View {
             }
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-    }
-
-    /// The step the furthest-along open order is at ("Out for delivery").
-    private var lead: DeliveryOrder? {
-        state.orders.filter { $0.status != DeliveryOrder.delivered }.max { $0.progress < $1.progress }
-    }
-
-    private var headline: String {
-        if state.orders.contains(where: { $0.status == "problem" }) { return String(localized: "Delivery problem", comment: "Delivery status") }
-        return lead?.statusLine ?? String(localized: "Delivered", comment: "Delivery status")
-    }
-
-    private var headlineTint: Color {
-        if state.orders.contains(where: { $0.status == "problem" }) { return .orange }
-        return lead == nil ? .green : .blue
+        .padding(.vertical, 14)
     }
 }
 
-/// One order: a status mark, the brand over the item, and when on the right.
+/// One order: its product photo (or status mark), the brand over the item,
+/// and its time or status as a pill, or Dismiss once it's delivered.
 struct DeliveryListRow: View {
     let order: DeliveryOrder
     let activityID: String
+    var compact = false
 
     var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: order.symbol)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(statusTint(order) == .primary ? Color.secondary : statusTint(order))
-                .frame(width: 22, height: 22)
-                .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(.white.opacity(0.12)))
-            // Brand, then the item under it (owner, 2026-10-26).
-            VStack(alignment: .leading, spacing: 0) {
+        HStack(spacing: 12) {
+            IslandPhoto(order: order, size: compact ? 30 : 42, fallback: true)
+            VStack(alignment: .leading, spacing: compact ? 0 : 1) {
                 Text(order.brand)
-                    .font(.footnote.weight(.semibold))
+                    .font(.system(size: compact ? 13 : 15, weight: .medium))
                     .lineLimit(1)
                 if let item = order.item, !item.isEmpty {
                     Text(item)
-                        .font(.caption)
+                        .font(.system(size: compact ? 11 : 13))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
@@ -281,22 +237,34 @@ struct DeliveryListRow: View {
             if order.status == DeliveryOrder.delivered {
                 Button(intent: DismissDeliveryIntent(activityID: activityID, orderID: order.id)) {
                     Text(String(localized: "Dismiss", comment: "Live Activity button: take a delivered order off the card"))
-                        .font(.caption.weight(.semibold))
-                        .padding(.horizontal, 8).frame(height: 22)
+                        .font(.system(size: 12, weight: .medium))
+                        .padding(.horizontal, 10).frame(height: 24)
                         .background(Capsule().fill(.white.opacity(0.18)))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Dismiss \(order.title)")
             } else {
-                Text(order.when)
-                    .font(.subheadline.monospacedDigit())
-                    .foregroundStyle(order.status == "problem" ? Color.orange : Color.secondary)
+                Text(order.listPill)
+                    .font(.system(size: 12, weight: .medium).monospacedDigit())
+                    .foregroundStyle(pillTint)
                     .lineLimit(1)
+                    .padding(.horizontal, 8).padding(.vertical, 3)
+                    .background(Capsule().fill(pillTint.opacity(0.2)))
                     .fixedSize()
             }
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(order.spoken)
+    }
+
+    /// Blue for a time or "Nearby", orange for a problem, grey for a status
+    /// with no time (orange there would read as a problem).
+    private var pillTint: Color {
+        switch order.listPillKind {
+        case .time: .blue
+        case .problem: .orange
+        case .status: Color(white: 0.75)
+        }
     }
 }
 
@@ -305,18 +273,24 @@ struct FlipButton: View {
     let activityID: String
     let step: Int
     let shown: Bool
+    var size: CGFloat = 28
+    /// A filled circle behind the chevron, so the island's ‹ › read as
+    /// buttons and are easy to hit (no swipe reaches a Live Activity).
+    var filled = false
 
     var body: some View {
         if shown {
             Button(intent: FlipDeliveryIntent(activityID: activityID, step: step)) {
                 Image(systemName: step < 0 ? "chevron.left" : "chevron.right")
-                    .font(.body.weight(.semibold))
-                    .frame(width: 28, height: 28)
+                    .font(filled ? .body.weight(.medium) : size < 28 ? .footnote.weight(.medium) : .body.weight(.semibold))
+                    .frame(width: size, height: size)
+                    .background(Circle().fill(.white.opacity(filled ? 0.16 : 0)))
+                    .contentShape(Circle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(step < 0 ? "Previous order" : "Next order")
         } else {
-            Color.clear.frame(width: 28, height: 28).accessibilityHidden(true)
+            Color.clear.frame(width: size, height: size).accessibilityHidden(true)
         }
     }
 }
@@ -401,45 +375,172 @@ struct ArcCurve: Shape {
     }
 }
 
-/// Status, carrier and ETA, with ‹ › when there's another order that way
-/// (the expanded Dynamic Island).
-struct DeliveryRow: View {
+/// The island's ‹ 1 of 2 ›, beside the camera. Nothing for a single order.
+struct IslandPager: View {
     let state: DeliveryActivityAttributes.ContentState
     let activityID: String
-    let compact: Bool
 
     var body: some View {
-        let order = state.current
-        HStack(spacing: 8) {
-            if state.orders.count > 1 { FlipButton(activityID: activityID, step: -1, shown: state.hasPrevious) }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(order?.statusLine ?? "")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(statusTint(order))
+        if !state.position.isEmpty {
+            // 30 pt circles: at 34 the island's 160 pt cap cut the van off and
+            // the camera's edge bit into ‹ (2026-12-17).
+            HStack(spacing: 4) {
+                FlipButton(activityID: activityID, step: -1, shown: state.hasPrevious, size: 30, filled: true)
+                Text(state.position)
+                    .font(.caption.weight(.medium).monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    // One line: "2 of 2" broke in two in the island (2026-10-17).
                     .lineLimit(1)
-                if let detail = order?.detail {
-                    Text(detail)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    .fixedSize()
+                    .accessibilityLabel("Order \(state.position)")
+                FlipButton(activityID: activityID, step: 1, shown: state.hasNext, size: 30, filled: true)
+            }
+            .padding(.trailing, 2)
+        }
+    }
+}
+
+/// The expanded island under the camera: the status as a small tinted pill,
+/// the arrival time as the headline ("By 2:30 PM"; the status itself when
+/// the carrier gave no time), brand and item on one line with the brand
+/// never cut, the order's photo on the right, and the van on its line.
+struct IslandTimeFirst: View {
+    let order: DeliveryOrder?
+    let activityID: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .center, spacing: 10) {
+                VStack(alignment: .leading, spacing: 1) {
+                    if let pill = order?.islandPill(street: DeliveryStreet.read()) {
+                        Text(pill)
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(tint)
+                            .lineLimit(1)
+                            .padding(.horizontal, 7).padding(.vertical, 1)
+                            .background(Capsule().fill(tint.opacity(0.2)))
+                    }
+                    Text(headline)
+                        .font(.system(size: 24, weight: .medium).monospacedDigit())
                         .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 4) {
+                        Text(order?.brand ?? String(localized: "Your orders", comment: "Live Activity title when no order is selected"))
+                            .layoutPriority(1)
+                        if let item = order?.item, !item.isEmpty {
+                            Text(verbatim: "·").accessibilityHidden(true)
+                            Text(item)
+                        }
+                    }
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                IslandPhoto(order: order)
+            }
+            if let order {
+                IslandTrack(order: order, activityID: activityID)
+            }
+        }
+        .padding(.horizontal, 6)
+    }
+
+    private var tint: Color {
+        switch order?.status {
+        case "delivered": .green
+        case "problem": .orange
+        default: .blue
+        }
+    }
+
+    /// The carrier's time when it gave one, else the step in words.
+    private var headline: String {
+        order?.islandHeadline ?? ""
+    }
+}
+
+/// The order's first photo, from the thumbnails the app keeps for its
+/// widgets (WidgetSync, App Group): a Live Activity can't fetch a URL. An
+/// order the app didn't place (found in email) has none, and the text takes
+/// the room: the logo is already beside the camera.
+struct IslandPhoto: View {
+    let order: DeliveryOrder?
+    var size: CGFloat = 52
+    /// The Lock Screen list keeps its row shape with no photo: the order's
+    /// status mark in the same rounded square. The island shows nothing.
+    var fallback = false
+
+    var body: some View {
+        if let image = photo {
+            Image(uiImage: image)
+                .resizable()
+                .scaledToFill()
+                .frame(width: size, height: size)
+                .background(Color.white)
+                .clipShape(RoundedRectangle(cornerRadius: size * 0.25, style: .continuous))
+                .accessibilityHidden(true)
+        } else if fallback, let order {
+            Image(systemName: order.symbol)
+                .font(.system(size: size * 0.36, weight: .medium))
+                .foregroundStyle(statusTint(order) == .primary ? Color.secondary : statusTint(order))
+                .frame(width: size, height: size)
+                .background(RoundedRectangle(cornerRadius: size * 0.25, style: .continuous).fill(.white.opacity(0.12)))
+                .accessibilityHidden(true)
+        }
+    }
+
+    private var photo: UIImage? {
+        let match = WidgetTimeline.order(forDelivery: order?.link, in: WidgetStore.read())
+        return WidgetStore.thumbURL(match?.thumb).flatMap { UIImage(contentsOfFile: $0.path) }
+    }
+}
+
+/// A line from the left to the house, solid behind the van and faint ahead
+/// of it. Delivered fills it green and puts Dismiss where the house was.
+struct IslandTrack: View {
+    let order: DeliveryOrder
+    let activityID: String
+
+    var body: some View {
+        let t = order.progress
+        let tint: Color = order.status == "delivered" ? .green : order.status == "problem" ? .orange : .blue
+        HStack(spacing: 8) {
+            GeometryReader { geo in
+                let x = max(11, min(geo.size.width - 11, geo.size.width * t))
+                ZStack(alignment: .leading) {
+                    Capsule().fill(.white.opacity(0.18)).frame(height: 4)
+                    Capsule()
+                        .fill(LinearGradient(colors: [tint.opacity(0.3), tint], startPoint: .leading, endPoint: .trailing))
+                        .frame(width: x, height: 4)
+                    Image(systemName: order.status == "delivered" ? "checkmark" : "box.truck.fill")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(.white)
+                        .frame(width: 22, height: 22)
+                        .background(Circle().fill(tint))
+                        .position(x: x, y: geo.size.height / 2)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel(order.map { "\($0.spoken)\(state.position.isEmpty ? "" : ", order \(state.position)")" } ?? "")
-            if let order, order.status == "delivered" {
+            .frame(height: 22)
+            .accessibilityElement()
+            .accessibilityLabel(order.spoken)
+            if order.status == DeliveryOrder.delivered {
                 Button(intent: DismissDeliveryIntent(activityID: activityID, orderID: order.id)) {
                     Text(String(localized: "Dismiss", comment: "Live Activity button: take a delivered order off the card"))
-                        .font(.caption.weight(.semibold))
-                        .padding(.horizontal, 10).frame(height: 28)
+                        .font(.caption.weight(.medium))
+                        .padding(.horizontal, 10).frame(height: 22)
                         .background(Capsule().fill(.white.opacity(0.18)))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Dismiss \(order.title)")
+            } else {
+                Image(systemName: "house.fill")
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
             }
-            if state.orders.count > 1 { FlipButton(activityID: activityID, step: 1, shown: state.hasNext) }
         }
-        .padding(.horizontal, compact ? 4 : 0)
     }
 }
 

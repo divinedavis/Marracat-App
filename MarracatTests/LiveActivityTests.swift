@@ -27,17 +27,6 @@ struct LiveActivityTests {
         #expect(!state(1).hasPrevious && !state(1).hasNext)
     }
 
-    /// A list row's right-hand side (owner, 2026-10-26).
-    @Test func aListRowSaysWhenOnTheRight() {
-        var o = order("a")
-        #expect(o.when == "Out today")
-        o.eta = "By 2:30 PM"
-        #expect(o.when == "By 2:30 PM")
-        o.status = "problem"
-        #expect(o.when == "Issue")
-        #expect(order("b", "arriving").when == "Today")
-    }
-
     @Test func theArcMovesForwardWithTheOrder() {
         let steps = ["arriving", "out_for_delivery", "nearby", "delivered"].map { order("a", $0).progress }
         #expect(steps == steps.sorted() && Set(steps).count == 4 && steps.last == 1)
@@ -108,6 +97,43 @@ struct LiveActivityTests {
         #expect(o.statusLine == line)
         #expect(o.shortStatus == short)
         #expect(!o.symbol.isEmpty)
+    }
+
+    @Test func theIslandSaysTheStatusOnce() {
+        func o(_ status: String, _ eta: String?) -> DeliveryOrder {
+            DeliveryOrder(id: "a", brand: "GOODEE", item: "Body Wash", status: status, carrier: nil, eta: eta, link: nil)
+        }
+        // A time: the time is the headline and the status is the pill.
+        #expect(o("out_for_delivery", "By 2:30 PM").islandHeadline == "By 2:30 PM")
+        #expect(o("out_for_delivery", "By 2:30 PM").islandPill(street: nil) == "Out for delivery")
+        // No time (GOODEE, 2026-12-17): the status is the headline, no pill.
+        #expect(o("out_for_delivery", nil).islandHeadline == "Out for delivery")
+        #expect(o("out_for_delivery", nil).islandPill(street: nil) == nil)
+        #expect(o("out_for_delivery", "").islandPill(street: "  ") == nil)
+        // Delivered and problem lead with the status even with a time.
+        #expect(o("delivered", "By 2:30 PM").islandHeadline == "Delivered")
+        #expect(o("delivered", "By 2:30 PM").islandPill(street: nil) == nil)
+        #expect(o("problem", "By 2:30 PM").islandPill(street: nil) == nil)
+        // A saved street is the pill, first line only, whatever the status.
+        #expect(o("out_for_delivery", nil).islandPill(street: "12 Main St") == "12 Main St")
+        #expect(o("out_for_delivery", "By 2:30 PM").islandPill(street: " 12 Main St \nApt 4") == "12 Main St")
+        #expect(o("delivered", nil).islandPill(street: "12 Main St") == "12 Main St")
+    }
+
+    @Test func theLockScreenRowPillSaysTimeOrStatus() {
+        func o(_ status: String, _ eta: String?) -> DeliveryOrder {
+            DeliveryOrder(id: "a", brand: "GOODEE", item: "Body Wash", status: status, carrier: nil, eta: eta, link: nil)
+        }
+        // Photo list (owner, 2026-12-17): a time is a blue pill.
+        #expect(o("out_for_delivery", "By 2:30 PM").listPill == "By 2:30 PM")
+        #expect(o("out_for_delivery", "By 2:30 PM").listPillKind == .time)
+        // No time: the status in words, in a grey pill, not orange.
+        #expect(o("out_for_delivery", nil).listPill == "Out for delivery")
+        #expect(o("out_for_delivery", "").listPillKind == .status)
+        #expect(o("nearby", nil).listPillKind == .time)
+        // A problem says so, in orange, even with a time.
+        #expect(o("problem", "By 2:30 PM").listPill == "Delivery problem")
+        #expect(o("problem", "By 2:30 PM").listPillKind == .problem)
     }
 
     @Test func voiceOverReadsTheWholeCard() {

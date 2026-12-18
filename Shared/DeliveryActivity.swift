@@ -81,6 +81,21 @@ struct DeliveryOrder: Codable, Hashable, Identifiable {
         }
     }
 
+    /// The expanded island's big line: the arrival time while it's on its
+    /// way and the carrier gave one, else the status itself.
+    var islandHeadline: String {
+        if status != Self.delivered, status != "problem", let eta, !eta.isEmpty { return eta }
+        return statusLine
+    }
+
+    /// The small pill above the headline: the street it's going to (owner,
+    /// 2026-12-17), else the status when the headline is a time. Never the
+    /// status twice: with no time the headline already says it.
+    func islandPill(street: String?) -> String? {
+        if let street = DeliveryStreet.line(from: street) { return street }
+        return islandHeadline == statusLine ? nil : statusLine
+    }
+
     /// The compact island's one word.
     var shortStatus: String {
         switch status {
@@ -123,16 +138,20 @@ struct DeliveryOrder: Codable, Hashable, Identifiable {
 
     static let hiddenCarriers: Set<String> = ["ontrac"]
 
-    /// The right-hand side of a list row: the carrier's time ("By 2:30 PM")
-    /// when it gave one, else the step in a word or two.
-    var when: String {
-        if status == "problem" { return String(localized: "Issue", comment: "Delivery status, one short word for the Dynamic Island") }
-        if let eta, !eta.isEmpty { return eta }
-        switch status {
-        case "out_for_delivery": return String(localized: "Out today", comment: "Live Activity row: out for delivery, no time given")
-        case "nearby": return String(localized: "Nearby", comment: "Delivery status")
-        default: return String(localized: "Today", comment: "Delivery status, one short word for the Dynamic Island")
-        }
+    enum PillKind { case time, status, problem }
+
+    /// The Lock Screen row's pill: the carrier's time, else the status in
+    /// words ("Out for delivery", not "Out today": the pill has room).
+    var listPill: String {
+        if status == "problem" { return statusLine }
+        if status != Self.delivered, let eta, !eta.isEmpty { return eta }
+        return statusLine
+    }
+
+    var listPillKind: PillKind {
+        if status == "problem" { return .problem }
+        if status != Self.delivered, let eta, !eta.isEmpty { return .time }
+        return status == "nearby" ? .time : .status
     }
 
     var url: URL? { link.flatMap(URL.init(string:)).flatMap { $0.scheme == "marracat" ? $0 : nil } }
