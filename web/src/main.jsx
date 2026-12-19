@@ -938,8 +938,11 @@ function App() {
   // right (owner, 2026-12-16, after IKEA's header). The scrolling itself is
   // CSS: on wide screens the sticky header's `top` is minus the top bar's
   // height (--header-main-h), so nothing in the page moves when it goes.
-  // `compactHeader` only says when the top bar is fully out of view, which is
-  // when the nav shows its logo and the search pins into the nav.
+  // `.header-compact` only says when the top bar is fully out of view, which is
+  // when the nav shows its logo and the search pins into the nav. It's set on
+  // the element directly, not through React state: a state change here
+  // re-rendered the whole app (~100 ms) at the moment of the switch, a visible
+  // stall mid-scroll (owner, 2026-12-18).
   const headerMainVar = useHeightVar("--header-main-h");
   const navHeight = useHeightVar("--nav-h");
   const headerMain = useRef(null);
@@ -947,7 +950,11 @@ function App() {
     headerMain.current = el;
     headerMainVar(el);
   }, [headerMainVar]);
-  const [compactHeader, setCompactHeader] = useState(false);
+  const headerEl = useRef(null);
+  const headerRef = useCallback((el) => {
+    headerEl.current = el;
+    headerHeight(el);
+  }, [headerHeight]);
   useEffect(() => {
     const wide = window.matchMedia("(min-width: 901px)");
     let frame = 0;
@@ -957,7 +964,15 @@ function App() {
       // header shifts it down, and "scrolled past its height" fired while
       // part of it was still on screen.
       const bar = headerMain.current?.getBoundingClientRect();
-      setCompactHeader(wide.matches && !!bar && bar.height > 0 && bar.bottom <= 0.5);
+      const now = wide.matches && !!bar && bar.height > 0 && bar.bottom <= 0.5;
+      const header = headerEl.current;
+      if (!header || header.classList.contains("header-compact") === now) return;
+      header.classList.toggle("header-compact", now);
+      const logo = header.querySelector(".nav-logo");
+      if (logo) {
+        logo.setAttribute("aria-hidden", String(!now));
+        logo.tabIndex = now ? 0 : -1;
+      }
     };
     const queue = () => {
       if (!frame) frame = requestAnimationFrame(check);
@@ -1730,7 +1745,7 @@ function App() {
       </a>
       {/* Signed in on the app already (owner, 2026-10-03): no "get the app". */}
       <AppBanner hasApp={!!session?.user?.hasApp} promptHere={path === "/product" || (path === "/shop" && !!selectedBrand)} />
-      <header className={`header${compactHeader ? " header-compact" : ""}`} ref={headerHeight}>
+      <header className="header" ref={headerRef}>
         <div className="header-main" ref={headerMainRef}>
           <a href="/" className="logo" aria-label="Marracat home">
             <img src="/logo.svg" alt="marracat" />
@@ -1792,8 +1807,8 @@ function App() {
             href="/"
             className="nav-logo"
             aria-label="Marracat home"
-            aria-hidden={!compactHeader}
-            tabIndex={compactHeader ? 0 : -1}
+            aria-hidden="true"
+            tabIndex={-1}
           >
             <img src="/logo.svg" alt="" />
           </a>

@@ -57,6 +57,33 @@ test("desktop: the top bar scrolls away and the nav locks with the logo and a sm
   expect((await box(page, ".search-area")).height).toBeGreaterThan(40);
 });
 
+// Owner, 2026-12-18: "a hiccup as I scroll down and the header transitions".
+// The links jumped ~150px right in one frame when the logo appeared, and the
+// switch re-rendered the whole app. Now the logo widens from nothing, so at the
+// moment the header turns compact the links are still where they were, and
+// they arrive beside the logo a moment later.
+test("desktop: the nav links glide over for the logo instead of jumping", async ({ page }) => {
+  await open(page, { width: 1440, height: 900 });
+  const before = (await box(page, ".departments-button")).left;
+  await page.evaluate(() => {
+    const header = document.querySelector(".header");
+    window.__atSwitch = null;
+    new MutationObserver(() => {
+      if (window.__atSwitch === null && header.classList.contains("header-compact"))
+        window.__atSwitch = document.querySelector(".departments-button").getBoundingClientRect().left;
+    }).observe(header, { attributes: true, attributeFilter: ["class"] });
+  });
+  await page.mouse.wheel(0, 1200);
+  await expect(page.locator(".header")).toHaveClass(/header-compact/);
+  const atSwitch = await page.evaluate(() => window.__atSwitch);
+  expect(Math.abs(atSwitch - before)).toBeLessThan(20);
+  await expect
+    .poll(async () => (await box(page, ".departments-button")).left, { timeout: 2000 })
+    .toBeGreaterThan(before + 120);
+  // Only the class changes: React never re-renders the header for it.
+  expect(await page.locator(".nav .nav-logo").getAttribute("aria-hidden")).toBe("false");
+});
+
 test("desktop: the locked search still searches", async ({ page }) => {
   await open(page, { width: 1280, height: 800 });
   await page.mouse.wheel(0, 1200);

@@ -4641,16 +4641,31 @@ a.attr-chip small { color: var(--muted, #777); font-size: 11px; }
   .header {
     top: calc(-1 * var(--header-main-h, 0px));
   }
-  .header-compact .nav .nav-logo {
+  /* The logo is always in the row, zero wide and invisible until compact;
+     it then widens so the links glide right instead of jumping in one frame
+     (owner, 2026-12-18: "a hiccup as I scroll down"). The negative margin
+     cancels the row's 25px gap while it is closed. */
+  .nav .nav-logo {
     display: flex;
-    width: 118px;
+    width: 0;
     flex-shrink: 0;
+    margin-right: -25px;
+    overflow: hidden;
+    opacity: 0;
+    visibility: hidden;
+    transition: width 0.22s ease-out, margin-right 0.22s ease-out, opacity 0.22s ease-out, visibility 0s 0.22s;
+  }
+  .header-compact .nav .nav-logo {
+    width: 118px;
     margin-right: 6px;
-    animation: compact-in 0.18s ease-out;
+    opacity: 1;
+    visibility: visible;
+    transition: width 0.22s ease-out, margin-right 0.22s ease-out, opacity 0.22s ease-out, visibility 0s;
   }
   .nav-logo img {
-    width: 100%;
+    min-width: 118px;
   }
+
   .header-compact .nav-end {
     display: none;
   }
@@ -4714,8 +4729,11 @@ a.attr-chip small { color: var(--muted, #777); font-size: 11px; }
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .header-compact .nav .nav-logo,
   .header-compact .header-main .search-area {
     animation: none;
+  }
+  .nav .nav-logo,
+  .header-compact .nav .nav-logo {
+    transition: none;
   }
 }
