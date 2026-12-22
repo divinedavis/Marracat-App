@@ -76,23 +76,13 @@ private struct WooCheckoutWebView: UIViewRepresentable {
         // Its own cookie jar, like a private tab: the brand's cart session
         // lives here and nowhere else.
         config.websiteDataStore = .nonPersistent()
-        // Keep the store's page inside the sheet's width. Aqua Equity's
-        // checkout had an element wider than the phone, and the page sat
-        // scrolled sideways with the left edge of every field cut off.
-        let fit = """
-        var s = document.createElement('style');
-        s.textContent = 'html, body { max-width: 100vw !important; overflow-x: hidden !important; }';
-        document.documentElement.appendChild(s);
-        """
-        config.userContentController.addUserScript(
-            WKUserScript(source: fit, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+        // No script of ours goes into the page (owner, 2026-12-21: Yeezy's
+        // Apple Pay button did nothing). WebKit turns Apple Pay off in any page
+        // an app adds script to, so the store's page is left exactly as sent;
+        // the sideways-scroll fix below is native instead.
         let view = WKWebView(frame: .zero, configuration: config)
-        view.scrollView.alwaysBounceHorizontal = false
-        // The app is dark; the store's checkout is designed light. Inheriting
-        // dark mode rendered its text fields as empty-looking dark boxes.
-        view.overrideUserInterfaceStyle = .light
-        view.navigationDelegate = context.coordinator
-        view.uiDelegate = context.coordinator
+        Coordinator.prepare(view, coordinator: context.coordinator)
+        context.coordinator.main = view
         view.allowsBackForwardNavigationGestures = true
         context.coordinator.pending = steps + [URLRequest(url: url)]
         context.coordinator.loadNext(view)
@@ -101,15 +91,43 @@ private struct WooCheckoutWebView: UIViewRepresentable {
 
     func updateUIView(_ view: WKWebView, context: Context) {}
 
-    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
+    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, UIScrollViewDelegate {
         let parent: WooCheckoutWebView
         /// What's left to load before the shopper sees checkout.
         var pending: [URLRequest] = []
+        /// The checkout itself, and the payment windows it opened over it.
+        weak var main: WKWebView?
+        private var popups: [(web: WKWebView, panel: UIView)] = []
         init(_ parent: WooCheckoutWebView) { self.parent = parent }
 
+        /// The web view in front: the newest payment window, else checkout.
+        private var front: WKWebView? { popups.last?.web ?? main }
+
+        /// Settings every web view in the sheet shares.
+        static func prepare(_ view: WKWebView, coordinator: Coordinator) {
+            // The app is dark; the store's checkout is designed light. Inheriting
+            // dark mode rendered its text fields as empty-looking dark boxes.
+            view.overrideUserInterfaceStyle = .light
+            view.navigationDelegate = coordinator
+            view.uiDelegate = coordinator
+            view.scrollView.alwaysBounceHorizontal = false
+            view.scrollView.showsHorizontalScrollIndicator = false
+            view.scrollView.delegate = coordinator
+        }
+
         func loadNext(_ view: WKWebView) {
-            guard !pending.isEmpty else { return }
+            guard view === main, !pending.isEmpty else { return }
             view.load(pending.removeFirst())
+        }
+
+        /// Keep the page's left edge in view. Aqua Equity's checkout had an
+        /// element wider than the phone, and the page sat scrolled sideways
+        /// with the left edge of every field cut off. Pinch-zoomed in, the
+        /// shopper can still pan.
+        func scrollViewDidScroll(_ scrollView: UIScrollView) {
+            guard scrollView.zoomScale <= scrollView.minimumZoomScale + 0.01,
+                  scrollView.contentOffset.x != -scrollView.adjustedContentInset.left else { return }
+            scrollView.contentOffset.x = -scrollView.adjustedContentInset.left
         }
 
         func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
@@ -117,7 +135,7 @@ private struct WooCheckoutWebView: UIViewRepresentable {
         }
 
         func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
-            parent.host = webView.url?.host()
+            if webView === front { parent.host = webView.url?.host() }
         }
 
         /// The sheet stays on the brand's own site and known payment
@@ -154,14 +172,83 @@ private struct WooCheckoutWebView: UIViewRepresentable {
             parent.loading = false
         }
 
-        /// Payment pop-ups (PayPal and the like) open in this same view rather
-        /// than vanishing, since a sheet has nowhere to put a second window.
+        /// A payment window (PayPal, Google Pay) opens as a real second web
+        /// view laid over checkout (owner, 2026-12-21: Yeezy's PayPal button
+        /// did nothing). Loading it in checkout's own view, as before, cut the
+        /// link back to the page that opened it, so the payment never
+        /// reported back. It closes itself when the payment is done; "Back to
+        /// checkout" closes it by hand.
         func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
                      for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
-            if navigationAction.targetFrame == nil, let url = navigationAction.request.url {
-                webView.load(URLRequest(url: url))
+            guard navigationAction.targetFrame == nil else { return nil }
+            let url = navigationAction.request.url
+            switch parent.allowed.windowDecision(for: url) {
+            case .allow: break
+            case .openOutside:
+                if let url { UIApplication.shared.open(url) }
+                return nil
+            case .block: return nil
             }
-            return nil
+            let popup = WKWebView(frame: .zero, configuration: configuration)
+            Self.prepare(popup, coordinator: self)
+            let panel = Self.panel(around: popup, over: webView) { [weak self, weak popup] in
+                if let popup { self?.close(popup) }
+            }
+            popups.append((popup, panel))
+            return popup
+        }
+
+        func webViewDidClose(_ webView: WKWebView) { close(webView) }
+
+        private func close(_ popup: WKWebView) {
+            guard let i = popups.firstIndex(where: { $0.web === popup }) else { return }
+            let closed = popups.remove(at: i)
+            closed.web.stopLoading()
+            closed.panel.removeFromSuperview()
+            parent.host = front?.url?.host()
+            parent.loading = false
+        }
+
+        /// A full-size panel over checkout: a "Back to checkout" bar on top,
+        /// the payment window below.
+        private static func panel(around popup: WKWebView, over webView: WKWebView, onBack: @escaping () -> Void) -> UIView {
+            let panel = UIView(frame: webView.bounds)
+            panel.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            panel.backgroundColor = .white
+            panel.overrideUserInterfaceStyle = .light
+            panel.accessibilityIdentifier = "checkoutPaymentWindow"
+
+            var look = UIButton.Configuration.plain()
+            look.image = UIImage(systemName: "chevron.left")
+            look.imagePadding = 6
+            look.title = String(localized: "Back to checkout", comment: "Closes a payment window (PayPal, Google Pay) opened over a brand's web checkout")
+            look.baseForegroundColor = UIColor(red: 0.17, green: 0.17, blue: 0.18, alpha: 1)
+            let back = UIButton(configuration: look, primaryAction: UIAction { _ in onBack() })
+            back.contentHorizontalAlignment = .leading
+            back.accessibilityIdentifier = "checkoutPaymentWindowBack"
+
+            let rule = UIView()
+            rule.backgroundColor = .separator
+            for v in [back, rule, popup] as [UIView] {
+                v.translatesAutoresizingMaskIntoConstraints = false
+                panel.addSubview(v)
+            }
+            NSLayoutConstraint.activate([
+                back.topAnchor.constraint(equalTo: panel.topAnchor),
+                back.leadingAnchor.constraint(equalTo: panel.leadingAnchor, constant: 8),
+                back.trailingAnchor.constraint(equalTo: panel.trailingAnchor, constant: -8),
+                back.heightAnchor.constraint(equalToConstant: 44),
+                rule.topAnchor.constraint(equalTo: back.bottomAnchor),
+                rule.leadingAnchor.constraint(equalTo: panel.leadingAnchor),
+                rule.trailingAnchor.constraint(equalTo: panel.trailingAnchor),
+                rule.heightAnchor.constraint(equalToConstant: 1 / max(1, webView.traitCollection.displayScale)),
+                popup.topAnchor.constraint(equalTo: rule.bottomAnchor),
+                popup.leadingAnchor.constraint(equalTo: panel.leadingAnchor),
+                popup.trailingAnchor.constraint(equalTo: panel.trailingAnchor),
+                popup.bottomAnchor.constraint(equalTo: panel.bottomAnchor),
+            ])
+            webView.addSubview(panel)
+            return panel
         }
 
         /// `/checkout/order-received/1234/?key=wc_order_…` → order 1234. The
@@ -218,5 +305,14 @@ struct CheckoutNavigationPolicy {
             return scheme == "https" || hosts.contains(where: { Self.within(host, $0) }) ? .allow : .openOutside
         }
         return .openOutside
+    }
+
+    /// A window the page opens (`window.open`, a `target=_blank` link). An
+    /// empty or `about:blank` one is how a payment script starts its window
+    /// before sending it to the provider, so it opens; the provider's page is
+    /// then checked like any other.
+    func windowDecision(for url: URL?) -> Decision {
+        guard let url, !url.absoluteString.isEmpty, url.absoluteString != "about:blank" else { return .allow }
+        return decision(for: url)
     }
 }

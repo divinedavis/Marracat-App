@@ -85,6 +85,18 @@ struct CheckoutNavigationPolicyTests {
     func decides(_ url: String, _ expected: CheckoutNavigationPolicy.Decision) throws {
         #expect(policy.decision(for: try #require(URL(string: url))) == expected)
     }
+
+    /// Payment windows (2026-12-21): PayPal's script opens a blank window and
+    /// then sends it to paypal.com, so a blank one opens over checkout; a
+    /// window to anywhere else goes to Safari as a page would.
+    @Test func windowsTheCheckoutOpens() {
+        #expect(policy.windowDecision(for: nil) == .allow)
+        #expect(policy.windowDecision(for: URL(string: "about:blank")) == .allow)
+        #expect(policy.windowDecision(for: URL(string: "https://www.paypal.com/checkoutnow?token=1")) == .allow)
+        #expect(policy.windowDecision(for: URL(string: "https://pay.google.com/gp/p/ui/pay")) == .allow)
+        #expect(policy.windowDecision(for: URL(string: "https://instagram.com/shopexample")) == .openOutside)
+        #expect(policy.windowDecision(for: URL(string: "javascript:alert(1)")) == .block)
+    }
 }
 
 struct BuyerKeychainTests {
