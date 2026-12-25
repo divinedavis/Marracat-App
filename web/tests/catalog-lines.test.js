@@ -49,6 +49,16 @@ test("/api/catalog?lines=1 is the same catalog as /api/catalog, and answers 304 
   const app = express();
   catalogRoutes(app);
   const server = app.listen(0, "127.0.0.1"); await new Promise((r) => server.once("listening", r));
+  // Node closes a connection that sat idle for 5 s (6 with its margin), and
+  // this test holds the thread for seconds at a time parsing and comparing
+  // 200,000 products. While the thread is held, fetch cannot see that its
+  // spare connection ran out of time; it sends the next request on it, the
+  // server shuts that connection first, and the request dies with
+  // "fetch failed: read ECONNRESET". On the refresh droplet that happened
+  // about one run in eight, and twice in a row on 12/10, 12/15, 12/19 and
+  // 12/24, each of which dropped a catalog release. The server keeps idle
+  // connections for longer than a test is allowed to run (npm test: 5 min).
+  server.keepAliveTimeout = 10 * 60_000;
   const base = `http://127.0.0.1:${server.address().port}/api/catalog?v=5`;
   try {
     const whole = await (await fetch(base)).json();

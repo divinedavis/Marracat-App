@@ -29,7 +29,8 @@ async function fixture(t, { fetcher = fetch, apns = { configured: () => true, se
   const db = new Database(":memory:");
   db.exec("CREATE TABLE restock_devices (hash TEXT PRIMARY KEY, token TEXT, environment TEXT, updated INTEGER NOT NULL)");
   const app = express();
-  trackingRoutes(app, db, { apns, lookup, fetcher, schedule: false, tracker });
+  // The "order went through" notice has its own tests (order-placed.test.js).
+  trackingRoutes(app, db, { apns, lookup, fetcher, schedule: false, tracker, onPlaced: () => {} });
   const server = app.listen(0, "127.0.0.1");
   await new Promise((r) => server.once("listening", r));
   t.after(() => { server.close(); db.close(); });

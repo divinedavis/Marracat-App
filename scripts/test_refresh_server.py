@@ -45,6 +45,29 @@ class MergeState(unittest.TestCase):
         self.assertEqual(merge_state.merge("droplet report", "old", False), "droplet report")
 
 
+class ServerUpkeep(unittest.TestCase):
+    """The droplet's own updates must not stop a refresh (2026-12-24: three
+    releases lost in one night, two of them to an update and a reboot)."""
+
+    RUN_MINUTES = 120      # the longest run on record is 107
+
+    def setUp(self):
+        self.provision = (RS / "provision.sh").read_text()
+
+    def test_the_reboot_falls_between_two_runs(self):
+        import re
+        every = re.search(r"OnCalendar=\*-\*-\* 00/(\d+):00:00 UTC", (RS / "marracat-refresh.timer").read_text())
+        self.assertTrue(every, "the timer's schedule changed: work the reboot gap out again")
+        hh, mm = map(int, re.search(r'Automatic-Reboot-Time "(\d\d):(\d\d)"', self.provision).groups())
+        since_start = (hh % int(every.group(1))) * 60 + mm
+        self.assertGreater(since_start, self.RUN_MINUTES, "the reboot would stop a run that is still going")
+        self.assertLessEqual(since_start, int(every.group(1)) * 60 - 15, "too close to the next run's start")
+
+    def test_a_library_update_never_restarts_a_run(self):
+        self.assertIn("/etc/needrestart/conf.d/marracat-refresh.conf", self.provision)
+        self.assertIn("$nrconf{override_rc}{qr(^marracat-refresh)} = 0;", self.provision)
+
+
 class Alerts(unittest.TestCase):
     def setUp(self):
         self.dir = pathlib.Path(tempfile.mkdtemp())

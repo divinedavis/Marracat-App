@@ -41,7 +41,9 @@ final class OrderTrackingStore {
     /// without it the order is keyed by `orderID`, Checkout Kit's
     /// (gid://shopify/OrderIdentity/…), which is also how Your Orders finds it.
     /// `items` name the push: "KOBA skincare shipped your Keep It Together Headband".
-    func register(brandID: String, checkoutID: String?, orderID: String?, items: [String] = []) async {
+    /// `placedAt` marks an order reported late, so the server doesn't send
+    /// "Your order went through" long after it did (order-placed.js).
+    func register(brandID: String, checkoutID: String?, orderID: String?, items: [String] = [], placedAt: Date? = nil) async {
         guard let checkoutID = checkoutID ?? orderID else { return }
         if stubbed {
             // UI tests: what the server reports right after payment, or, with
@@ -64,6 +66,7 @@ final class OrderTrackingStore {
         var body: [String: Any] = ["brandID": brandID]
         if checkoutID != orderID { body["checkoutID"] = checkoutID }
         if let orderID { body["orderID"] = orderID }
+        if let placedAt { body["placedAt"] = Int(placedAt.timeIntervalSince1970 * 1000) }
         if let first = items.first { body["itemTitle"] = String(first.prefix(200)); body["itemCount"] = min(items.count, 999) }
         guard let data = try? JSONSerialization.data(withJSONObject: body),
               let (status, reply) = try? await call(method: "POST", body: data) else {
@@ -96,7 +99,7 @@ final class OrderTrackingStore {
         if let (status, data) = try? await call(), status == 200 { apply(data) }
         for r in Self.unregistered(missing, tracked: orders) {
             triedThisLaunch.insert(r.orderID ?? "")
-            await register(brandID: r.brandID, checkoutID: nil, orderID: r.orderID, items: titles(r))
+            await register(brandID: r.brandID, checkoutID: nil, orderID: r.orderID, items: titles(r), placedAt: r.date)
         }
     }
 

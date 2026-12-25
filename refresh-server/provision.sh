@@ -82,9 +82,20 @@ cat > /etc/apt/apt.conf.d/20auto-upgrades <<'EOF'
 APT::Periodic::Update-Package-Lists "1";
 APT::Periodic::Unattended-Upgrade "1";
 EOF
+# A refresh starts every 3 hours on the hour (marracat-refresh.timer) and runs
+# 80 to 110 minutes, so the reboot goes in the gap before the next one. At
+# 07:30 it stopped the 06:00 run each time one was needed (11/25, 12/11).
 cat > /etc/apt/apt.conf.d/52marracat-unattended <<'EOF'
 Unattended-Upgrade::Automatic-Reboot "true";
-Unattended-Upgrade::Automatic-Reboot-Time "07:30";
+Unattended-Upgrade::Automatic-Reboot-Time "08:15";
+EOF
+# The refresh is a job, not a daemon: after a library update needrestart
+# restarted it mid-run, which threw the run away and began another that then
+# ran into the web server's own reboot (12/10, 12/24). The next run starts on
+# the new library by itself.
+install -d -m 755 /etc/needrestart/conf.d
+cat > /etc/needrestart/conf.d/marracat-refresh.conf <<'EOF'
+$nrconf{override_rc}{qr(^marracat-refresh)} = 0;
 EOF
 systemctl enable --now unattended-upgrades >/dev/null
 

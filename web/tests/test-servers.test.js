@@ -37,3 +37,18 @@ test("a hung test or a leftover server fails the run instead of holding it open"
   assert.ok(limit >= 60_000 && limit <= 600_000, `npm test needs a per-test time limit, found ${scripts.test}`);
   assert.match(scripts.test, /--test-force-exit\b/);
 });
+
+// 2026-12-24: catalog-lines.test.js downloads the whole catalog from its own
+// server and then holds the thread for seconds comparing it. Node's server
+// drops a connection idle for 5 s; fetch, unable to notice while the thread
+// was held, sent the next request down it and got "read ECONNRESET". Twice in
+// a row on four days in two weeks, which each time dropped a catalog release
+// on the refresh droplet. The fix is one line in that test; this keeps it.
+test("the test that compares the whole catalog over HTTP keeps its idle connections open", () => {
+  const source = fs.readFileSync(path.join(here, "catalog-lines.test.js"), "utf8");
+  const limit = source.match(/server\.keepAliveTimeout\s*=\s*([0-9_*\s]+);/);
+  assert.ok(limit, "catalog-lines.test.js must set server.keepAliveTimeout");
+  const ms = limit[1].split("*").reduce((a, n) => a * Number(n.replace(/[_\s]/g, "")), 1);
+  const perTest = Number((JSON.parse(fs.readFileSync(path.join(here, "..", "package.json"), "utf8")).scripts.test.match(/--test-timeout=(\d+)/) || [])[1]);
+  assert.ok(ms > perTest, `idle connections must outlive a test (${ms} ms against a ${perTest} ms test limit)`);
+});

@@ -8,6 +8,7 @@ import { trackerFor, trackerBudget, statusFrom17Track, detailFrom17Track, detail
 import { claimPush, releasePush } from "./push-once.js";
 import { liveCovers } from "./live-cover.js";
 import { readText } from "./store-fetch.js";
+import { announceOrder, isNewOrder, orderMailer } from "./order-placed.js";
 
 // Order tracking that survives Apple Pay (owner, 2026-10-01: "we need to let
 // people pay by apple pay and we need to be able to track it").
@@ -421,7 +422,7 @@ export async function checkTrackedOrders(db, { apns, fetcher = fetch, lookup = b
 // ---- routes ------------------------------------------------------------------
 
 export function trackingRoutes(app, db, { env = process.env, apns = apnsSender(env), lookup = brandRecord, fetcher = fetch, schedule = env.NODE_ENV === "production",
-  tracker = trackerFor(env), onRegister = () => {} } = {}) {
+  tracker = trackerFor(env), onRegister = () => {}, mail = orderMailer(env), onPlaced = (order) => announceOrder(db, order, { env, mail, apns }) } = {}) {
   installTrackingSchema(db);
   const budget = trackerBudget(db, env);
   const router = express.Router();
@@ -448,7 +449,7 @@ export function trackingRoutes(app, db, { env = process.env, apns = apnsSender(e
   // link checkout) the Shopify order id keys the row and tracking comes from
   // a number added later.
   router.post("/", (req, res) => {
-    const { brandID, checkoutID: sent, orderID, itemTitle, itemCount } = req.body || {};
+    const { brandID, checkoutID: sent, orderID, itemTitle, itemCount, placedAt } = req.body || {};
     const brand = typeof brandID === "string" && brandID.length <= 120 ? lookup(brandID) : null;
     if (!brand || !(brand.shopify || brand.ucp)) return res.status(422).json({ error: "This brand can't be tracked" });
     if (sent != null && !(typeof sent === "string" && checkoutID.test(sent))) return res.status(400).json({ error: "Invalid checkout" });
@@ -463,12 +464,17 @@ export function trackingRoutes(app, db, { env = process.env, apns = apnsSender(e
       .some((r) => r.order_gid.split("/").pop() === orderID.split("/").pop())) return res.status(201).json({ orders: list(req.device) });
     const open = db.prepare("SELECT COUNT(*) AS n FROM tracked_orders WHERE device=? AND done IS NULL").get(req.device).n;
     if (open >= MAX_OPEN) return res.status(429).json({ error: "Too many open orders" });
+    if (placedAt != null && !Number.isFinite(placedAt)) return res.status(400).json({ error: "Invalid date" });
+    // Asked before the row exists: an order reported again says nothing.
+    const fresh = isNewOrder(db, { device: req.device, checkoutID: id, orderID, placedAt });
     db.prepare(`INSERT INTO tracked_orders(device, brand_id, checkout_id, order_gid, item_title, item_count, created) VALUES(?,?,?,?,?,?,?)
       ON CONFLICT(device, checkout_id) DO UPDATE SET order_gid=COALESCE(excluded.order_gid, order_gid),
         item_title=COALESCE(excluded.item_title, item_title), item_count=COALESCE(excluded.item_count, item_count)`)
       .run(req.device, brandID, id, orderID || null, itemPhrase(itemTitle, 1), itemCount ?? null, Date.now());
     // An order email that arrived before the app registered the order moves it now.
     try { onRegister(); } catch (e) { console.error("Order email sync failed:", e.name); }
+    // "Your order went through" (order-placed.js); the app doesn't wait for it.
+    if (fresh) onPlaced({ device: req.device, brand, checkoutID: id, orderID: orderID || null, itemTitle, itemCount });
     res.status(201).json({ orders: list(req.device) });
   });
   router.get("/", (req, res) => res.json({ orders: list(req.device) }));
