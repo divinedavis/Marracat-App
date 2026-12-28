@@ -88,6 +88,26 @@ class Alerts(unittest.TestCase):
         self.assertEqual(m["To"], notify.TO)
 
 
+class RefreshSendsNoEmail(unittest.TestCase):
+    """Owner, 2026-12-28: the refresh's emails landed in Gmail's spam. Its log is
+    read every morning instead, so nothing in the refresh may send mail."""
+
+    def test_the_unit_and_script_only_log(self):
+        unit = (RS / "marracat-refresh.service").read_text()
+        self.assertNotIn("OnFailure", unit)
+        self.assertIn("MARRACAT_ALERTS=log", unit)
+        self.assertNotIn("notify.py", (RS.parent / "scripts" / "refresh_catalog.sh").read_text())
+
+    def test_a_warning_and_a_failure_leave_the_lines_the_morning_run_reads(self):
+        text = (RS.parent / "scripts" / "refresh_catalog.sh").read_text()
+        funcs = text[text.index("notify() {"):text.index("# A ship of THIS repo")]
+        r = subprocess.run(["bash", "-c", funcs + 'notify "photo roles failed" "why"; fail "clean badge"'],
+                           env={**os.environ, "MARRACAT_ALERTS": "log"}, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 1)
+        self.assertRegex(r.stdout, r"(?m)^alert logged: photo roles failed$")
+        self.assertRegex(r.stdout, r"(?m)^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d catalog refresh: FAILED at: clean badge$")
+
+
 class Receiver(unittest.TestCase):
     """refresh-server/receiver/marracat-pub-ssh, with sudo replaced by echo."""
 

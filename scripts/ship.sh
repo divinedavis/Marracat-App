@@ -28,6 +28,8 @@ cd "$(dirname "$0")/.."
 # One build at a time on this Mac, shared with Find A Crib (scripts/build_lock.sh);
 # under daily_ship.sh, which already holds it, this returns at once.
 # shellcheck disable=SC1091
+source scripts/xcode27.sh
+# shellcheck disable=SC1091
 source scripts/build_lock.sh
 build_lock_take "Marracat ship.sh"
 # shellcheck disable=SC1091

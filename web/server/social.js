@@ -24,6 +24,13 @@ import { refusal } from "./content-filter.js";
 // can't read, so the language filter runs on the sender's device, and a
 // report carries the one message the reporter's own device decrypted.
 //
+// Since 2026-12-28 a device can also publish an ML-KEM-768 key (kem_key), and
+// an envelope sealed for it carries the ML-KEM ciphertext (kem_ct): the share
+// key then needs both the P-256 secret and the ML-KEM secret, so a share
+// recorded today stays closed to a future quantum computer. Both fields are
+// optional. An older app that sends neither keeps working, and is still sent
+// envelopes it can open, because the sender decides per device from kem_key.
+//
 // The App Store requires apps with user-generated content to filter it, let
 // people report it and block abusive users, have them agree to terms first, and
 // act on reports within 24 hours (Guideline 1.2). Those are built in, not
@@ -82,6 +89,10 @@ export function installSocialSchema(db) {
       PRIMARY KEY(comment_id, user_id));
     CREATE INDEX IF NOT EXISTS comment_likes_user ON comment_likes(user_id, created_at);
   `);
+  // Added 2026-12-28; a database made before then gets the columns here.
+  const has = (table, column) => db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === column);
+  if (!has("devices", "kem_key")) db.exec("ALTER TABLE devices ADD COLUMN kem_key TEXT");
+  if (!has("share_envelopes", "kem_ct")) db.exec("ALTER TABLE share_envelopes ADD COLUMN kem_ct TEXT");
 }
 
 /** Everything social about a person, for account deletion. Their comments are
@@ -228,6 +239,10 @@ export function socialRoutes(app, db, { env = process.env, viewer = (req) => vie
   const router = express.Router();
   const production = env.NODE_ENV === "production";
   router.use((req, res, next) => { res.set("Cache-Control", "no-store"); next(); });
+  // A share carries one envelope per recipient device, and since 2026-12-28 an
+  // envelope can hold a 1088-byte ML-KEM ciphertext: 20 friends x 10 devices is
+  // about 400 kB. Only that route gets the room; everything else stays small.
+  router.use("/shares", express.json({ limit: "512kb" }));
   router.use(express.json({ limit: "32kb" }));
 
   // Resolve the person, and refuse a cookie-authenticated write that didn't
@@ -503,12 +518,15 @@ export function socialRoutes(app, db, { env = process.env, viewer = (req) => vie
   const bytes = (v, n) => typeof v === "string" && B64.test(v) && Buffer.from(v, "base64").length === n;
   // A P-256 public key as its 65-byte uncompressed point.
   const publicKey = (v) => bytes(v, 65) && Buffer.from(v, "base64")[0] === 4;
+  // An ML-KEM-768 public key is 1184 bytes and its ciphertext 1088 (FIPS 203).
+  const kemKey = (v) => bytes(v, 1184);
+  const kemCiphertext = (v) => bytes(v, 1088);
   router.post("/devices", signedIn, (req, res) => {
-    const key = req.body?.public_key;
-    if (!publicKey(key)) throw fail(400, "Invalid device key");
+    const key = req.body?.public_key, kem = req.body?.kem_key ?? null;
+    if (!publicKey(key) || (kem !== null && !kemKey(kem))) throw fail(400, "Invalid device key");
     const me = req.viewer.id, id = newID();
     db.transaction(() => {
-      db.prepare("INSERT INTO devices(id,user_id,public_key,created_at,last_seen) VALUES(?,?,?,?,?)").run(id, me, key, now(), now());
+      db.prepare("INSERT INTO devices(id,user_id,public_key,kem_key,created_at,last_seen) VALUES(?,?,?,?,?,?)").run(id, me, key, kem, now(), now());
       // Ten devices is plenty; the oldest unused one makes room.
       const extra = db.prepare("SELECT id FROM devices WHERE user_id=? ORDER BY last_seen DESC LIMIT -1 OFFSET 10").all(me);
       for (const d of extra) {
@@ -518,6 +536,20 @@ export function socialRoutes(app, db, { env = process.env, viewer = (req) => vie
     })();
     ensureProfile(db, req.viewer);
     res.status(201).json({ device_id: id });
+  });
+  // A device registered before 2026-12-28, or by an app that has since been
+  // updated, adds its ML-KEM key here. Only its owner can, and a key is set
+  // once: replacing one would let whoever holds a session swap in a key they
+  // control for shares the device could then no longer open. A device that
+  // lost its key registers afresh instead.
+  router.put("/devices/:id/kem", signedIn, (req, res) => {
+    const kem = req.body?.kem_key;
+    if (!kemKey(kem)) throw fail(400, "Invalid device key");
+    const d = db.prepare("SELECT id, kem_key FROM devices WHERE id=? AND user_id=?").get(String(req.params.id), req.viewer.id);
+    if (!d) throw fail(404, "Device not found");
+    if (d.kem_key && d.kem_key !== kem) throw fail(409, "This device already has a key");
+    db.prepare("UPDATE devices SET kem_key=?, last_seen=? WHERE id=?").run(kem, now(), d.id);
+    res.sendStatus(204);
   });
   router.delete("/devices/:id", signedIn, (req, res) => {
     const d = db.prepare("SELECT id FROM devices WHERE id=? AND user_id=?").get(req.params.id, req.viewer.id);
@@ -536,13 +568,13 @@ export function socialRoutes(app, db, { env = process.env, viewer = (req) => vie
     for (const h of handles) {
       const p = profileByHandle(db, h);
       if (!p || !areFriends(db, me, p.user_id) || blockedEitherWay(db, me, p.user_id)) continue;
-      keys[p.handle] = db.prepare("SELECT id AS device_id, public_key FROM devices WHERE user_id=? ORDER BY last_seen DESC").all(p.user_id);
+      keys[p.handle] = db.prepare("SELECT id AS device_id, public_key, kem_key FROM devices WHERE user_id=? ORDER BY last_seen DESC").all(p.user_id);
     }
     res.json({ keys });
   });
 
   // --- sharing -------------------------------------------------------------------
-  // { messages: [{ to: handle, envelopes: [{ device_id, ephemeral_key, nonce, ciphertext }] }] }
+  // { messages: [{ to: handle, envelopes: [{ device_id, ephemeral_key, nonce, ciphertext, kem_ct? }] }] }
   router.post("/shares", signedIn, (req, res) => {
     const me = req.viewer.id;
     needsTerms(req);
@@ -555,23 +587,26 @@ export function socialRoutes(app, db, { env = process.env, viewer = (req) => vie
       const p = profileByHandle(db, m?.to);
       if (!p || p.user_id === me || !areFriends(db, me, p.user_id) || blockedEitherWay(db, me, p.user_id))
         throw fail(400, "You can only send products to friends");
-      const theirs = new Set(db.prepare("SELECT id FROM devices WHERE user_id=?").all(p.user_id).map((d) => d.id));
+      const theirs = new Map(db.prepare("SELECT id, kem_key FROM devices WHERE user_id=?").all(p.user_id).map((d) => [d.id, d.kem_key]));
       const envelopes = Array.isArray(m.envelopes) ? m.envelopes.slice(0, 10) : [];
       // Every envelope for one of the recipient's own devices, and well formed:
-      // a 65-byte ephemeral key, a 12-byte nonce, a bounded ciphertext.
+      // a 65-byte ephemeral key, a 12-byte nonce, a bounded ciphertext. An
+      // ML-KEM ciphertext is optional (an older app sends none), must be the
+      // right size, and only makes sense for a device that has an ML-KEM key.
       const ok = envelopes.length && envelopes.every((e) => e && theirs.has(e.device_id) && publicKey(e.ephemeral_key)
-        && bytes(e.nonce, 12) && typeof e.ciphertext === "string" && B64.test(e.ciphertext) && e.ciphertext.length <= 4096);
+        && bytes(e.nonce, 12) && typeof e.ciphertext === "string" && B64.test(e.ciphertext) && e.ciphertext.length <= 4096
+        && (e.kem_ct == null || (kemCiphertext(e.kem_ct) && !!theirs.get(e.device_id))));
       if (!ok) throw fail(400, `${p.display_name} needs to open Marracat once before they can receive shares`, "no_devices");
       planned.push({ p, envelopes });
     }
     ensureProfile(db, req.viewer);
     const share = db.prepare("INSERT INTO shares(id,from_id,to_id,created_at) VALUES(?,?,?,?)");
-    const seal = db.prepare("INSERT INTO share_envelopes(share_id,device_id,ephemeral_key,nonce,ciphertext) VALUES(?,?,?,?,?)");
+    const seal = db.prepare("INSERT INTO share_envelopes(share_id,device_id,ephemeral_key,nonce,ciphertext,kem_ct) VALUES(?,?,?,?,?,?)");
     db.transaction(() => {
       for (const { p, envelopes } of planned) {
         const id = newID();
         share.run(id, me, p.user_id, now());
-        for (const e of envelopes) seal.run(id, e.device_id, e.ephemeral_key, e.nonce, e.ciphertext);
+        for (const e of envelopes) seal.run(id, e.device_id, e.ephemeral_key, e.nonce, e.ciphertext, e.kem_ct ?? null);
       }
     })();
     res.status(201).json({ sent: planned.map(({ p }) => publicProfile(p)) });
@@ -580,10 +615,10 @@ export function socialRoutes(app, db, { env = process.env, viewer = (req) => vie
   // asking. A device added after a share was sent has none for it.
   router.get("/shares", signedIn, (req, res) => {
     const me = req.viewer.id;
-    const device = db.prepare("SELECT id FROM devices WHERE id=? AND user_id=?").get(String(req.query.device || ""), me);
+    const device = db.prepare("SELECT id, kem_key FROM devices WHERE id=? AND user_id=?").get(String(req.query.device || ""), me);
     if (device) db.prepare("UPDATE devices SET last_seen=? WHERE id=?").run(now(), device.id);
     const blocked = blockedSet(db, me);
-    const rows = db.prepare(`SELECT s.*, p.handle, p.display_name, e.ephemeral_key, e.nonce, e.ciphertext
+    const rows = db.prepare(`SELECT s.*, p.handle, p.display_name, e.ephemeral_key, e.nonce, e.ciphertext, e.kem_ct
       FROM shares s JOIN profiles p ON p.user_id=s.from_id
       LEFT JOIN share_envelopes e ON e.share_id=s.id AND e.device_id=?
       WHERE s.to_id=? ORDER BY s.created_at DESC LIMIT 100`).all(device?.id ?? "", me).filter((s) => !blocked.has(s.from_id));
@@ -592,9 +627,13 @@ export function socialRoutes(app, db, { env = process.env, viewer = (req) => vie
       // oldest of more than ten): the client makes a new one and asks again,
       // rather than silently getting nothing it can open from now on.
       device_known: !!device,
+      // False until this device has published an ML-KEM key: a client that can
+      // make one does, and from then on is sent quantum-safe envelopes.
+      device_kem: !!device?.kem_key,
       shares: rows.map((s) => ({
         id: s.id, from: { handle: s.handle, name: s.display_name }, created_at: s.created_at, seen: !!s.seen_at,
-        envelope: s.ciphertext ? { ephemeral_key: s.ephemeral_key, nonce: s.nonce, ciphertext: s.ciphertext } : null,
+        envelope: s.ciphertext ? { ephemeral_key: s.ephemeral_key, nonce: s.nonce, ciphertext: s.ciphertext,
+          ...(s.kem_ct ? { kem_ct: s.kem_ct } : {}) } : null,
       })),
     });
   });

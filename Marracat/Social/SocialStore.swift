@@ -115,12 +115,44 @@ final class SocialStore {
 
     private func ensureDevice(for user: String) async {
         deviceAccount = user
-        if DeviceKey.load(for: user) != nil { return }
+        if let existing = DeviceKey.load(for: user) {
+            await publishKEMKey(existing, for: user)
+            return
+        }
         let key = P256.KeyAgreement.PrivateKey()
+        let kem = ShareCrypto.newKEMKey()      // nil below iOS 26: the phone is then sent version 1 shares
+        var body = ["public_key": key.publicKey.x963Representation.base64EncodedString()]
+        if let kem { body["kem_key"] = kem.publicKey }
         struct Registered: Decodable { let device_id: String }
-        guard let r: Registered = try? await get("devices", method: "POST",
-                                                  json: ["public_key": key.publicKey.x963Representation.base64EncodedString()]) else { return }
-        DeviceKey.save(key, deviceID: r.device_id, for: user)
+        guard let r: Registered = try? await get("devices", method: "POST", json: body) else { return }
+        DeviceKey.save(key, deviceID: r.device_id, for: user, kemSeed: kem?.seed, kemPublished: kem != nil)
+    }
+
+    /// Give a phone that registered before ML-KEM (or on an iOS without it) its
+    /// quantum-safe key. The seed is saved first and the public key sent second,
+    /// so the server never holds a key this phone has lost; a send that fails is
+    /// tried again on the next launch with the same seed.
+    private func publishKEMKey(_ device: (id: String, key: P256.KeyAgreement.PrivateKey, kemSeed: Data?, kemPublished: Bool), for user: String) async {
+        guard ShareCrypto.hasKEM, !device.kemPublished else { return }
+        let seed: Data, publicKey: String
+        if let saved = device.kemSeed, let again = ShareCrypto.kemPublicKey(seed: saved) {
+            (seed, publicKey) = (saved, again)
+        } else {
+            guard let made = ShareCrypto.newKEMKey() else { return }
+            (seed, publicKey) = (made.seed, made.publicKey)
+            DeviceKey.save(device.key, deviceID: device.id, for: user, kemSeed: seed, kemPublished: false)
+        }
+        do {
+            try await send("devices/\(device.id)/kem", method: "PUT", json: ["kem_key": publicKey])
+            DeviceKey.save(device.key, deviceID: device.id, for: user, kemSeed: seed, kemPublished: true)
+        } catch let refused as Refused where refused.status == 409 || refused.status == 404 {
+            // The server has another ML-KEM key for this device, or no such
+            // device: this phone could not open what would be sent to it. Start
+            // again with a fresh registration.
+            try? await send("devices/\(device.id)", method: "DELETE")
+            DeviceKey.remove(for: user)
+            await ensureDevice(for: user)
+        } catch {}
     }
 
     private func retireDevice() async {
@@ -216,7 +248,7 @@ final class SocialStore {
     func share(product: String, note: String, with handles: [String]) async throws -> (sent: [Profile], unreachable: [String]) {
         let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
         if let why = ContentFilter.refusal(trimmed) { throw Refused(status: 422, message: why, code: nil) }
-        struct Key: Decodable { let device_id: String; let public_key: String }
+        struct Key: Decodable { let device_id: String; let public_key: String; let kem_key: String? }
         struct Keys: Decodable { let keys: [String: [Key]] }
         let list = handles.map { Self.escape($0) }.joined(separator: ",")
         let keys: Keys = try await get("keys?handles=\(list)")
@@ -226,8 +258,11 @@ final class SocialStore {
             let devices = keys.keys[handle] ?? []
             guard !devices.isEmpty else { unreachable.append(handle); continue }
             let envelopes: [[String: Any]] = try devices.map { d in
-                let e = try ShareCrypto.seal(message, to: d.public_key)
-                return ["device_id": d.device_id, "ephemeral_key": e.ephemeral_key, "nonce": e.nonce, "ciphertext": e.ciphertext]
+                // A device that published an ML-KEM key gets a version 2 envelope.
+                let e = try ShareCrypto.seal(message, to: d.public_key, kemKey: d.kem_key)
+                var envelope: [String: Any] = ["device_id": d.device_id, "ephemeral_key": e.ephemeral_key, "nonce": e.nonce, "ciphertext": e.ciphertext]
+                if let kem = e.kem_ct { envelope["kem_ct"] = kem }
+                return envelope
             }
             messages.append(["to": handle, "envelopes": envelopes])
         }
@@ -255,7 +290,7 @@ final class SocialStore {
         }
         retriedDevice = false
         inbox = found.shares.map { s in
-            Received(share: s, message: s.envelope.flatMap { try? ShareCrypto.open($0, with: device.key) })
+            Received(share: s, message: s.envelope.flatMap { try? ShareCrypto.open($0, with: device.key, kemSeed: device.kemSeed) })
         }
         if found.shares.contains(where: { !$0.seen }) {
             try? await send("shares/seen", method: "POST", json: [:])

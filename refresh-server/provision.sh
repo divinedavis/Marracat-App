@@ -160,7 +160,7 @@ if [[ ! -d "$APP/Marracat/.git" && -f "$HOME_DIR/.ssh/id_github" ]]; then
 fi
 if [[ -d "$APP/Marracat/.git" ]]; then
     R="$APP/Marracat/refresh-server"
-    install -m 644 "$R/marracat-refresh.service" "$R/marracat-refresh-alert.service" "$R/marracat-refresh.timer" /etc/systemd/system/
+    install -m 644 "$R/marracat-refresh.service" "$R/marracat-refresh.timer" /etc/systemd/system/
     install -m 644 "$R/logrotate.conf" /etc/logrotate.d/marracat-refresh
     systemctl daemon-reload
     systemctl enable marracat-refresh.timer >/dev/null

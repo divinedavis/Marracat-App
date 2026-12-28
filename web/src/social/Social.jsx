@@ -6,7 +6,7 @@ import {
 import { imageURL, money } from "../catalog.js";
 import { track } from "../events.js";
 import { open as openEnvelope, sealForFriends } from "../e2ee.js";
-import { ensureDevice, replaceDevice, forgetDevice } from "../device-key.js";
+import { ensureDevice, replaceDevice, forgetDevice, kemSeedOf } from "../device-key.js";
 import { refusal } from "../../server/content-filter.js";
 
 // Comments, profiles, friends and end-to-end encrypted sharing for the
@@ -791,11 +791,13 @@ function Inbox({ social, productMap, brandMap, toast }) {
           await social.resetDevice();
           return;
         }
+        // Only a version 2 envelope needs this browser's ML-KEM seed.
+        const kemSeed = shares.some((s) => s.envelope?.kem_ct) ? await kemSeedOf(device) : undefined;
         const opened = await Promise.all(
           shares.map(async (s) => {
             if (!s.envelope) return { ...s, message: null };
             try {
-              return { ...s, message: await openEnvelope(device.privateKey, device.publicKey, s.envelope) };
+              return { ...s, message: await openEnvelope(device.privateKey, device.publicKey, s.envelope, kemSeed) };
             } catch {
               return { ...s, message: null, broken: true };
             }

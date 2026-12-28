@@ -4,8 +4,8 @@ import express from "express";
 import Database from "better-sqlite3";
 import { readFileSync } from "node:fs";
 import { createECDH } from "node:crypto";
-import { socialRoutes, deleteSocialData } from "../server/social.js";
-import { seal, open, toB64, generateDeviceKey, exportPublic, sealForFriends } from "../src/e2ee.js";
+import { socialRoutes, deleteSocialData, installSocialSchema } from "../server/social.js";
+import { seal, open, toB64, generateDeviceKey, exportPublic, sealForFriends, generateKemKey, isKemKey, KEM } from "../src/e2ee.js";
 import { refusal } from "../server/content-filter.js";
 
 const OWNER = "owner@example.test";
@@ -227,6 +227,142 @@ test("the encryption matches the shared test vector byte for byte", async () => 
   // One flipped bit and it won't open.
   const bad = Buffer.from(v.envelope.ciphertext, "base64"); bad[3] ^= 1;
   await assert.rejects(() => open(recipient, v.recipient_public, { ...v.envelope, ciphertext: bad.toString("base64") }));
+});
+
+// Well-formed base64 that is no key at all ("not a key"), for the refusals.
+const NOT_A_KEY = Buffer.from("not a key").toString("base64");
+
+// Version 2: the same share with a second, quantum-safe key agreement
+// (ML-KEM-768). The iPhone app's ShareCryptoTests open the same vector.
+async function p256(hex) {
+  const b64u = (b) => Buffer.from(b).toString("base64url");
+  const e = createECDH("prime256v1"); e.setPrivateKey(Buffer.from(hex, "hex"));
+  const p = e.getPublicKey(), C = { name: "ECDH", namedCurve: "P-256" };
+  const jwk = { kty: "EC", crv: "P-256", d: b64u(Buffer.from(hex, "hex")), x: b64u(p.subarray(1, 33)), y: b64u(p.subarray(33)) };
+  return { privateKey: await crypto.subtle.importKey("jwk", jwk, C, true, ["deriveBits"]), publicKey: await crypto.subtle.importKey("raw", p, C, true, []) };
+}
+
+test("version 2 matches its test vector, and opens what the iPhone's CryptoKit sealed", async () => {
+  const v = JSON.parse(readFileSync(new URL("./fixtures/share-vector-v2.json", import.meta.url)));
+  const seed = Buffer.from(v.kem_seed, "hex");
+  assert.equal(generateKemKey(new Uint8Array(seed)).publicKey, v.kem_public, "the ML-KEM key is the one that seed makes");
+  const sealed = await seal(v.recipient_public, v.message, {
+    ephemeral: await p256(v.ephemeral_private), nonce: Buffer.from(v.envelope.nonce, "base64"),
+    kemKey: v.kem_public, kemRandom: Buffer.from(v.kem_random, "hex"),
+  });
+  assert.deepEqual(sealed, v.envelope);
+  assert.equal(Buffer.from(sealed.kem_ct, "base64").length, KEM.ciphertext);
+  const recipient = (await p256(v.recipient_private)).privateKey;
+  assert.deepEqual(await open(recipient, v.recipient_public, v.envelope, seed), v.message);
+  // Sealed once by CryptoKit (MLKEM768 + P256) on a Mac, for the same keys.
+  const fromApple = JSON.parse(readFileSync(new URL("./fixtures/share-from-cryptokit-v2.json", import.meta.url)));
+  assert.deepEqual(await open(recipient, v.recipient_public, fromApple, seed), v.message);
+});
+
+test("a version 2 share needs both keys: neither half alone opens it", async () => {
+  const v = JSON.parse(readFileSync(new URL("./fixtures/share-vector-v2.json", import.meta.url)));
+  const seed = Buffer.from(v.kem_seed, "hex");
+  const recipient = (await p256(v.recipient_private)).privateKey;
+  // No ML-KEM seed, or another device's: refused.
+  await assert.rejects(() => open(recipient, v.recipient_public, v.envelope));
+  await assert.rejects(() => open(recipient, v.recipient_public, v.envelope, generateKemKey().seed));
+  // The right ML-KEM seed with another device's P-256 key: refused.
+  const other = await generateDeviceKey(), otherPublic = await exportPublic(other.publicKey);
+  await assert.rejects(() => open(other.privateKey, otherPublic, v.envelope, seed));
+  // The ML-KEM ciphertext is part of the key: one flipped bit and it won't open,
+  // and it cannot be stripped to pass the envelope off as version 1.
+  const ct = Buffer.from(v.envelope.kem_ct, "base64"); ct[100] ^= 1;
+  await assert.rejects(() => open(recipient, v.recipient_public, { ...v.envelope, kem_ct: ct.toString("base64") }, seed));
+  const { kem_ct, ...stripped } = v.envelope;
+  await assert.rejects(() => open(recipient, v.recipient_public, stripped, seed));
+  // A version 1 envelope still opens on a device that has an ML-KEM key.
+  const v1 = JSON.parse(readFileSync(new URL("./fixtures/share-vector.json", import.meta.url)));
+  assert.deepEqual(await open(recipient, v1.recipient_public, v1.envelope, seed), v1.message);
+  // A malformed ML-KEM key is refused before anything is sealed.
+  assert.equal(isKemKey(NOT_A_KEY), false);
+  await assert.rejects(() => seal(v.recipient_public, v.message, { kemKey: NOT_A_KEY }));
+});
+
+test("devices publish an ML-KEM key, new or old, and shares to them are quantum-safe", async (t) => {
+  const { call, agree, handle, db } = await fixture(t);
+  await agree("alice"); await agree("bob");
+  const a = await handle("alice"), b = await handle("bob");
+  await call("alice", `users/${b}/friend`, {}); await call("bob", `users/${a}/friend`, {});
+  // Bob's new phone registers both keys at once; his old laptop registered before ML-KEM.
+  const phone = await generateDeviceKey(), phoneKem = generateKemKey();
+  const laptop = await generateDeviceKey(), laptopKem = generateKemKey();
+  const phoneID = (await call("bob", "devices", { public_key: await exportPublic(phone.publicKey), kem_key: phoneKem.publicKey })).data.device_id;
+  const laptopID = (await call("bob", "devices", { public_key: await exportPublic(laptop.publicKey) })).data.device_id;
+  assert.equal((await call("bob", "devices", { public_key: await exportPublic(phone.publicKey), kem_key: NOT_A_KEY })).status, 400);
+  assert.equal((await call("bob", `shares?device=${phoneID}`)).data.device_kem, true);
+  assert.equal((await call("bob", `shares?device=${laptopID}`)).data.device_kem, false);
+
+  const message = { product_id: "koba-skincare-123", note: "For your wash day" };
+  const keys = (await call("alice", `keys?handles=${b}`)).data.keys;
+  const { messages } = await sealForFriends(keys, [b], message);
+  const byDevice = Object.fromEntries(messages[0].envelopes.map((e) => [e.device_id, e]));
+  assert.ok(byDevice[phoneID].kem_ct, "the phone has an ML-KEM key, so its envelope is version 2");
+  assert.equal(byDevice[laptopID].kem_ct, undefined, "the laptop has none yet, so it is still sent version 1");
+  assert.equal((await call("alice", "shares", { messages })).status, 201);
+  const stored = JSON.stringify(db.prepare("SELECT * FROM share_envelopes").all());
+  assert.ok(!stored.includes("koba") && !stored.includes("wash day"));
+  const fromPhone = (await call("bob", `shares?device=${phoneID}`)).data.shares[0].envelope;
+  const phonePublic = await exportPublic(phone.publicKey);
+  assert.deepEqual(await open(phone.privateKey, phonePublic, fromPhone, phoneKem.seed), message);
+  await assert.rejects(() => open(phone.privateKey, phonePublic, fromPhone), "not without the ML-KEM seed");
+  const fromLaptop = (await call("bob", `shares?device=${laptopID}`)).data.shares[0].envelope;
+  assert.equal(fromLaptop.kem_ct, undefined);
+  assert.deepEqual(await open(laptop.privateKey, await exportPublic(laptop.publicKey), fromLaptop), message);
+
+  // The laptop updates and adds its key: only its owner can, and only once.
+  assert.equal((await call("alice", `devices/${laptopID}/kem`, { kem_key: laptopKem.publicKey }, "PUT")).status, 404);
+  assert.equal((await call("bob", `devices/${laptopID}/kem`, { kem_key: NOT_A_KEY }, "PUT")).status, 400);
+  assert.equal((await call("bob", `devices/${laptopID}/kem`, { kem_key: laptopKem.publicKey }, "PUT")).status, 204);
+  assert.equal((await call("bob", `devices/${laptopID}/kem`, { kem_key: laptopKem.publicKey }, "PUT")).status, 204, "sending the same key again is fine");
+  assert.equal((await call("bob", `devices/${laptopID}/kem`, { kem_key: generateKemKey().publicKey }, "PUT")).status, 409, "a key is never replaced");
+  const again = await sealForFriends((await call("alice", `keys?handles=${b}`)).data.keys, [b], message);
+  assert.ok(again.messages[0].envelopes.every((e) => e.kem_ct), "now both of Bob's devices get version 2");
+
+  // The server refuses an ML-KEM ciphertext of the wrong size, and one for a device with no ML-KEM key.
+  const cara = await generateDeviceKey();
+  await agree("cara"); const c = await handle("cara");
+  await call("alice", `users/${c}/friend`, {}); await call("cara", `users/${a}/friend`, {});
+  const caraID = (await call("cara", "devices", { public_key: await exportPublic(cara.publicKey) })).data.device_id;
+  const good = await seal(await exportPublic(cara.publicKey), message, { kemKey: phoneKem.publicKey });
+  assert.equal((await call("alice", "shares", { messages: [{ to: c, envelopes: [{ device_id: caraID, ...good }] }] })).status, 400);
+  const short = { ...byDevice[phoneID], kem_ct: byDevice[phoneID].kem_ct.slice(0, 100) };
+  assert.equal((await call("alice", "shares", { messages: [{ to: b, envelopes: [short] }] })).status, 400);
+});
+
+test("a share to twenty friends with ten devices each fits in one request", async (t) => {
+  const { call, agree, handle, db } = await fixture(t);
+  await agree("alice"); await agree("bob");
+  const a = await handle("alice"), b = await handle("bob");
+  await call("alice", `users/${b}/friend`, {}); await call("bob", `users/${a}/friend`, {});
+  const devices = [];
+  for (let i = 0; i < 10; i++) {
+    const k = await generateDeviceKey();
+    devices.push((await call("bob", "devices", { public_key: await exportPublic(k.publicKey), kem_key: generateKemKey().publicKey })).data.device_id);
+  }
+  const keys = (await call("alice", `keys?handles=${b}`)).data.keys;
+  const { messages } = await sealForFriends(keys, [b], { product_id: "p1", note: "x".repeat(280) });
+  assert.equal(messages[0].envelopes.length, 10);
+  // The size of twenty such messages, the most one request may carry.
+  assert.ok(JSON.stringify({ messages: Array(20).fill(messages[0]) }).length < 512 * 1024);
+  assert.equal((await call("alice", "shares", { messages })).status, 201);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM share_envelopes WHERE kem_ct IS NOT NULL").get().n, 10);
+});
+
+test("a database made before ML-KEM gains the two columns and keeps its rows", () => {
+  const db = new Database(":memory:");
+  db.exec(`CREATE TABLE devices (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, public_key TEXT NOT NULL, created_at INTEGER NOT NULL, last_seen INTEGER NOT NULL);
+    CREATE TABLE share_envelopes (share_id TEXT NOT NULL, device_id TEXT NOT NULL, ephemeral_key TEXT NOT NULL, nonce TEXT NOT NULL, ciphertext TEXT NOT NULL, PRIMARY KEY(share_id, device_id));
+    INSERT INTO devices VALUES('d1','u1','key',1,1);`);
+  installSocialSchema(db);
+  installSocialSchema(db);     // and it is safe to run again
+  assert.deepEqual(db.prepare("SELECT id, public_key, kem_key FROM devices").all(), [{ id: "d1", public_key: "key", kem_key: null }]);
+  assert.ok(db.prepare("PRAGMA table_info(share_envelopes)").all().some((c) => c.name === "kem_ct"));
+  db.close();
 });
 
 test("shares are sealed per device, only friends can receive them, and the server never sees the product", async (t) => {

@@ -41,7 +41,7 @@ PIPELINE_PATHS=(scripts/ship.sh scripts/daily_ship.sh scripts/smoke_test.sh scri
                 scripts/ship_summary.py scripts/catalog_freshness.py scripts/pull_catalog.sh
                 scripts/publish_catalog.sh scripts/perf_gate.py scripts/perf_ceilings.json
                 scripts/flaky_tests.py scripts/coverage_gate.py scripts/ram_guard.sh
-                scripts/build_lock.sh scripts/wait_sim_quiet.sh scripts/next_version.py)
+                scripts/build_lock.sh scripts/wait_sim_quiet.sh scripts/next_version.py scripts/xcode27.sh)
 DRY=0; [[ "${1:-}" == "--dry-run" ]] && DRY=1
 mkdir -p build
 

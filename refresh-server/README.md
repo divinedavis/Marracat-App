@@ -11,7 +11,7 @@ and the App Store downloads job (the ASC key stays off servers).
 | Checkout | `/opt/marracat-refresh/Marracat` (the user's; GitHub key read-only, never commits) |
 | Python / Node | `/opt/marracat-refresh/venv` (uv, Python 3.14, `requirements.txt`), `/usr/local/bin/node` (= marracat.com's) |
 | Secrets | `/etc/marracat-refresh/` 0750 root:marracat-refresh: `refresh.env` (TYPESAFE_API_KEY), `smtp.json` (alert mailbox) — 0640, never in git. The Ed25519 catalog key is not here (2026-11-12): it is `/etc/marracat-signer/catalog-signing.key`, 0440 root:marracat-signer, and the refresh asks `marracat-signer.socket` for each signature (`signer/`), so the process that reads a thousand outside stores can't read the key |
-| Units | `marracat-refresh.timer` -> `marracat-refresh.service` (-> `marracat-refresh-alert.service` on failure) |
+| Units | `marracat-refresh.timer` -> `marracat-refresh.service` (no email on failure since 2026-12-28; the Mac's 9 AM run reads refresh.log) |
 | Log | `/var/log/marracat-refresh/refresh.log` (logrotate weekly, 8 kept) |
 
 ## What runs where
@@ -75,7 +75,7 @@ systemctl start --no-block marracat-refresh       # a full run now (~1.5 h)
 tail -f /var/log/marracat-refresh/refresh.log
 systemctl list-timers marracat-refresh.timer       # next run
 systemctl status marracat-refresh                  # last result
-journalctl -u marracat-refresh -u marracat-refresh-alert -n 50
+journalctl -u marracat-refresh -n 50
 ```
 
 Don't start a Mac full refresh or a ship's publish while a droplet run is

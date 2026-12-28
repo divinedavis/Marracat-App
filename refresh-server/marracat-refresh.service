@@ -5,7 +5,6 @@
 Description=Marracat catalog refresh
 Wants=network-online.target
 After=network-online.target
-OnFailure=marracat-refresh-alert.service
 
 [Service]
 Type=oneshot
@@ -17,7 +16,7 @@ Environment=PATH=/opt/marracat-refresh/venv/bin:/usr/local/bin:/usr/bin:/bin
 Environment=CATALOG_TARGET=receiver
 Environment=PUBLISH_SSH=marracat-pub@10.108.0.3
 Environment=MARRACAT_EXCHANGE=/var/lib/marracat-refresh/exchange
-Environment=MARRACAT_ALERTS=email
+Environment=MARRACAT_ALERTS=log
 # The catalog key is not this service's to read (2026-11-12): it asks the
 # signer, its own user, for each signature (refresh-server/signer/).
 Environment=MARRACAT_SIGN_SOCKET=/run/marracat-signer.sock

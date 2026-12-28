@@ -8,6 +8,8 @@
 #                                        products (test-without-building)
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# shellcheck disable=SC1091
+source scripts/xcode27.sh
 
 UDID="${SIM_UDID:-$(xcrun simctl list devices available | awk -F'[()]' '/iPhone 17 Pro \(/ {print $2; exit}')}"
 BUNDLE=com.divinedavis.marracat

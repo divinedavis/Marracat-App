@@ -25,9 +25,14 @@ async function signIn(context, baseURL, id, name, email) {
   await context.addCookies([{ name: COOKIE, value, domain: url.hostname, path: "/", httpOnly: true, sameSite: "Lax" }]);
 }
 
+// The product is picked inside the page. Handing the whole catalog back to the
+// test (112 MB at 200,000 products) kills the page: "Execution context was
+// destroyed". That broke every test here once the catalog grew.
 async function anyProductID(page) {
-  const catalog = await page.evaluate(async () => (await fetch("/api/catalog?v=3")).json());
-  return catalog.products.find((p) => p.available && p.images?.length).id;
+  return page.evaluate(async () => {
+    const catalog = await (await fetch("/api/catalog?v=3")).json();
+    return catalog.products.find((p) => p.available && p.images?.length).id;
+  });
 }
 
 test("signed out: product page shows comments and a sign-in prompt", async ({ page }) => {
@@ -155,10 +160,17 @@ test.describe("signed in", () => {
 
     // The server holds nothing readable.
     const db = new Database(path.join(DATA, "marracat.sqlite"), { readonly: true });
-    const stored = JSON.stringify(db.prepare("SELECT * FROM share_envelopes").all());
+    const envelopes = db.prepare("SELECT * FROM share_envelopes").all();
+    const stored = JSON.stringify(envelopes);
+    const withoutKem = db.prepare("SELECT COUNT(*) n FROM devices WHERE kem_key IS NULL").get().n;
     db.close();
     expect(stored).not.toContain("wash day");
     expect(stored).not.toContain(id);
+    // Both browsers published an ML-KEM key, so the share is version 2: its
+    // key needs the quantum-safe secret as well as the P-256 one.
+    expect(withoutKem).toBe(0);
+    expect(envelopes.length).toBeGreaterThan(0);
+    for (const e of envelopes) expect(Buffer.from(e.kem_ct, "base64").length).toBe(1088);
 
     // Bob's browser opens it.
     await bob.reload();

@@ -11,8 +11,9 @@
 #   CATALOG_TARGET=receiver   publish through the least-privilege receiver on
 #                             167.71 (scripts/publish_catalog.sh, then
 #                             scripts/publish_web_data.sh: data only, no code)
-#   MARRACAT_ALERTS=email     warnings are emailed (refresh-server/notify.py);
-#                             a failed run is emailed by the unit's OnFailure
+#   MARRACAT_ALERTS=log       warnings and failures go to the log only (owner,
+#                             2026-12-28: the emails landed in Gmail's spam);
+#                             the Mac's 9 AM run reads every run's result there
 # Run by hand on the Mac (the fallback if the droplet is down) it publishes as
 # root the old way and deploys the committed website with web/deploy.sh; follow
 # it with scripts/refresh_ml.sh.
@@ -45,16 +46,17 @@ mkdir -p build
 
 notify() {
     echo "$(date '+%F %T') catalog refresh: $1"
-    if [[ "${MARRACAT_ALERTS:-}" == email ]]; then
-        python3 refresh-server/notify.py "Marracat catalog refresh: $1" "$2" || echo "(alert email failed)"
+    if [[ -n "${MARRACAT_ALERTS:-}" ]]; then
+        echo "alert logged: $1"
+        [[ -z "$2" ]] || echo "   $2"
     else
         osascript -e "display notification \"$1 (see build/catalog-refresh.log)\" with title \"Marracat catalog refresh\"" 2>/dev/null || true
     fi
 }
-# A step that stops the run. On the droplet the unit's OnFailure emails the
-# log tail (one email, not two), so this only says where it stopped.
+# A step that stops the run. The morning run looks for this exact line
+# (infra repo, scripts/morning_fix/refresh_runs.py).
 fail() {
-    if [[ "${MARRACAT_ALERTS:-}" == email ]]; then echo "$(date '+%F %T') catalog refresh: FAILED at: $1"
+    if [[ -n "${MARRACAT_ALERTS:-}" ]]; then echo "$(date '+%F %T') catalog refresh: FAILED at: $1"
     else notify "FAILED at: $1" ""; fi
     exit 1
 }

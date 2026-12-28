@@ -7,6 +7,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 # shellcheck disable=SC1091
+source scripts/xcode27.sh
+# shellcheck disable=SC1091
 source scripts/build_lock.sh
 build_lock_take "Marracat test_affected.sh"
 SIM_UDID="${SIM_UDID:-5A719729-4195-4CA3-85C4-BD578509470D}"

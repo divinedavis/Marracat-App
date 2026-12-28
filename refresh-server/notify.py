@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Email the owner about the catalog refresh droplet (failure alerts).
+"""Email the owner from the catalog refresh droplet: database backup trouble only.
+The catalog refresh itself stopped emailing on 2026-12-28 (its log is read daily).
 
-    notify.py "<subject>" "<body>"            # from scripts/refresh_catalog.sh
-    notify.py --failed-unit marracat-refresh  # the unit's OnFailure: last 60 log lines
+    notify.py "<subject>" "<body>"            # from backup/marracat-db-archive.sh
 
 SMTP login from MARRACAT_SMTP (default /etc/marracat-refresh/smtp.json, the
 same shape as the Mac's ~/.config/marracat/smtp.json: host, port, user,
@@ -18,14 +18,12 @@ import os
 import pathlib
 import smtplib
 import ssl
-import subprocess
 import sys
 import time
 from email.message import EmailMessage
 
 SMTP_FILE = pathlib.Path(os.environ.get("MARRACAT_SMTP", "/etc/marracat-refresh/smtp.json"))
 STATE = pathlib.Path(os.environ.get("MARRACAT_ALERT_STATE", "/var/lib/marracat-refresh/alerts"))
-LOG = pathlib.Path(os.environ.get("MARRACAT_REFRESH_LOG", "/var/log/marracat-refresh/refresh.log"))
 TO = os.environ.get("MARRACAT_OWNER_EMAIL", "divinejdavis@gmail.com")
 QUIET_SECONDS = 3600
 
@@ -51,13 +49,6 @@ def recently_sent(subject: str, now: float | None = None) -> bool:
     return False
 
 
-def log_tail(n: int = 60) -> str:
-    try:
-        return "\n".join(LOG.read_text(errors="replace").splitlines()[-n:])
-    except OSError as e:
-        return f"(no log: {e})"
-
-
 def send(subject: str, body: str) -> None:
     if recently_sent(subject):
         print(f"alert suppressed (sent within the hour): {subject}")
@@ -70,13 +61,6 @@ def send(subject: str, body: str) -> None:
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) == 2 and argv[0] == "--failed-unit":
-        host = subprocess.run(["hostname"], capture_output=True, text=True).stdout.strip()
-        send(f"Marracat catalog refresh FAILED on {host}",
-             f"{argv[1]} failed. Last lines of {LOG}:\n\n{log_tail()}\n\n"
-             f"More: ssh root@104.236.122.134 journalctl -u {argv[1]} -n 200\n"
-             "The app and marracat.com keep serving the last good catalog.")
-        return 0
     if len(argv) != 2:
         print(__doc__, file=sys.stderr)
         return 2
