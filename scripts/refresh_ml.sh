@@ -75,7 +75,15 @@ elif [[ $photo_rc -ne 0 ]]; then notify "photo category check failed (continuing
 step "sending photo outputs to the droplet"
 # Real rsync (Homebrew's, unlinked; see scripts/pull_catalog.sh): rrsync
 # refuses macOS's openrsync.
-/opt/homebrew/opt/rsync/bin/rsync -t -z -e "ssh -i $KEY -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=20" \
+# No -t, and -I (send even when nothing changed): the droplet reads each
+# file's date as "when the Mac last sent it" and emails "photo outputs are
+# over 3 days old" past three days. With the Mac's own dates kept, a
+# photo_moves.json that had no new move for three days (the safety cap held
+# every night's moves from 2026-12-16) tripped that alert at every refresh,
+# eight emails a day, though this job ran and sent every night. Without -I
+# rsync skips a file whose size and date already match, and the date on the
+# droplet never moves.
+/opt/homebrew/opt/rsync/bin/rsync -I -z -e "ssh -i $KEY -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=20" \
     catalog/photo_moves.json catalog/.cache/photo_roles.json "$HOST:in/" \
     || notify "could not send photo outputs to the droplet (continuing)"
 step "website cut-outs"

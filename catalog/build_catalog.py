@@ -399,6 +399,54 @@ def fetch_json(url, attempts=3):
 FETCH_TROUBLE: dict[str, bool] = {}
 EMPTY_RETRY_WAIT = 20
 
+# How long a store that has stopped answering keeps last run's products.
+# "Briefly unreachable" had no end: on 2026-12-27 fourteen brands (331
+# products) were still on the shelf whose stores had been closed, unpaid or
+# moved off their domain for up to seven weeks, each product with a Buy button
+# that led nowhere. Past this many days of silence a brand comes off the shelf
+# like a locked or unpaid one; it stays in brands.json and is back the first
+# run its store answers.
+CARRY_DAYS = 7
+SILENT = CACHE / "silent_stores.json"
+
+
+def silent_days(silent, considered, now=None, path=None):
+    """Whole days each brand in `silent` (nothing fetched this run because its
+    store did not answer) has gone without answering.
+
+    `path` remembers when each brand's silence began. A brand in `considered`
+    (every brand this run fetched for) that is not silent has answered and is
+    forgotten, so its count starts from nothing next time; brands this run
+    did not look at (an --only build) keep their dates. An unreadable file
+    starts every count again, which only keeps products longer."""
+    path = path or SILENT
+    now = now or datetime.now(timezone.utc)
+    try:
+        began = json.loads(path.read_text())
+        if not isinstance(began, dict):
+            began = {}
+    except (OSError, ValueError):
+        began = {}
+    began = {b: t for b, t in began.items() if b in silent or b not in considered}
+    days = {}
+    for b in sorted(silent):
+        try:
+            since = datetime.fromisoformat(began[b])
+            if since.tzinfo is None:  # a date typed in by hand
+                since = since.replace(tzinfo=timezone.utc)
+        except (KeyError, TypeError, ValueError):
+            since = now
+        began[b] = since.isoformat()
+        days[b] = max((now - since).days, 0)
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".json.new")
+        tmp.write_text(json.dumps(began, indent=1, sort_keys=True))
+        tmp.replace(path)
+    except OSError as e:  # never fail a forty-minute build over a note
+        print(f"  ! could not write {path.name}: {e}", file=sys.stderr)
+    return days
+
 
 def fetch_store(domain):
     """All products from one store, newest pages first, capped at MAX_PAGES."""
@@ -1330,12 +1378,16 @@ def main():
         # Only the unreachable stores' products are read back, one at a time
         # (catalog_io.products_of_brands): the whole previous catalog beside
         # this one ran the refresh server out of memory on 2026-11-12.
-        had, sold_before = products_of_brands(OUT, {b["id"] for b in missing if FETCH_TROUBLE.get(b["domain"])})
+        # ...for CARRY_DAYS. A store silent for longer is treated as closed.
+        silent = silent_days({b["id"] for b in missing if FETCH_TROUBLE.get(b["domain"])}, {b["id"] for b in brands})
+        had, sold_before = products_of_brands(OUT, {b for b, days in silent.items() if days < CARRY_DAYS})
         rescued = 0
         for b in missing:
             if b["id"] not in sold_before:
                 continue
-            if FETCH_TROUBLE.get(b["domain"]):
+            if silent.get(b["id"], 0) >= CARRY_DAYS:
+                print(f"  dropped {b['id']}: {b['domain']} has not answered for {silent[b['id']]} days", file=sys.stderr)
+            elif FETCH_TROUBLE.get(b["domain"]):
                 catalog["products"].extend(had[b["id"]])
                 rescued += len(had[b["id"]])
                 # Its brand entry too: the brand list was made before the

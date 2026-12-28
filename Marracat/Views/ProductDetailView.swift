@@ -874,12 +874,21 @@ private struct ProductGallery: View {
                         // scrolling back up (or reaching the top) brings Share
                         // and Save back (owner, 2026-12-09: "when a user is
                         // scrolling down the pill should minimize").
-                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .scrollView).minY } action: { y in
+                        .onGeometryChange(for: CGRect.self) { $0.frame(in: .scrollView) } action: { column in
+                            let y = column.minY
                             guard settled else { return }
                             guard let last = lastY else { lastY = y; return }
                             let moved = y - last
                             if y >= -5 { setMinimized(false); lastY = y; return }
                             guard abs(moved) > 8 else { return }
+                            // With the column's end above the bottom of the
+                            // screen the movement is the rubber band, not the
+                            // shopper: a flick to the last photo springs back
+                            // a little, and that used to count as scrolling
+                            // up, so on a product with two or three photos
+                            // the bar shrank and popped straight back
+                            // (found by the full suite, 2026-12-27).
+                            guard column.maxY > box.size.height + 1 else { lastY = y; return }
                             setMinimized(moved < 0)
                             lastY = y
                         }

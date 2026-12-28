@@ -2057,6 +2057,7 @@ final class MarracatUITests2: MarracatUITestCase {
             sleep(1)
             XCTAssertTrue(any("productGallery").appears(timeout: 3),
                           "a swipe down from below the top closed the gallery")
+            XCTAssertTrue(any("galleryShare").appears(timeout: 3), "scrolling back up should bring Share and Save back")
             any("closeGallery").tap()
         } else {
             // The photos fit on screen (the catalog's first corset had two on
