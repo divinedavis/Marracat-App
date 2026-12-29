@@ -65,7 +65,15 @@ if [[ ! -f Marracat/Resources/catalog.json ]]; then
   echo "  fetch: curl -s --compressed https://marracat.com/catalog-v2.json -o Marracat/Resources/catalog.json" >&2
   exit 1
 fi
-[[ -d web/node_modules ]] || (cd web && npm ci --no-fund --silent)
+# Reinstall when what is installed no longer matches package-lock.json (a
+# pull or merge moved a package): the tests would otherwise run against the
+# old packages and fail, or pass, for the wrong reason. `npm ls` is the check
+# (about a second). No install script runs except better-sqlite3's own build,
+# as on the refresh droplet (refresh-server/update_checkout.sh).
+if [[ ! -d web/node_modules ]] || ! (cd web && npm ls --silent >/dev/null 2>&1); then
+  echo "web/node_modules does not match package-lock.json; installing"
+  (cd web && npm ci --ignore-scripts --no-fund --no-audit --silent && npm rebuild better-sqlite3 --no-fund --no-audit --silent)
+fi
 # Node's default heap is sized to the machine: about 1.8 GB on the 4 GB
 # refresh droplet, where tests/home.test.js ran out of memory on the
 # 348 MB catalog and stopped every refresh from 2026-10-22 to 10-31. Room

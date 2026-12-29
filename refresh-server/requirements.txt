@@ -2,6 +2,10 @@
 # the Mac's venvs run the same scripts with. Python 3.14 (uv).
 cryptography==50.0.1
 numpy==2.5.3
+# Pillow GHSA-rr9w-vmjp-9cg9 (ImageMath integer divide/modulo crash) has no
+# fixed release as of 13.0.0. Nothing in this repo imports ImageMath, and no
+# other Pillow module does; scripts/test_dependency_guards.py keeps that true.
+# Move the pin when a fixed release ships.
 pillow==13.0.0
 requests==2.34.2
 typesafe-sdk==0.7.0
