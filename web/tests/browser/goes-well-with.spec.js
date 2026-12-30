@@ -9,8 +9,14 @@ async function catalog(request) {
 test("a product page shows Goes well with from the endpoint, and counts the row", async ({ page, request }) => {
   const c = await catalog(request);
   const live = c.products.filter((p) => p.available && p.images?.length);
-  const [p, ...others] = live;
-  const picks = others.slice(0, 5).map((x) => x.id);
+  const [p] = live;
+  // Picks from another brand and another department: the row leaves out what
+  // "Top picks in <aisle>" (same department) and "More from <brand>" already
+  // show, so the next five products in the catalog fail whenever they are the
+  // same brand's (2026-12-29: PX Studio's 89 products led the live catalog,
+  // all five picks were in "More from", and the row rightly stayed hidden).
+  const picks = live.filter((x) => x.brand !== p.brand && x.category !== p.category).slice(0, 5).map((x) => x.id);
+  expect(picks).toHaveLength(5);
   await page.route(`**/api/products/${encodeURIComponent(p.id)}/complements`, (r) =>
     r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ products: picks, source: "shopify", intent: "related", items: [] }) }));
   const events = [];
