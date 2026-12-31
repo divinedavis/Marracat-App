@@ -25,6 +25,27 @@ export function placeToAddress(place) {
   };
 }
 
+/// The tokens MapKit asks for after its first. MapKit calls its callback many
+/// times in the same moment on a page left open (14 at once from a checkout
+/// tab open overnight, 2026-12-30, against the route's limit of 20 a minute),
+/// so one request answers every caller that arrives while it is in flight.
+/// A request that fails (the phone woke before its network did) or is refused
+/// answers null: the caller hands MapKit nothing instead of an error page as
+/// a token, and MapKit asks again the next time it needs one.
+export function tokenSource(get = () => fetch("/api/mapkit-token")) {
+  let pending = null;
+  return () => {
+    pending ||= Promise.resolve()
+      .then(get)
+      .then((r) => (r.ok ? r.text() : null))
+      .catch(() => null)
+      .finally(() => {
+        pending = null;
+      });
+    return pending;
+  };
+}
+
 /// Loads MapKit once; resolves to a mapkit.Search, or null when maps are off.
 export function loadSearch() {
   if (ready) return ready;
@@ -42,6 +63,7 @@ export function loadSearch() {
     });
     const mk = window.mapkit;
     let token = first;
+    const fresh = tokenSource();
     mk.init({
       // The first token is the probe's; later ones (every 30 minutes) are fresh.
       authorizationCallback: (done) => {
@@ -50,7 +72,7 @@ export function loadSearch() {
           token = null;
           return;
         }
-        fetch("/api/mapkit-token").then((r) => r.text()).then(done);
+        fresh().then((next) => next && done(next));
       },
       language: "en-US",
     });
