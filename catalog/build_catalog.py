@@ -42,6 +42,16 @@ REPORT = ROOT / "catalog" / "report.md"
 
 UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 "
       "(KHTML, like Gecko) Version/17.0 Safari/605.1.15")
+# What a Shopify store's JSON feeds (products.json, meta.json) are asked as:
+# the catalog builder under its own name. On 2026-12-31 Shopify's edge began
+# answering the Safari name above, sent over Python's connection, with a bot
+# challenge page ("Verifying your connection...", 403) on every store, run
+# after run: 1,700 stores a run kept yesterday's products and prices. A
+# client that says plainly what it is gets the feed (checked on 60 stores).
+# If this name is ever refused too, that is the stores' platform saying no:
+# the products are carried (see passing_trouble) and the owner decides what
+# comes next. Do not answer a refusal by dressing the request up as a browser.
+FEED_UA = "Marracat-catalog-builder/1.0 (+https://marracat.com)"
 PAGE_SIZE = 250
 WOO_PAGE_SIZE = 100
 # Up to 4,000 products a store (owner, 2026-10-02). At 1,000 (four pages) 15
@@ -353,21 +363,48 @@ def placed(pin, product, brand, handle):
     return pin
 
 
-def fetch_curl(url):
+def fetch_curl(url, ua=UA):
     """Same GET over curl. Some stores' bot protection answers urllib with a
     permanent 429 while serving curl fine — the difference is HTTP/2, which
-    urllib doesn't speak. Measured 2026-09-22 on thirteen stores at once."""
-    out = subprocess.run(["curl", "-sSL", "--max-time", "30", "-A", UA,
-                          "-H", "Accept: application/json", url],
+    urllib doesn't speak. Measured 2026-09-22 on thirteen stores at once.
+
+    A refusal is a refusal here too. curl hands back an error's body like any
+    other, and Shopify's 429 comes with a JSON body ({"errors": [...]}): read
+    as an answer, that was "a store with no products" 1,700 times a run from
+    2026-12-31, each asked again 20 seconds later."""
+    out = subprocess.run(["curl", "-sSL", "--max-time", "30", "-A", ua,
+                          "-H", "Accept: application/json",
+                          "-w", "\n%{http_code}", url],
                          capture_output=True, text=True)
     if out.returncode != 0:
         raise OSError(f"curl failed: {out.stderr.strip()[:120]}")
-    return json.loads(out.stdout)
+    body, _, status = out.stdout.rpartition("\n")
+    code = int(status) if status.strip().isdigit() else 0
+    if code >= 400:
+        raise urllib.error.HTTPError(url, code, f"curl was answered {code}", None, None)
+    return json.loads(body)
 
 
-def fetch_json(url, attempts=3):
+def challenged(e):
+    """True when a failed fetch was a bot challenge from the store's edge
+    (Cloudflare marks the page `cf-mitigated: challenge`), not the store's
+    own answer."""
+    return (getattr(e, "headers", None) or {}).get("Cf-Mitigated") == "challenge"
+
+
+def passing_trouble(e):
+    """True when a failed fetch says nothing about the store itself, so the
+    brand keeps last run's products: no answer at all, a rate limit, a server
+    error, or a bot challenge. A challenge arrives as 403, the same number a
+    locked store gives; without this, the day the edge challenges every store
+    would read as every store having closed."""
+    code = getattr(e, "code", None)
+    return code in (None, 429) or (code is not None and code >= 500) or challenged(e)
+
+
+def fetch_json(url, attempts=3, ua=UA):
     """GET JSON, backing off on 429/5xx (stores throw transient 503s)."""
-    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json"})
+    req = urllib.request.Request(url, headers={"User-Agent": ua, "Accept": "application/json"})
     for attempt in range(attempts):
         try:
             with urllib.request.urlopen(req, timeout=30) as r:
@@ -375,7 +412,7 @@ def fetch_json(url, attempts=3):
         except urllib.error.HTTPError as e:
             if e.code in (429, 403):
                 try:
-                    return fetch_curl(url)
+                    return fetch_curl(url, ua)
                 except (OSError, json.JSONDecodeError):
                     pass
             if e.code not in (429, 500, 502, 503, 504) or attempt == attempts - 1:
@@ -454,14 +491,13 @@ def fetch_store(domain):
     for page in range(1, MAX_PAGES + 1):
         url = f"https://{domain}/products.json?limit={PAGE_SIZE}&page={page}"
         try:
-            batch = fetch_json(url).get("products", [])
+            batch = fetch_json(url, ua=FEED_UA).get("products", [])
         # ConnectionResetError and friends are OSErrors that never reach
         # urllib's URLError wrapper, so one store dropping the connection
         # used to kill a forty-minute build on its last page.
         except (OSError, json.JSONDecodeError) as e:
-            print(f"  ! {url}: {e}", file=sys.stderr)
-            code = getattr(e, "code", None)
-            FETCH_TROUBLE[domain] = code in (None, 429) or (code is not None and code >= 500)
+            print(f"  ! {url}: {e}{' (bot challenge, not the store)' if challenged(e) else ''}", file=sys.stderr)
+            FETCH_TROUBLE[domain] = passing_trouble(e)
             break
         if page == 1 and not batch:
             # A busy store can answer 200 with no products: four brands with
@@ -471,7 +507,7 @@ def fetch_store(domain):
             # keeps last run's products.
             time.sleep(EMPTY_RETRY_WAIT)
             try:
-                batch = fetch_json(url).get("products", [])
+                batch = fetch_json(url, ua=FEED_UA).get("products", [])
             except (OSError, json.JSONDecodeError):
                 batch = []
             if not batch:
@@ -836,7 +872,7 @@ def normalize_woo(p, brand):
 
 def fetch_currency(domain):
     try:
-        return (fetch_json(f"https://{domain}/meta.json").get("currency") or "").upper()
+        return (fetch_json(f"https://{domain}/meta.json", ua=FEED_UA).get("currency") or "").upper()
     except Exception:
         return ""
     finally:

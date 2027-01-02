@@ -9,7 +9,7 @@ import build_catalog as bc
 def run(answers):
     calls = iter(answers)
     bc.FETCH_TROUBLE.clear()
-    with mock.patch.object(bc, "fetch_json", lambda url: {"products": next(calls)}), \
+    with mock.patch.object(bc, "fetch_json", lambda url, **kw: {"products": next(calls)}), \
          mock.patch.object(bc, "DELAY", 0), mock.patch.object(bc, "EMPTY_RETRY_WAIT", 0):
         return bc.fetch_store("shop.example")
 
